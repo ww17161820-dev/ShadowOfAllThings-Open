@@ -204,7 +204,7 @@ class VoiceIo(private val context: Context) {
             val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
             // 多候选取置信度最高的一条：识别服务常把「常用短语」排第一，
             // 直接取 first 会把「听不到」纠成「你好，听得到吗？」——语义都反了。
-            val text = if (!scores.isNullOrEmpty() && scores.size == list.size && list.isNotEmpty()) {
+            val text = if (scores != null && scores.isNotEmpty() && scores.size == list.size && list.isNotEmpty()) {
                 list.indices.maxByOrNull { scores[it] }?.let { list[it] } ?: list.first()
             } else {
                 list.firstOrNull().orEmpty()
