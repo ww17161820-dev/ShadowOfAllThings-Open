@@ -37,7 +37,8 @@ object ShizukuBridge {
         if (!available()) return false to "Shizuku 未运行"
         if (!hasPermission()) return false to "Shizuku 未授权：请在 Shizuku 里允许《万物之影》"
         return runCatching {
-            val process = rikka.shizuku.Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+            // Shizuku 13 起 Shizuku.newProcess 为 private，公开入口是 rikka.shizuku.Shell
+            val process = rikka.shizuku.Shell.newProcess(arrayOf("sh", "-c", command), null, null)
             val out = process.inputStream.bufferedReader().use { it.readText() }.trim()
             val code = process.waitFor()
             if (code == 0) true to (out.ifBlank { "rc=0" }).take(200)
