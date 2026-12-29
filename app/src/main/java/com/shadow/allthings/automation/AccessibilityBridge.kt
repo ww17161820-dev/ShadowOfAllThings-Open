@@ -133,6 +133,12 @@ object AccessibilityBridge {
     fun fingerprintNow(): String =
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { snapshot()?.fingerprint }.getOrNull().orEmpty()
 
+    /** v5.2.1 无线实测：按需真实截屏（JPEG base64），仅返回给已授权的调试通道。 */
+    fun captureScreenshotBase64(): String? =
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
+            serviceRef.get()?.captureScreenshotBase64()
+        }.getOrNull()
+
     /**
      * 按编号点击：重新抓一次屏幕 → 编号映射回元素 → 优先在节点树里按同标签+同位置回找
      * （走 clickNode，自带上溯可点击父节点）→ 实在找不到才按中心坐标拟人点击。
@@ -207,7 +213,12 @@ object AccessibilityBridge {
         val width = metrics.widthPixels.coerceAtLeast(1)
         val height = metrics.heightPixels.coerceAtLeast(1)
         val pkg = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { service.currentPackageName() }.getOrDefault("")
-        val uiMemory = com.shadow.allthings.core.AppGraph.uiMemory
+        // v5.2.1：无障碍服务可能先于 AppGraph 装配被拉起，lateinit 直接访问会崩；这里双重判定
+        val uiMemory = if (com.shadow.allthings.core.AppGraph.ready && com.shadow.allthings.core.AppGraph.uiMemoryReady) {
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
+                com.shadow.allthings.core.AppGraph.uiMemory
+            }.getOrNull()
+        } else null
 
         // 先查永久沉淀的导航路径；能直接复现就不必重新试探
         val cached = if (com.shadow.allthings.core.CapabilityGuard.isOn("ui_memory")) {
@@ -405,7 +416,9 @@ object AccessibilityBridge {
             if (com.shadow.allthings.core.CapabilityGuard.isOn("ui_memory") && step.target.isNotBlank()) {
                 val pkg = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { service.currentPackageName() }.getOrDefault("")
                 val quick = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                    com.shadow.allthings.core.AppGraph.uiMemory?.quickLocate(pkg, step.target)
+                    if (com.shadow.allthings.core.AppGraph.ready && com.shadow.allthings.core.AppGraph.uiMemoryReady) {
+                        com.shadow.allthings.core.AppGraph.uiMemory.quickLocate(pkg, step.target)
+                    } else null
                 }.getOrNull()
                 if (quick != null) {
                     val okQuick = if (humanMotion) {
@@ -422,7 +435,9 @@ object AccessibilityBridge {
                                 (beforeFp.isNotEmpty() && afterFpQuick != beforeFp)
                             )
                         val cost = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                            com.shadow.allthings.core.AppGraph.uiMemory?.lastLocateMs ?: 0.0
+                            if (com.shadow.allthings.core.AppGraph.ready && com.shadow.allthings.core.AppGraph.uiMemoryReady) {
+                                com.shadow.allthings.core.AppGraph.uiMemory.lastLocateMs
+                            } else 0.0
                         }.getOrDefault(0.0)
                         return ActionResult(
                             true,

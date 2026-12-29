@@ -5585,7 +5585,9 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 return true
             }
             t == "界面记忆状态" -> {
-                val st = AppGraph.uiMemory?.stats()
+                val st = if (AppGraph.ready && AppGraph.uiMemoryReady) {
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.uiMemory.stats() }.getOrNull()
+                } else null
                 appendShadow(if (st == null) "界面结构记忆未装配。" else
                     "🧭 界面结构记忆：沉淀 ${st.entries} 个界面，命中 ${st.hits} 次，最近定位 ${"%.4f".format(st.lastLocateMs)}ms。")
                 return true
@@ -5616,6 +5618,16 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     appendShadow((if (ok) "🛰 " else "❌ ") + msg)
                 }
+                return true
+            }
+            t.contains("全面解剖体检") || t.contains("全维度解剖体检") || t.contains("全功能体检") ||
+                t == "解剖体检" || t == "开始全面体检" -> {
+                appendShadow(
+                    "🩺 已启动全维度解剖体检：九大系统 + ${com.shadow.allthings.core.CapabilityRegistry.all.size} 张能力卡 + " +
+                        "24 门学科实验室 + ${com.shadow.allthings.automation.ToolRegistry.tools.size} 项工具 + 沙箱 + 职业卡 + " +
+                        "1.22GB 知识库 + 806MB 专属大脑 + 三级记忆 + 五大页面，逐项真实探针跑一遍，请稍候…"
+                )
+                runFullAnatomyCheck()
                 return true
             }
             t == "全学科实验室" || t == "学科实验室" || t == "全学科总引擎" || t == "全学科总览" -> {
@@ -6210,6 +6222,82 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             append("诊断时间：").append(now)
         }.trim()
         saveGoldUiState()
+    }
+
+    // ---------- v5.2.1 全维度解剖体检（第 3 页【连接】置顶 · 语音可说「开始全面解剖体检」） ----------
+    var anatomyRunning by mutableStateOf(false)
+        private set
+    var anatomyReport by mutableStateOf<com.shadow.allthings.core.AnatomyReport?>(null)
+        private set
+    var anatomyNote by mutableStateOf("")
+
+    /** 只读恢复上次落盘结果（明确标注体检时间，不冒充本次实时结果）。 */
+    fun refreshAnatomyLast() {
+        if (anatomyReport != null) return
+        anatomyReport = com.shadow.allthings.core.FullAnatomyCheck.loadLast(getApplication())
+            ?: return
+        anatomyNote = "上次体检：" + anatomyReport!!.timeLabel() + " · 绿灯 " +
+            "${anatomyReport!!.green}/${anatomyReport!!.total}"
+    }
+
+    /**
+     * 一键全维度解剖体检：九大系统 + 全部能力卡真实探针 + 24 学科实算 + 89 工具连通性 +
+     * 沙箱/技能库 + 职业卡 + 知识库检索 + 专属大脑 + 三级记忆 + 五大页面。
+     * 全程真实调用，不伪造绿灯；结果落盘供下次打开直接回看。
+     */
+    fun runFullAnatomyCheck() {
+        if (anatomyRunning) return
+        anatomyRunning = true
+        anatomyNote = "正在逐项真实探针：九大系统 → 能力卡 → 24 学科 → 89 工具 → 沙箱 → 职业卡 → 知识库 → 大脑 → 记忆 → 五页…"
+        viewModelScope.launch {
+            val report = withContext(Dispatchers.IO) {
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                    com.shadow.allthings.core.FullAnatomyCheck.run(getApplication())
+                }.getOrNull()
+            }
+            if (report == null) {
+                anatomyNote = "解剖体检异常：核心模块未就绪，请稍后重试（未伪造任何结果）"
+            } else {
+                anatomyReport = report
+                com.shadow.allthings.core.FullAnatomyCheck.saveLast(getApplication(), report)
+                anatomyNote = report.headLine()
+                appendShadow("🩺 " + report.render().take(1800))
+            }
+            anatomyRunning = false
+        }
+    }
+
+    /** 失败项一键跳系统授权页（复用权限一条龙的真实入口）。 */
+    fun openAnatomyFix(stepId: String) {
+        openPermissionStep(stepId)
+    }
+
+    /** 语音朗读体检报告（本地 TTS，失败如实提示）。 */
+    fun speakAnatomyReport() {
+        anatomyReport?.let { speakText(it.headLine() + "。" + (if (it.allGreen) "所有器官全绿。" else "共有 ${it.failed.size} 项待修复。")) }
+            ?: showVoiceHint("还没有体检结果，先点「一键全维度解剖体检」")
+    }
+
+    /** 通用语音朗读：阅读器「语音听书」与体检播报共用。 */
+    fun speakText(text: String) {
+        val body = text.trim()
+        if (body.isBlank()) return
+        val ok = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+            if (!AppGraph.ready) return@runCatching false
+            AppGraph.voice.speak(body.take(1500), AppGraph.settings)
+            true
+        }.getOrDefault(false)
+        if (!ok) showVoiceHint("语音模块未就绪，请稍后再试")
+    }
+
+    /** 系统语音合成设置（嘴巴不自带引擎时，引导用户装/选 TTS）。 */
+    fun openTtsSettings() {
+        openSystemPage(android.content.Intent("com.android.settings.TTS_SETTINGS"), "无法打开系统语音合成设置")
+    }
+
+    /** 网络不可用时的直达入口（Wi-Fi 设置）。 */
+    fun openWifiSettings() {
+        openSystemPage(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS), "无法打开 Wi-Fi 设置")
     }
 
     /** 真实运行拟人语音韵律/声学算法自检（ToBI 四级边界 + 口音纠错 + 生命相位声线）。 */

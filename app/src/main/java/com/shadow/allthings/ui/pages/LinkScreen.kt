@@ -36,11 +36,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shadow.allthings.ui.ShadowViewModel
@@ -69,13 +79,36 @@ fun LinkScreen(
     var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
     var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
     val clipboard = LocalClipboardManager.current
+    // 全息战术沙盘底纹（纯视觉层）：只画在内容之下，整层 alpha 锁在 0.10~0.18，绝不压过前景文字
+    val sandbox = rememberInfiniteTransition(label = "sandbox")
+    val scanA = sandbox.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(7200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "scanA"
+    )
+    val scanB = sandbox.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(11600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "scanB"
+    )
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .drawBehind { drawTacticalSandbox(scanA.value, scanB.value) }
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "link") }
+        // v5.2.1 第 3 页置顶：全维度解剖体检中心（九大系统 + 全部能力卡 + 24 学科 + 89 工具 + 沙箱 + 职业卡 + 知识库 + 大脑 + 三级记忆 + 五页）
+        item { com.shadow.allthings.ui.components.AnatomyCheckCard(vm) }
         // 2.1.0 第 35 卡：3D 数字孪生智能空间（已连接设备映射为可交互三维节点）
         item {
             // 2.1.1 P0-1：只绑定真实设备/协议节点；没有设备时显示空态提示，绝不塞写死的假节点
@@ -231,16 +264,11 @@ fun LinkScreen(
                             else -> ShadowRed
                         }
                         // 协议立体卡：连接灯只反映该协议的**真实探活结果**，没测过不亮绿灯
+                        // 全息协议舱：切角装甲描边 + 深空玻璃底（内容与按钮原样不动）
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(ShadowSurfaceHigh)
-                                .border(
-                                    1.dp,
-                                    lampColor.copy(alpha = 0.28f),
-                                    RoundedCornerShape(12.dp)
-                                )
+                                .armorFrame(accent = lampColor, chamfer = 8.dp)
                                 .padding(10.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -555,7 +583,8 @@ fun LinkScreen(
         }
 
         items(vm.devices) { device ->
-            GlassCard(accent = ShadowCyan) {
+            // 设备战术舱：切角装甲描边 + 深空玻璃渐变，卡片内按钮与行为保持不变
+            ArmorPanel(accent = ShadowCyan) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(device.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp,
@@ -600,6 +629,137 @@ private fun ActionPill(text: String, color: Color, onClick: () -> Unit) {
             .padding(horizontal = 13.dp, vertical = 7.dp)
     ) {
         Text(text, color = color, fontSize = 11.5.sp)
+    }
+}
+
+/** 切角八边形：四角各切 [chamfer]。 */
+private fun linkChamferPath(width: Float, height: Float, chamfer: Float): Path {
+    val c = chamfer.coerceAtMost(minOf(width, height) / 2f)
+    return Path().apply {
+        moveTo(c, 0f)
+        lineTo(width - c, 0f)
+        lineTo(width, c)
+        lineTo(width, height - c)
+        lineTo(width - c, height)
+        lineTo(c, height)
+        lineTo(0f, height - c)
+        lineTo(0f, c)
+        close()
+    }
+}
+
+/** 机甲装甲框：深空玻璃斜向渐变填充 + 1dp 渐变描边（切角八边形），内容照常绘制在上层。 */
+private fun Modifier.armorFrame(
+    accent: Color,
+    chamfer: Dp = 10.dp,
+    strokeWidth: Dp = 1.dp
+): Modifier = this.drawWithContent {
+    val w = size.width
+    val h = size.height
+    val path = linkChamferPath(w, h, chamfer.toPx())
+    clipPath(path) {
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF0D1A2E), Color(0xFF0A1220), Color(0xFF070B14)),
+                start = Offset(0f, 0f),
+                end = Offset(w, h)
+            )
+        )
+        // 左上装甲高光
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(accent.copy(alpha = 0.10f), Color.Transparent),
+                start = Offset(0f, 0f),
+                end = Offset(w * 0.8f, h)
+            )
+        )
+    }
+    drawPath(
+        path = path,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                accent.copy(alpha = 0.55f),
+                accent.copy(alpha = 0.16f),
+                ShadowCyan.copy(alpha = 0.30f)
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(w, h)
+        ),
+        style = Stroke(width = strokeWidth.toPx())
+    )
+    drawContent()
+}
+
+/** 装甲卡片容器：只换外观，不碰内部内容。 */
+@Composable
+private fun ArmorPanel(
+    accent: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .armorFrame(accent = accent)
+            .padding(14.dp)
+    ) {
+        content()
+    }
+}
+
+/**
+ * 全息战术沙盘底纹：水平透视网格（越远越密、越淡）+ 两条缓慢移动的扫描线。
+ * 所有描边 alpha 都锁在 0.10~0.18，只做底纹，不与前景文字抢对比度。
+ */
+private fun DrawScope.drawTacticalSandbox(scanA: Float, scanB: Float) {
+    val horizon = size.height * 0.16f
+    val depth = (size.height - horizon).coerceAtLeast(1f)
+    // 水平透视网格：t 越小越靠近地平线，行距越密、亮度越淡
+    val rows = 14
+    for (i in 0 until rows) {
+        val t = i / (rows - 1f)
+        val y = horizon + depth * (t * t)
+        drawLine(
+            color = ShadowCyan.copy(alpha = 0.10f + 0.07f * t),
+            start = Offset(0f, y),
+            end = Offset(size.width, y),
+            strokeWidth = 1f
+        )
+    }
+    // 纵深线：全部汇聚到地平线中点（战术沙盘透视）
+    val vanishing = Offset(size.width / 2f, horizon)
+    val cols = 8
+    for (i in 0..cols) {
+        val x = size.width * i / cols.toFloat()
+        drawLine(
+            color = ShadowCyan.copy(alpha = 0.10f),
+            start = vanishing,
+            end = Offset(x, size.height),
+            strokeWidth = 1f
+        )
+    }
+    // 两条缓慢移动的扫描线
+    listOf(scanA, scanB).forEach { progress ->
+        val y = horizon + depth * progress
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    ShadowCyan.copy(alpha = 0f),
+                    ShadowCyan.copy(alpha = 0.10f),
+                    ShadowCyan.copy(alpha = 0f)
+                ),
+                startY = y - 26f,
+                endY = y + 26f
+            ),
+            topLeft = Offset(0f, y - 26f),
+            size = Size(size.width, 52f)
+        )
+        drawLine(
+            color = ShadowCyan.copy(alpha = 0.18f),
+            start = Offset(0f, y),
+            end = Offset(size.width, y),
+            strokeWidth = 1.5f
+        )
     }
 }
 

@@ -14,6 +14,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,7 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -61,6 +65,7 @@ import com.shadow.allthings.ui.theme.ShadowMuted
 import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
 import com.shadow.allthings.ui.theme.ShadowViolet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -99,6 +104,21 @@ fun BrowserScreen(vm: ShadowViewModel) {
     val scope = rememberCoroutineScope()
 
     val active = tabs.firstOrNull { it.id == activeId } ?: tabs.first()
+
+    // A1：加载进度条可见性——WebChromeClient.onProgressChanged 推进 progress，满 100 后延迟淡出
+    var barVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(progress) {
+        if (progress in 1..99) {
+            barVisible = true
+        } else if (progress >= 100) {
+            delay(400)
+            barVisible = false
+        }
+    }
+    val barAlpha by animateFloatAsState(
+        targetValue = if (barVisible) 1f else 0f,
+        animationSpec = tween(220)
+    )
 
     // 1.16.7：离开页面销毁 WebView，避免 JS/媒体在后台泄漏内存
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -297,6 +317,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
+                SmallButton("⌂") { openUrl(HOME) }
                 SmallButton("‹") { if (webView?.canGoBack() == true) webView?.goBack() }
                 SmallButton("›") { if (webView?.canGoForward() == true) webView?.goForward() }
                 OutlinedTextField(
@@ -319,6 +340,32 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     reloadTick++
                 }
                 SmallButton("⇱") { openUrl(address) }
+            }
+
+            // A2：快捷入口芯片——输入框清空或停留在首页时才出现，点一下复用 openUrl 的加载链路
+            val atHome = address.isBlank() ||
+                address.trim().trimEnd('/').equals(HOME.trimEnd('/'), ignoreCase = true)
+            if (atHome) {
+                val quickLinks = remember {
+                    listOf(
+                        "Gemini" to "https://gemini.google.com",
+                        "ChatGPT" to "https://chat.openai.com",
+                        "Claude" to "https://claude.ai",
+                        "DeepSeek" to "https://chat.deepseek.com",
+                        "必应" to "https://www.bing.com",
+                        "维基百科" to "https://zh.wikipedia.org"
+                    )
+                }
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(quickLinks, key = { it.second }) { pair ->
+                        QuickChip(pair.first) { openUrl(pair.second) }
+                    }
+                }
             }
 
             // 工具条：书签 / 历史 / 下载 / UA / 提纯 / 入库
@@ -375,15 +422,28 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 }
             }
 
-            if (progress in 1..99) {
+            // A1：真实加载进度条（onProgressChanged 驱动），满 100 后 400ms 淡出，不占布局高度抖动
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(Color(0x33071018))
+            ) {
                 Box(
                     Modifier
-                        .fillMaxWidth(progress / 100f)
+                        .fillMaxWidth((progress.coerceIn(0, 100)) / 100f)
                         .height(2.dp)
-                        .background(ShadowCyan)
+                        .alpha(barAlpha)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    ShadowCyan.copy(alpha = 0.30f),
+                                    ShadowCyan,
+                                    ShadowViolet.copy(alpha = 0.85f)
+                                )
+                            )
+                        )
                 )
-            } else {
-                Spacer(Modifier.height(2.dp))
             }
 
             // 安全锁 + 加载进度：https 显示锁形标识与域名，明文 http 明确标红
@@ -814,5 +874,23 @@ private fun SmallButton(symbol: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(symbol, color = ShadowCyan, fontSize = 12.sp)
+    }
+}
+
+/** A4：快捷入口芯片——深色半透明底 + 青色 1dp 描边 + 外层微光，圆角 8dp。 */
+@Composable
+private fun QuickChip(label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(Color(0xCC0A1120))
+            .border(3.dp, ShadowCyan.copy(alpha = 0.10f), shape)
+            .border(1.dp, ShadowCyan.copy(alpha = 0.5f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = ShadowCyan, fontSize = 11.sp)
     }
 }

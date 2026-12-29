@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +60,12 @@ import kotlin.math.sin
  *  - 左右极简浮标显示电量/温度/网络/外设与 L0–L4 自主等级、一键急停。
  */
 @Composable
-fun ApexHomeHeader(vm: ShadowViewModel, modifier: Modifier = Modifier) {
+fun ApexHomeHeader(
+    vm: ShadowViewModel,
+    modifier: Modifier = Modifier,
+    onRotate: ((Float, Float) -> Unit)? = null,
+    onZoom: ((Float) -> Unit)? = null
+) {
     val body = vm.hub.body
     val rhythm = vm.hub.rhythm
     val organism = remember(vm.hub.revision) { com.shadow.allthings.omni.OmniOrganism.snapshot() }
@@ -79,20 +87,36 @@ fun ApexHomeHeader(vm: ShadowViewModel, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .semantics { contentDescription = "代码绘制全身机甲与方舟反应堆，点一下打开或收起博士议会圆桌" }
+            // v5.2.1：实心 3D 机甲接管主视觉——手指/鼠标拖动 360° 旋转，滚轮缩放，轻触仍打开议会圆桌
+            .pointerInput(onRotate) {
+                if (onRotate != null) {
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        onRotate.invoke(drag.x, drag.y)
+                    }
+                }
+            }
+            .pointerInput(onZoom) {
+                if (onZoom != null) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.type == PointerEventType.Scroll) {
+                                val dy = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                                if (dy != 0f) {
+                                    onZoom.invoke(if (dy < 0f) 1.12f else 0.90f)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             .clickable { vm.toggleCouncilRoundtable() }
     ) {
         val stageHeight = maxHeight
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCodeMechaIllustration(
-                phase = phase,
-                visorPulse = visorPulse,
-                reactorColor = reactorColor,
-                spin = spin,
-                councilOpen = councilOpen,
-                animate = policy.animate,
-                drift = drift
-            )
-        }
+        // v5.2.1：不再叠加扁平 2D 圆盘线条画；机甲本体由 Spatial3DView（OpenGL 实心多面体）承载，
+        // 这里只保留状态浮标、方舟反应堆与徽标，全部浮在 3D 机甲之上。
 
         // 缩小版 DigitalLifeCore 嵌在方舟反应堆正中央
         Box(

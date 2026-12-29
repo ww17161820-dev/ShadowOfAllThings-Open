@@ -9,6 +9,17 @@ class SettingsStore(context: Context, private val vault: KeystoreVault) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("shadow_settings", Context.MODE_PRIVATE)
 
+    init {
+        // v5.2.1 一次性迁移：老版本默认「规则大脑」，升级后统一改为默认开启专属大脑；
+        // 只改一次，用户之后仍可在设置页手动关掉。
+        if (!prefs.getBoolean("brain_default_on_v521", false)) {
+            prefs.edit()
+                .putBoolean("model_brain_enabled", true)
+                .putBoolean("brain_default_on_v521", true)
+                .apply()
+        }
+    }
+
     var voiceEnabled: Boolean
         get() = prefs.getBoolean("voice_enabled", true)
         set(value) = prefs.edit().putBoolean("voice_enabled", value).apply()
@@ -122,9 +133,9 @@ class SettingsStore(context: Context, private val vault: KeystoreVault) {
 
     // ---------- v5.1.1：白名单端侧大脑（权重一律外置按需下载，绝不进 APK） ----------
 
-    /** 是否启用模型大脑；关闭时全部走本地规则大脑（[com.shadow.allthings.dialog.LocalBrain]）。 */
+    /** 是否启用模型大脑；v5.2.1 起默认开启专属 806MB 端侧大脑，关闭时全部走本地规则大脑。 */
     var modelBrainEnabled: Boolean
-        get() = prefs.getBoolean("model_brain_enabled", false)
+        get() = prefs.getBoolean("model_brain_enabled", true)
         set(value) = prefs.edit().putBoolean("model_brain_enabled", value).apply()
 
     /** 推理端基地址：本机 llama.cpp/MNN 的 OpenAI 兼容服务，或用户自建网关。 */

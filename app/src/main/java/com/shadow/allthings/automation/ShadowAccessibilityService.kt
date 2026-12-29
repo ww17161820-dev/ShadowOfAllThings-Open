@@ -2,15 +2,23 @@ package com.shadow.allthings.automation
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
 import android.util.Log
+import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
@@ -73,13 +81,24 @@ class ShadowAccessibilityService : AccessibilityService() {
     )
 
     override fun onServiceConnected() {
-        super.onServiceConnected()
-        AccessibilityBridge.attach(this)
-        Log.i(TAG, "无障碍服务已连接")
+        // v5.2.1 防崩：任何回调都不允许把异常抛回系统，否则 vivo/小米会把服务标记为「出现故障」
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            super.onServiceConnected()
+        }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            AccessibilityBridge.attach(this)
+            Log.i(TAG, "无障碍服务已连接")
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            handleEvent(event)
+        }
+    }
+
+    private fun handleEvent(event: AccessibilityEvent) {
         // 演示造卡：只收别家 App 的真实点击，本应用与空节点在 SkillRecorder 里剔除
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && SkillRecorder.active) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
@@ -135,7 +154,11 @@ class ShadowAccessibilityService : AccessibilityService() {
                 lastWorldObserveAt = now
                 Thread({
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
-                        if (!com.shadow.allthings.core.AppGraph.ready) return@runCatching
+                        // v5.2.1：ready 只代表核心三步成功，world 可能因单步失败仍是 lateinit；
+                        // 直接访问（含 ?.）都会抛 UninitializedPropertyAccessException，必须双重判定。
+                        if (!com.shadow.allthings.core.AppGraph.ready ||
+                            !com.shadow.allthings.core.AppGraph.worldReady
+                        ) return@runCatching
                         val snapshot = AccessibilityBridge.snapshot() ?: return@runCatching
                         val world = com.shadow.allthings.core.AppGraph.world
                         world.ingest(snapshot)
@@ -189,12 +212,18 @@ class ShadowAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        Log.w(TAG, "无障碍服务被中断")
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            Log.w(TAG, "无障碍服务被中断")
+        }
     }
 
     override fun onDestroy() {
-        AccessibilityBridge.detach(this)
-        super.onDestroy()
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            AccessibilityBridge.detach(this)
+        }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            super.onDestroy()
+        }
     }
 
     fun isPackageForeground(pkg: String): Boolean =
@@ -328,6 +357,53 @@ class ShadowAccessibilityService : AccessibilityService() {
     fun globalBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
 
     fun globalHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
+
+    /**
+     * v5.2.1 无线全器官实测：真实截屏并压成 JPEG base64（只在本机进程内返回，不经过任何服务器）。
+     * API < 30 或系统拒绝时返回 null，如实失败，绝不返回伪造图片。
+     */
+    fun captureScreenshotBase64(maxWidth: Int = 1080, quality: Int = 80): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val latch = CountDownLatch(1)
+        var encoded: String? = null
+        val executor = Executor { r -> Thread(r, "shadow-shot").apply { isDaemon = true }.start() }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            takeScreenshot(Display.DEFAULT_DISPLAY, executor, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+                        val buffer = result.hardwareBuffer
+                        val wrapped = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
+                        val copy = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
+                        wrapped?.recycle()
+                        if (copy != null) {
+                            val width = maxWidth.coerceAtLeast(240)
+                            val scaled = if (copy.width > width) {
+                                Bitmap.createScaledBitmap(
+                                    copy, width,
+                                    (copy.height * width / copy.width.toFloat()).toInt().coerceAtLeast(1),
+                                    true
+                                )
+                            } else copy
+                            val out = ByteArrayOutputStream()
+                            scaled.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(40, 95), out)
+                            encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                            if (scaled !== copy) scaled.recycle()
+                            copy.recycle()
+                        }
+                        buffer.close()
+                    }
+                    latch.countDown()
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    Log.w(TAG, "截屏失败 code=$errorCode")
+                    latch.countDown()
+                }
+            })
+        }.onFailure { latch.countDown() }
+        latch.await(6, TimeUnit.SECONDS)
+        return encoded
+    }
 
     fun tapRaw(x: Float, y: Float): Boolean {
         val path = Path().apply { moveTo(x, y) }

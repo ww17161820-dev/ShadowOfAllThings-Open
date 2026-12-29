@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +69,31 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
     // 只订阅唯一权威源：不再本地旁路查询各库条数（旧 liveCounts 已删除）
     Column(Modifier.fillMaxSize()) {
         com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "knowledge")
+        // 立体书架（纯视觉陈列）：七馆封面横排；点击复用既有 vm.selectLibrary，不新增任何检索逻辑
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("七大主馆书架", color = ShadowCyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(6.dp))
+            Text("轻触封面切馆", color = ShadowMuted, fontSize = 9.sp)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ShelfBooks.forEach { book ->
+                KnowledgeShelfCard(
+                    book = book,
+                    selected = vm.library == book.lib
+                ) { vm.selectLibrary(book.lib) }
+            }
+        }
         // 一级分类：严格锁定 OECD 七大领域（第 7 类为工作经验）
         Row(
             modifier = Modifier
@@ -393,7 +426,15 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                     color = ShadowMuted, fontSize = 10.sp
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // v5.2.1 精致阅读器 · 语音听书：把整篇正文交给本地 TTS 朗读
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(ShadowCyan.copy(alpha = 0.16f))
+                            .clickable { vm.speakText("${entry.title}。${entry.content}") }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) { Text("🔊 听书", color = ShadowCyan, fontSize = 12.sp) }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -403,14 +444,14 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                                 vm.selectedEntry = null
                                 vm.send("查知识库：$title")
                             }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) { Text("让影子讲讲", color = ShadowViolet, fontSize = 12.sp) }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(ShadowSurfaceHigh)
                             .clickable { vm.selectedEntry = null }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
                 }
             }
@@ -618,5 +659,120 @@ private fun StageChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 5.dp)
     ) {
         Text(text, color = if (selected) ShadowCyan else ShadowMuted, fontSize = 10.5.sp)
+    }
+}
+
+/**
+ * 书架陈列用的一册「书」：馆名 + 既有口径条数。
+ * 这里的条数仅是陈列文案（既有事实，硬编码常量），页面顶部「全库口径」仍以 vm.hub 为唯一权威源。
+ */
+private data class ShelfBook(
+    val lib: KnowledgeLibrary,
+    val hall: String,
+    val countText: String
+)
+
+private val ShelfBooks = listOf(
+    ShelfBook(KnowledgeLibrary.ENCYCLOPEDIA, "百科", "465,381"),
+    ShelfBook(KnowledgeLibrary.REALITY, "生活法规", "98,208"),
+    ShelfBook(KnowledgeLibrary.WORK, "工作经验", "8,990"),
+    ShelfBook(KnowledgeLibrary.PROGRAMMING, "编程架构", "8,758"),
+    ShelfBook(KnowledgeLibrary.GAME, "游戏策略", "4,965"),
+    ShelfBook(KnowledgeLibrary.TROUBLESHOOTING, "排障体系", "1,492"),
+    ShelfBook(KnowledgeLibrary.SECURITY, "网络安全", "644")
+)
+
+/** 切角八边形：四角各切 [chamfer]，得到 8 个顶点。 */
+private fun knowledgeChamferPath(width: Float, height: Float, chamfer: Float): Path {
+    val c = chamfer.coerceAtMost(minOf(width, height) / 2f)
+    return Path().apply {
+        moveTo(c, 0f)
+        lineTo(width - c, 0f)
+        lineTo(width, c)
+        lineTo(width, height - c)
+        lineTo(width - c, height)
+        lineTo(c, height)
+        lineTo(0f, height - c)
+        lineTo(0f, c)
+        close()
+    }
+}
+
+/** 单册「立体书脊」：左侧 6dp 竖向渐变高光 + 深蓝到深紫封面 + 右下角同心弧线 + 青色切角描边。 */
+@Composable
+private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -> Unit) {
+    val accent = if (selected) ShadowCyan else Color(0xFF8FE9FF)
+    Box(
+        modifier = Modifier
+            .width(128.dp)
+            .height(96.dp)
+            .clickable(onClick = onClick)
+            .drawWithContent {
+                val w = size.width
+                val h = size.height
+                val path = knowledgeChamferPath(w, h, 8.dp.toPx())
+                clipPath(path) {
+                    // 封面：深蓝 → 深紫 斜向渐变
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color(0xFF12203F), Color(0xFF1A1440), Color(0xFF0A0E1E)),
+                            start = Offset(0f, 0f),
+                            end = Offset(w, h)
+                        )
+                    )
+                    // 书脊：左侧 6dp 竖向渐变高光条
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                accent.copy(alpha = 0.55f),
+                                ShadowViolet.copy(alpha = 0.30f),
+                                accent.copy(alpha = 0.05f)
+                            )
+                        ),
+                        topLeft = Offset(0f, 0f),
+                        size = Size(6.dp.toPx(), h)
+                    )
+                    // 右下角低透明度同心弧线装饰
+                    val cx = w * 0.94f
+                    val cy = h * 0.98f
+                    listOf(0.46f, 0.32f, 0.18f).forEachIndexed { index, ratio ->
+                        drawCircle(
+                            color = accent.copy(alpha = 0.05f + index * 0.02f),
+                            radius = w * ratio,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 1.dp.toPx())
+                        )
+                    }
+                }
+                // 机甲切角装甲描边：青色 1dp 渐变
+                drawPath(
+                    path = path,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            accent.copy(alpha = if (selected) 0.95f else 0.55f),
+                            ShadowViolet.copy(alpha = if (selected) 0.70f else 0.35f),
+                            accent.copy(alpha = if (selected) 0.45f else 0.20f)
+                        ),
+                        start = Offset(0f, 0f),
+                        end = Offset(w, h)
+                    ),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                drawContent()
+            }
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
+        ) {
+            Text(
+                book.hall,
+                color = if (selected) ShadowCyan else Color(0xFFDCEBFF),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            Text("${book.countText} 条", color = ShadowMuted, fontSize = 9.5.sp)
+        }
     }
 }

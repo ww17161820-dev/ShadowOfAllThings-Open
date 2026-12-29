@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -141,20 +142,26 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                 }
             } else {
                 // v5.2 P3.1：五页统一装进「机甲战术座舱」HUD 外壳（磨砂玻璃 + 斜切霓虹装甲边框 + 扫描微光）
-                com.shadow.allthings.ui.components.HudCockpit(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 6.dp)
-                ) {
-                    when (vm.page) {
-                        Page.SUBJECT -> SubjectScreen(vm)
-                        Page.BROWSER -> BrowserScreen(vm)
-                        Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
-                            SecureGate.authenticate(activity, title, subtitle, callback)
-                        }
-                        Page.KNOWLEDGE -> KnowledgeScreen(vm)
-                        Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
-                            SecureGate.authenticate(activity, title, subtitle, callback)
+                // v5.2.1 全设备自适应：手机全宽；平板/电脑/车机宽屏居中限宽，横竖屏都不拉伸。
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val wide = maxWidth >= 720.dp
+                    com.shadow.allthings.ui.components.HudCockpit(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxHeight()
+                            .width(if (wide) minOf(maxWidth, 1080.dp) else maxWidth)
+                            .padding(horizontal = if (wide) 24.dp else 6.dp)
+                    ) {
+                        when (vm.page) {
+                            Page.SUBJECT -> SubjectScreen(vm)
+                            Page.BROWSER -> BrowserScreen(vm)
+                            Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
+                                SecureGate.authenticate(activity, title, subtitle, callback)
+                            }
+                            Page.KNOWLEDGE -> KnowledgeScreen(vm)
+                            Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
+                                SecureGate.authenticate(activity, title, subtitle, callback)
+                            }
                         }
                     }
                 }

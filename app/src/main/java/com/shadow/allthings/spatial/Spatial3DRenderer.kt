@@ -58,6 +58,12 @@ class Spatial3DView(context: Context) : GLSurfaceView(context) {
         renderer.setMood(mood)
     }
 
+    /** 外层 Compose 手势转发：手指/鼠标拖动 360° 旋转。 */
+    fun rotateBy(dx: Float, dy: Float) = renderer.onRotate(dx, dy)
+
+    /** 外层 Compose 手势转发：滚轮/捏合缩放。 */
+    fun zoomBy(factor: Float) = renderer.onZoom(factor)
+
     fun currentFps(): Float = renderer.fps
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,11 +44,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -226,6 +233,76 @@ fun ArsenalScreen(
     }
 }
 
+/**
+ * B1：军械库装甲边框——四角各切 10dp 的切角八边形，青色到紫色渐变描边（1.2dp）。
+ * 同时把深空玻璃底（0xB30C1A2A → 0xCC071120 垂直渐变）铺在切角多边形内部，
+ * 四角不会溢出描边，卡片外观一次到位。
+ */
+private fun Modifier.armorFrame(
+    cut: Dp = 10.dp,
+    strokeWidth: Dp = 1.2.dp,
+    from: Color = ShadowCyan,
+    to: Color = ShadowViolet
+): Modifier = this.drawWithContent {
+    val c = cut.toPx().coerceAtMost(size.minDimension / 2f)
+    val w = size.width
+    val h = size.height
+    val plate = Path().apply {
+        moveTo(c, 0f)
+        lineTo(w - c, 0f)
+        lineTo(w, c)
+        lineTo(w, h - c)
+        lineTo(w - c, h)
+        lineTo(c, h)
+        lineTo(0f, h - c)
+        lineTo(0f, c)
+        close()
+    }
+    drawPath(
+        path = plate,
+        brush = Brush.verticalGradient(listOf(Color(0xB30C1A2A), Color(0xCC071120)))
+    )
+    drawContent()
+    drawPath(
+        path = plate,
+        brush = Brush.linearGradient(
+            colors = listOf(from, to),
+            start = Offset(0f, 0f),
+            end = Offset(w, h)
+        ),
+        style = Stroke(width = strokeWidth.toPx())
+    )
+}
+
+/** 套上装甲边框的卡片容器：只换外观，内容与点击行为原样保留。 */
+@Composable
+private fun ArmorCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .armorFrame()
+            .padding(14.dp)
+    ) {
+        content()
+    }
+}
+
+/** B3：图标位金属底——银灰到深灰线性渐变 + 1dp 青色 0.35 alpha 描边。 */
+@Composable
+private fun MetalBadge(glyph: String) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF2A3442), Color(0xFF10161F))))
+            .border(1.dp, ShadowCyan.copy(alpha = 0.35f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(glyph, color = ShadowCyan, fontSize = 11.sp)
+    }
+}
+
 @Composable
 private fun SkillList(vm: ShadowViewModel) {
     if (vm.skills.isEmpty()) {
@@ -365,18 +442,21 @@ private fun SkillTile(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(ShadowSurface)
-            .border(1.dp, ShadowGreen.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
+            .armorFrame()
             .padding(10.dp)
     ) {
-        Text(
-            card.name,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
-            lineHeight = 17.sp
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MetalBadge("⚙")
+            Spacer(Modifier.width(6.dp))
+            Text(
+                card.name,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 17.sp,
+                modifier = Modifier.weight(1f)
+            )
+        }
         Spacer(Modifier.height(4.dp))
         if (card.successCount <= 0) {
             Text("暂无实测数据", color = ShadowMuted, fontSize = 9.5.sp)

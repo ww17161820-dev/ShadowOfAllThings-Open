@@ -130,6 +130,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().imePadding()) {
             com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "home")
+            BrainStatusStrip(vm)
             // 1) 上方严格控制在 30% 高度以内；输入法展开时压缩到 12%，把空间让给对话流
             Box(
                 Modifier
@@ -142,7 +143,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
                         )
                     )
             ) {
-                // 保留 3D 孪生舞台作为机甲背后的低透明度数据底纹
+                // 保留 3D 孪生舞台作为机甲本体：v5.2.1 起 opaque 显示实心多面体装甲机甲
                 AndroidView(
                     factory = { ctx ->
                         Spatial3DView(ctx).also { view ->
@@ -155,9 +156,14 @@ fun SubjectScreen(vm: ShadowViewModel) {
                         view.setMode(stageMode, worldGraph.first, worldGraph.second)
                         view.setMood(mood)
                     },
-                    modifier = Modifier.fillMaxSize().alpha(0.30f)
+                    modifier = Modifier.fillMaxSize().alpha(if (vm.subjectWorldModel) 0.55f else 1f)
                 )
-                ApexHomeHeader(vm, Modifier.fillMaxSize())
+                ApexHomeHeader(
+                    vm,
+                    Modifier.fillMaxSize(),
+                    onRotate = { dx, dy -> stageHolder.value?.rotateBy(dx, dy) },
+                    onZoom = { factor -> stageHolder.value?.zoomBy(factor) }
+                )
             }
             // 2) 下方足足 70% 高度：对话流 / 内嵌议会圆桌 / 自传与设备自检舞台
             Column(
@@ -677,6 +683,45 @@ private fun IntroCard(vm: ShadowViewModel) {
                 Pill("脚本沙箱", ShadowCyan)
                 Pill("蜂群并行", ShadowAmber)
             }
+        }
+    }
+}
+
+/**
+ * v5.2.1 首页顶部大脑状态条：直接读真实权重文件与开关，
+ * 明确告诉用户「现在是专属 806MB 大脑还是规则大脑兜底」，不做任何美化。
+ */
+@Composable
+private fun BrainStatusStrip(vm: ShadowViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val status = androidx.compose.runtime.remember(vm.hub.revision) {
+        com.shadow.allthings.core.FullAnatomyCheck.brainQuick(context)
+    }
+    val tone = when {
+        status.weightsReady && status.enabled -> ShadowGreen
+        status.weightsReady -> ShadowAmber
+        else -> ShadowCyan
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(5.dp).clip(CircleShape).background(tone))
+        Spacer(Modifier.width(5.dp))
+        Text(
+            "专属 806MB 大脑 · ${status.label}",
+            color = tone, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            status.detail,
+            color = ShadowMuted, fontSize = 9.sp, maxLines = 1,
+            modifier = Modifier.weight(1f)
+        )
+        if (!status.weightsReady) {
+            Text("预热中", color = ShadowAmber, fontSize = 9.sp)
         }
     }
 }

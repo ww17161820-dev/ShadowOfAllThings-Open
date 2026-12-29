@@ -128,6 +128,38 @@ class MainActivity : FragmentActivity() {
         vm.requestHomeRole = { requestHomeRole() }
     }
 
+    /**
+     * v5.2.1 全设备通用操控：外接键盘 / 游戏手柄 / 车机方向键左右切五页。
+     * 输入框会先消费方向键做光标移动，所以不会打断打字。
+     */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        val handled = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
+            when (keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
+                android.view.KeyEvent.KEYCODE_BUTTON_R1,
+                android.view.KeyEvent.KEYCODE_PAGE_DOWN -> {
+                    stepPage(1)
+                    true
+                }
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                android.view.KeyEvent.KEYCODE_BUTTON_L1,
+                android.view.KeyEvent.KEYCODE_PAGE_UP -> {
+                    stepPage(-1)
+                    true
+                }
+                else -> false
+            }
+        }.getOrDefault(false)
+        return handled || super.onKeyDown(keyCode, event)
+    }
+
+    private fun stepPage(delta: Int) {
+        val pages = Page.entries
+        if (pages.isEmpty()) return
+        val next = ((vm.page.ordinal + delta) % pages.size + pages.size) % pages.size
+        vm.switchPage(pages[next])
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

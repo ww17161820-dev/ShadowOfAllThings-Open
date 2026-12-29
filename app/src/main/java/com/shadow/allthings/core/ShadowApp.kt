@@ -38,7 +38,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class ShadowApp : Application() {
+class ShadowApp : Application(), androidx.work.Configuration.Provider {
+
+    /**
+     * v5.2.1：清单里移除了 androidx.startup 的 InitializationProvider（避免主线程提前加载
+     * SQLCipher/Chaquopy 导致点开秒退），WorkManager 因此改为「按需初始化」。
+     * 实现 Configuration.Provider 后，WorkManager.getInstance() 会走这里拿配置，
+     * 定时工作流与新闻 24h 焚毁清扫恢复可靠调度，不会再抛「WorkManager is not initialized」。
+     */
+    override val workManagerConfiguration: androidx.work.Configuration
+        get() = androidx.work.Configuration.Builder()
+            .setMinimumLoggingLevel(Log.WARN)
+            .build()
 
     /**
      * 比 onCreate 更早：先把崩溃兜底挂上，再让任何库有机会初始化。
@@ -56,6 +67,13 @@ class ShadowApp : Application() {
         // v5.2 崩溃护盾：先落好目录，后续任何未捕获异常都能写进 last_crash.json
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
             com.shadow.allthings.core.CrashShield.configure(filesDir)
+        }
+        // v5.2.1：WorkManager 按需初始化（清单已移除 androidx.startup，避免主线程提前加载重库）。
+        // 这里在重算力池先点火一次，定时工作流与新闻 24h 焚毁清扫不再抛「未初始化」。
+        kotlinx.coroutines.CoroutineScope(SupervisorJob() + com.shadow.allthings.core.HeavyWork.dispatcher).launch {
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+                androidx.work.WorkManager.getInstance(this@ShadowApp)
+            }.onFailure { Log.w("ShadowApp", "WorkManager 初始化失败", it) }
         }
         // 首启后台预拷专属大脑权重（≈0.8GB 绝不占主线程），首条对话直接命中原生内核。
         // 60 秒内连环崩溃时进安全模式：先跳过 0.8GB 预拷，保证用户一定进得去。
@@ -636,6 +654,30 @@ object AppGraph {
     var ready: Boolean = false
         private set
 
+    /**
+     * v5.2.1：lateinit 子系统「是否真的装配完成」的只读判定。
+     * 无障碍服务可能在首帧装配完成前就被系统拉起，任何 `AppGraph.xxx`（含 `?.`）都会抛
+     * UninitializedPropertyAccessException，vivo/小米上表现为「无障碍服务出现故障」。
+     * 后台回调一律先看 ready + 对应 Ready 再访问。
+     */
+    val worldReady: Boolean get() = this::world.isInitialized
+    val uiMemoryReady: Boolean get() = this::uiMemory.isInitialized
+    val guardReady: Boolean get() = this::guard.isInitialized
+    val livingReady: Boolean get() = this::living.isInitialized
+    val voiceReady: Boolean get() = this::voice.isInitialized
+    val asrReady: Boolean get() = this::asr.isInitialized
+    val templatesReady: Boolean get() = this::templates.isInitialized
+    val knowledgeReady: Boolean get() = this::knowledge.isInitialized
+    val memoryReady: Boolean get() = this::memory.isInitialized
+    val memoryEvolutionReady: Boolean get() = this::memoryEvolution.isInitialized
+    val dexReady: Boolean get() = this::dex.isInitialized
+    val careersReady: Boolean get() = this::careers.isInitialized
+    val chatbookReady: Boolean get() = this::chatbook.isInitialized
+    val sandboxReady: Boolean get() = this::sandbox.isInitialized
+    val networkReady: Boolean get() = this::network.isInitialized
+    val brainReady: Boolean get() = this::brain.isInitialized
+    val soulStoreReady: Boolean get() = this::soulStore.isInitialized
+
     /** 启动期各模块的失败记录；供启动页与诊断包展示，不让单个库拖垮全app。 */
     val bootErrors = java.util.Collections.synchronizedList(ArrayList<String>())
 
@@ -970,8 +1012,9 @@ object AppGraph {
                         ),
                         com.shadow.allthings.debug.OrganStatus(
                             "brain", "对话大脑",
-                            if (::brain.isInitialized) "在线" else "未就绪",
-                            "本地规则大脑 · 生命时间线 ${living.soul.events().size} 条 · 热配置 revision=${cfg.revision}",
+                            com.shadow.allthings.core.FullAnatomyCheck.brainQuick(appContext).label,
+                            com.shadow.allthings.core.FullAnatomyCheck.brainQuick(appContext).detail +
+                                " · 生命时间线 ${living.soul.events().size} 条 · 热配置 revision=${cfg.revision}",
                             now
                         ),
                         com.shadow.allthings.debug.OrganStatus(
@@ -1597,7 +1640,95 @@ object AppGraph {
                 Thread.sleep(ms)
                 return reply(true, action, "已等待 ${ms}ms")
             }
-            "back", "home", "scroll", "tap", "swipe", "input", "click_text", "tap_index" -> {
+            // v5.2.1 无线全器官实测：启动任意应用（不受前台门禁限制，只做导航，不触碰支付）
+            "launch" -> {
+                val target = req.optString("package", req.optString("target", req.optString("app", ""))).trim()
+                if (target.isBlank()) return reply(false, action, "launch 需要 package 或 target（应用名/包名）", 400)
+                if (!com.shadow.allthings.automation.AccessibilityBridge.isReady()) {
+                    return reply(false, action, "无障碍服务未开启，无法启动应用", 403)
+                }
+                val ok = kotlinx.coroutines.runBlocking { com.shadow.allthings.automation.AccessibilityBridge.launchApp(target) }
+                val fgNow = runCatching { com.shadow.allthings.automation.AccessibilityBridge.currentPackage() }.getOrDefault("")
+                return reply(
+                    ok, action,
+                    if (ok) "已启动 $target（当前前台=$fgNow）" else "启动失败：$target",
+                    if (ok) 200 else 400,
+                    org.json.JSONObject().apply { put("foreground", fgNow); put("target", target) }
+                )
+            }
+            // v5.2.1：真实截屏回传（JPEG base64），供云端做真机全器官实测留证
+            "screenshot", "screencap" -> {
+                val data = com.shadow.allthings.automation.AccessibilityBridge.captureScreenshotBase64()
+                    ?: return reply(false, action, "截屏失败：无障碍未开启 / 系统拒绝 / Android 11 以下不支持", 400)
+                return reply(true, action, "已抓取真机截图，base64 ${data.length / 1024}KB", data = org.json.JSONObject().apply {
+                    put("mime", "image/jpeg")
+                    put("imageBase64", data)
+                })
+            }
+            // v5.2.1：全维度解剖体检（9 系统 + 全部能力卡 + 24 学科 + 89 工具 + 沙箱 + 职业卡 + 知识库 + 大脑 + 三级记忆 + 五页）
+            "selftest", "anatomy", "fullcheck", "full_anatomy" -> {
+                val report = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.run(appContext) }
+                com.shadow.allthings.core.FullAnatomyCheck.saveLast(appContext, report)
+                return reply(
+                    report.allGreen, action,
+                    report.headLine() + "\n" + report.render().take(2000),
+                    if (report.allGreen) 200 else 207,
+                    report.toJson()
+                )
+            }
+            // v5.2.1：单系统/单器官状态回读（不跑全量，便于逐条实测）
+            "organ" -> {
+                val name = req.optString("name", req.optString("id", "")).trim()
+                if (name.isBlank()) return reply(false, action, "organ 需要 name/id", 400)
+                val items = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.systems(appContext) }
+                val item = items.firstOrNull { it.id == name } ?: items.firstOrNull { it.label.contains(name) }
+                    ?: return reply(false, action, "未找到器官：$name（可用：${items.joinToString("、") { it.id }}）", 404)
+                return reply(item.ok, action, "${item.label}：${item.status} · ${item.detail}", data = org.json.JSONObject().apply {
+                    put("id", item.id); put("label", item.label); put("ok", item.ok)
+                    put("status", item.status); put("detail", item.detail)
+                })
+            }
+            // v5.2.1：单项能力卡真实探针（云端可逐卡实测）
+            "card" -> {
+                val id = req.optString("id", req.optString("card", "")).trim()
+                if (id.isBlank()) return reply(false, action, "card 需要 id（能力卡 id）", 400)
+                val r = com.shadow.allthings.core.CapabilityProbe.test(id, appContext)
+                return reply(r.ok, action, "$id：${r.detail}", if (r.ok) 200 else 400, org.json.JSONObject().apply {
+                    put("id", id); put("ok", r.ok); put("detail", r.detail)
+                })
+            }
+            // v5.2.1：单门学科实验室真实实算（可带 engine + query）
+            "lab" -> {
+                val engine = req.optString("engine", "").trim().ifBlank { null }
+                val query = req.optString("query", req.optString("text", "")).trim()
+                if (query.isBlank()) return reply(false, action, "lab 需要 query", 400)
+                val r = com.shadow.allthings.lab.OmniDisciplineLab.solve(query, engine)
+                return reply(
+                    r.ok, action,
+                    "${r.engine.name}（${r.harness} · ${r.elapsedMs}ms）：${r.output.ifBlank { r.error }}".take(800),
+                    if (r.ok) 200 else 400,
+                    org.json.JSONObject().apply {
+                        put("engine", r.engine.id); put("harness", r.harness)
+                        put("elapsedMs", r.elapsedMs); put("output", r.output)
+                        put("error", r.error); put("trust", r.trust)
+                    }
+                )
+            }
+            // v5.2.1：单项操控工具真实执行（危险工具必须显式 confirm=true，安全内核照常拦截）
+            "tool" -> {
+                val id = req.optInt("id", -1)
+                if (id <= 0) return reply(false, action, "tool 需要 id（1~${com.shadow.allthings.automation.ToolRegistry.tools.size}）", 400)
+                val tool = com.shadow.allthings.automation.ToolRegistry.tools.firstOrNull { it.id == id }
+                    ?: return reply(false, action, "工具 id 不存在：$id", 404)
+                val arg = req.optString("arg", "")
+                val confirm = req.optBoolean("confirm", false)
+                val out = kotlinx.coroutines.runBlocking {
+                    com.shadow.allthings.automation.ToolRegistry.execute(tool, arg, confirmed = confirm)
+                }
+                val ok = !out.startsWith("❌") && !out.startsWith("⛔")
+                return reply(ok, action, "${tool.id}.${tool.name} → ${out.take(500)}", if (ok) 200 else 400)
+            }
+            "back", "home", "scroll", "tap", "swipe", "input", "type", "click_text", "tap_index" -> {
                 guardApp()?.let { return reply(false, action, it, 403) }
                 return when (action) {
                     "back" -> performStep(com.shadow.allthings.data.ActionStep(com.shadow.allthings.data.ActionType.BACK))
@@ -1621,9 +1752,9 @@ object AppGraph {
                             x = x1, y = y1, value = "${x2 - x1},${y2 - y1}", durationMs = dur
                         ))
                     }
-                    "input" -> {
+                    "input", "type" -> {
                         val text = req.optString("text", "")
-                        if (text.isBlank()) return reply(false, action, "input 需要 text", 400)
+                        if (text.isBlank()) return reply(false, action, "input/type 需要 text", 400)
                         performStep(com.shadow.allthings.data.ActionStep(com.shadow.allthings.data.ActionType.INPUT_TEXT, value = text))
                     }
                     "click_text" -> {
@@ -1680,6 +1811,10 @@ object AppGraph {
             )
             dexProgress.value = 1f
             warmupDone.value = true
+            // v5.2.1：预热视觉模板 / ASR 声学字典 / 知识检索页缓存（检索压进 200ms 内）
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+                com.shadow.allthings.core.BootPreheat.run(appContext)
+            }.onFailure { Log.w("AppGraph", "启动预热失败", it) }
             // 主动关怀：低电量 / 长时间未互动，本地轮询，只在必要时打扰一次
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { com.shadow.allthings.care.ProactiveWatcher.start(appContext) }
                 .onFailure { Log.w("AppGraph", "主动关怀启动失败", it) }
