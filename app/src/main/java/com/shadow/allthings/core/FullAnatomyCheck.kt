@@ -425,6 +425,8 @@ object FullAnatomyCheck {
         "vision_ocr" -> "camera"
         "voice_dialog" -> "mic"
         "notification_brain" -> "notif_listener"
+        "ime_inject" -> "ime"
+        "bluetooth_hid" -> "bluetooth"
         else -> null
     }
 

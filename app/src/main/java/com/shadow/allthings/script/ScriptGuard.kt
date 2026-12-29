@@ -61,8 +61,8 @@ object ScriptGuard {
         "string", "textwrap", "unicodedata"
     )
 
-    /** 只匹配真正的模块导入语句（注释/字符串已被剥离，不会误判说明文字）。 */
-    private val pythonImportRegex = Regex("(?:^|[^\\w.])(?:import|from)\\s+([A-Za-z_][A-Za-z0-9_.]*)")
+    /** 只匹配模块名本身：`import a.b` 取 a.b；`from a.b import C` 只取 a.b（C 是符号不是模块）。 */
+    private val pythonImportRegex = Regex("(?:^|[^\\w.])(?:from\\s+([A-Za-z_][A-Za-z0-9_.]*)\\s+import|import\\s+([A-Za-z_][A-Za-z0-9_.]*))")
 
     private val jsDenied = listOf(
         "java.", "javax.", "Packages.", "importClass", "importPackage", "JavaAdapter",
@@ -151,7 +151,7 @@ object ScriptGuard {
             // 2.0.4 P0-1：严格模块白名单——只有白名单模块可 import，其余一律拒绝
             // 2.0.5 P0-1：连「白名单模块的子模块」也一并拒绝（如 statistics.sys / json.codecs）
             val illegal = pythonImportRegex.findAll(stripped)
-                .map { it.groupValues[1].lowercase() }
+                .map { (it.groupValues[1].ifBlank { it.groupValues[2] }).lowercase() }
                 .firstOrNull { full -> full.contains('.') || full.substringBefore('.') !in pythonAllowedModules }
             if (illegal != null) {
                 return Verdict(false, "Python 沙箱仅允许白名单顶层模块，已拒绝导入：$illegal")

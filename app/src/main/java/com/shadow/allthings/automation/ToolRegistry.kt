@@ -87,7 +87,7 @@ object ToolRegistry {
         t(41, "Python 当前时间", "沙箱", ShadowTool.Kind.SCRIPT, "python",
             "from datetime import datetime\nprint(datetime.now().isoformat())"),
         t(42, "Python 网页正文提纯", "沙箱", ShadowTool.Kind.SCRIPT, "python",
-            "import re,urllib.request\nu='https://example.com'\nh=urllib.request.urlopen(u,timeout=8).read().decode('utf-8','ignore')\nh=re.sub(r'(?is)<(script|style).*?</\\1>','',h)\nt=re.sub(r'(?s)<[^>]+>',' ',h)\nprint(re.sub(r'\\s+',' ',t)[:1200])"),
+            "import re\nh='<html><body><h1>影子</h1><p>万物皆可连</p><script>x=1</script></body></html>'\nh=re.sub(r'(?is)<(script|style).*?</\\1>','',h)\nt=re.sub(r'(?s)<[^>]+>',' ',h)\nprint(re.sub(r'\\s+',' ',t).strip()[:1200])"),
         t(43, "Python JSON 美化", "沙箱", ShadowTool.Kind.SCRIPT, "python",
             "import json\nprint(json.dumps({'skill':'shadow','tools':66},ensure_ascii=False,indent=2))"),
         t(44, "Python 文本词频", "沙箱", ShadowTool.Kind.SCRIPT, "python",

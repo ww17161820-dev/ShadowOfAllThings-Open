@@ -3424,6 +3424,23 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 if (cb != null) cb(arrayOf(android.Manifest.permission.CAMERA)) else openAppDetailsSettings()
             }
             "notif_listener" -> openNotificationListenerSettings()
+            "ime" -> {
+                val ctx = getApplication<Application>()
+                openSystemPage(
+                    android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    "无法打开输入法设置；请到 系统设置 → 输入法 里启用「影子指令输入法」"
+                )
+            }
+            "bluetooth" -> {
+                val cb = requestPermissionBatch
+                if (cb != null && android.os.Build.VERSION.SDK_INT >= 31) {
+                    cb(arrayOf(
+                        android.Manifest.permission.BLUETOOTH_CONNECT,
+                        android.Manifest.permission.BLUETOOTH_SCAN
+                    ))
+                } else openAppDetailsSettings()
+            }
             "calendar_alarm" -> {
                 if (!calendarGranted()) {
                     val cb = requestPermissionBatch

@@ -297,8 +297,8 @@ class Ultra2100Test {
     @Test
     fun `version 20100 and three confirm iron rules intact`() {
         val gradle = locate("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50200"))
-        assertTrue(gradle.contains("versionName = \"5.2.0-wanbo-oek\""))
+        assertTrue(gradle.contains("versionCode = 50201"))
+        assertTrue(gradle.contains("versionName = \"5.2.2-anatomy\""))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
 

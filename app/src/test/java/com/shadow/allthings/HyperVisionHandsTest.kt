@@ -476,8 +476,8 @@ class HyperVisionHandsTest {
     fun sixModulesAreWiredIntoAppAndVersionIs30105() {
         val gradle = listOf(File("app/build.gradle.kts"), File("../app/build.gradle.kts"))
             .firstOrNull { it.isFile }?.readText().orEmpty()
-        assertTrue(gradle.contains("versionCode = 50200"))
-        assertTrue(gradle.contains("versionName = \"5.2.0-wanbo-oek\""))
+        assertTrue(gradle.contains("versionCode = 50201"))
+        assertTrue(gradle.contains("versionName = \"5.2.2-anatomy\""))
         assertFalse(gradle.contains("mlkit"))
         assertFalse(gradle.contains("onnxruntime"))
         assertFalse(gradle.contains("gguf"))

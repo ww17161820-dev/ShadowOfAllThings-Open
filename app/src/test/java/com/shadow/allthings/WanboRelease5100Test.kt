@@ -388,8 +388,8 @@ class WanboRelease5100Test {
     fun `阶段7D 数据零减少_0模型铁律_发布门禁与永恒规则固化`() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50200"))
-        assertTrue(gradle.contains("versionName = \"5.2.0-wanbo-oek\""))
+        assertTrue(gradle.contains("versionCode = 50201"))
+        assertTrue(gradle.contains("versionName = \"5.2.2-anatomy\""))
         assertTrue(gradle.contains("tasks.register(\"omniEternalGate\")"))
         assertTrue(gradle.contains("dependsOn(\"testDebugUnitTest\")"))
         assertTrue(gradle.contains("name == \"assembleRelease\""))
