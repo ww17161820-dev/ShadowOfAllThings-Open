@@ -154,6 +154,8 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     // 灵魂迁徙二维码（仅生成端，体积约 500KB）
     implementation("com.google.zxing:core:3.5.3")
+    // v5.2.4 第 1 节：真眼睛——ML Kit 中文文字识别（GMS 动态下发模型，权重不进 APK，符合 0 模型铁律）
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 

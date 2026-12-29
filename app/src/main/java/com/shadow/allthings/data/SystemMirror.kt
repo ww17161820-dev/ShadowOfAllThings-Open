@@ -85,9 +85,22 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
         fts5AvailableCache?.let { return it }
         synchronized(this) {
             fts5AvailableCache?.let { return it }
-            val ok = runCatching {
+            val probe = runCatching {
                 db.rawQuery("SELECT rowid FROM chatbook_fts LIMIT 1", null).use { it.moveToFirst(); true }
-            }.getOrDefault(false)
+            }
+            val ok = probe.getOrDefault(false)
+            // v5.2.4 第 6 节：镜像里 chatbook_fts/knowledge_fts 都在，false 只可能是“打开镜像的连接不支持 FTS5”。
+            // 把真实异常留下来，禁止再出现“fts5=false 但不知道为什么”。
+            probe.exceptionOrNull()?.let { e ->
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SystemMirror") {
+                    com.shadow.allthings.omni.IncidentResponse.report(
+                        kind = com.shadow.allthings.omni.IncidentKind.CRASH,
+                        title = "FTS5 不可用：${e.javaClass.simpleName}",
+                        detail = (e.message ?: "无消息").take(300),
+                        source = "system-mirror"
+                    )
+                }
+            }
             fts5AvailableCache = ok
             return ok
         }

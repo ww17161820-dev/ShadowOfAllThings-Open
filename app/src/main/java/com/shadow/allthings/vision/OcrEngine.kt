@@ -101,6 +101,26 @@ object OcrEngine {
             throw IllegalStateException("识屏 OCR 能力卡已关闭（CapabilityGuard: vision_ocr）")
         }
         return withContext(Dispatchers.Default) {
+            // v5.2.4 第 1 节：优先 ML Kit 中文识别（GMS 动态模型，不占 APK 权重）；
+            // 无 GMS / 识别失败 / 无文字时回落下面的纯像素模板，绝不编造结果。
+            val mlLines = runCatching { MlKitOcr.recognize(bitmap) }.getOrNull()
+            if (!mlLines.isNullOrEmpty()) {
+                return@withContext VisionFrame(
+                    width = bitmap.width,
+                    height = bitmap.height,
+                    blocks = mlLines.map { line ->
+                        VisionBlock(
+                            text = line.text,
+                            left = line.left,
+                            top = line.top,
+                            right = line.right,
+                            bottom = line.bottom,
+                            confidence = line.confidence
+                        )
+                    },
+                    packageName = packageName
+                )
+            }
             val w = bitmap.width
             val h = bitmap.height
             if (w <= 0 || h <= 0) return@withContext VisionFrame(w, h, emptyList(), packageName = packageName)
