@@ -118,7 +118,7 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
     private var mood: Spatial3DMood = Spatial3DMood.IDLE
 
     @Volatile
-    private var camera = Spatial3DEngine.Camera()
+    private var camera = Spatial3DEngine.Camera(zoom = 1.10f)
 
     @Volatile
     var fps: Float = 60f

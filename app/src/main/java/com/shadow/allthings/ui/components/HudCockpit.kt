@@ -78,25 +78,39 @@ fun HudCockpit(
                     path = armor,
                     brush = Brush.linearGradient(
                         listOf(
-                            ShadowCyan.copy(alpha = 0.62f),
-                            ShadowViolet.copy(alpha = 0.30f),
-                            ShadowCyan.copy(alpha = 0.55f)
+                            ShadowCyan.copy(alpha = 0.92f),
+                            ShadowViolet.copy(alpha = 0.55f),
+                            ShadowCyan.copy(alpha = 0.85f)
                         )
                     ),
-                    style = Stroke(width = 1.2.dp.toPx())
+                    style = Stroke(width = 2.0.dp.toPx())
                 )
-                // 自上而下扫描微光
+                // 自上而下扫描微光：一条亮线 + 一段渐隐光带，保证肉眼可见但不抢注意力
                 val scanY = h * scanPhase
+                val band = 26.dp.toPx()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            ShadowCyan.copy(alpha = 0.10f),
+                            ShadowCyan.copy(alpha = 0.16f)
+                        ),
+                        startY = (scanY - band).coerceAtLeast(0f),
+                        endY = scanY
+                    ),
+                    topLeft = Offset(0f, (scanY - band).coerceAtLeast(0f)),
+                    size = androidx.compose.ui.geometry.Size(w, band.coerceAtMost(scanY))
+                )
                 drawLine(
-                    color = ShadowCyan.copy(alpha = 0.09f),
+                    color = ShadowCyan.copy(alpha = 0.22f),
                     start = Offset(0f, scanY),
                     end = Offset(w, scanY),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = 1.4.dp.toPx()
                 )
                 // 四角机甲锁定括号
-                val bracket = 16.dp.toPx()
-                val stroke = 1.6.dp.toPx()
-                val tone = ShadowCyan.copy(alpha = 0.75f)
+                val bracket = 20.dp.toPx()
+                val stroke = 3.0.dp.toPx()
+                val tone = ShadowCyan.copy(alpha = 0.95f)
                 drawLine(tone, Offset(0f, bracket), Offset(0f, 0f), stroke)
                 drawLine(tone, Offset(0f, 0f), Offset(bracket, 0f), stroke)
                 drawLine(tone, Offset(w - bracket, 0f), Offset(w, 0f), stroke)

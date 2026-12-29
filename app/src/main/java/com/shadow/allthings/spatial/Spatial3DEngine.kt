@@ -1391,8 +1391,8 @@ object Spatial3DEngine {
             RenderPart(planet.build(), planetColor),
             RenderPart(stars.build(), starColor, emissive = 1f),
             RenderPart(glow.build(), cyan, emissive = 1f, alpha = 0.22f, additive = true),
-            RenderPart(scanDeck(y = -1.53f), cyan, emissive = 0.90f, alpha = 0.55f, additive = true, glow = 1f),
-            RenderPart(trail.build(), floatArrayOf(0.30f, 0.86f, 1.0f), emissive = 0.95f, alpha = 0.30f, additive = true, glow = 0.75f),
+            RenderPart(scanDeck(y = -1.53f), cyan, emissive = 1f, alpha = 0.88f, additive = true, glow = 1f),
+            RenderPart(trail.build(), floatArrayOf(0.30f, 0.86f, 1.0f), emissive = 1f, alpha = 0.58f, additive = true, glow = 0.95f),
             RenderPart(nebula.build(), floatArrayOf(0.20f, 0.16f, 0.46f), emissive = 1f, alpha = 0.07f, additive = true)
         )
     }
@@ -1411,8 +1411,8 @@ object Spatial3DEngine {
             RenderPart(icosphere(1, 0.62f), coreColor(mood, breathIntensity(clockMs, mood))),
             RenderPart(blades(6, clockMs = clockMs, mood = mood), floatArrayOf(0.72f, 0.76f, 0.92f)),
             // v5.2 P3.1：脚下深空全息能量光阵（扫描波纹）+ 六翼光刃流光拖尾
-            RenderPart(scanDeck(y = -1.02f), floatArrayOf(0.20f, 0.84f, 1.0f), emissive = 0.90f, alpha = 0.52f, additive = true, glow = 1f),
-            RenderPart(bladeTrails(clockMs), floatArrayOf(0.30f, 0.86f, 1.0f), emissive = 0.95f, alpha = 0.30f, additive = true, glow = 0.75f)
+            RenderPart(scanDeck(y = -1.02f), floatArrayOf(0.20f, 0.84f, 1.0f), emissive = 1f, alpha = 0.86f, additive = true, glow = 1f),
+            RenderPart(bladeTrails(clockMs), floatArrayOf(0.30f, 0.86f, 1.0f), emissive = 1f, alpha = 0.58f, additive = true, glow = 0.95f)
         )
 
         Spatial3DMode.WORLD_MODEL ->

@@ -155,7 +155,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
                         view.setMode(stageMode, worldGraph.first, worldGraph.second)
                         view.setMood(mood)
                     },
-                    modifier = Modifier.fillMaxSize().alpha(0.22f)
+                    modifier = Modifier.fillMaxSize().alpha(0.30f)
                 )
                 ApexHomeHeader(vm, Modifier.fillMaxSize())
             }
