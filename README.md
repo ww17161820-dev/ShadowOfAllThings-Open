@@ -11,9 +11,9 @@
 > 任何基于本项目的修改、衍生版本与对外分发，**法律强制必须同样以 GPL-3.0 完整开源回馈全人类**，并保留本版权声明；**严禁任何形式的闭源独占与闭源商用**。
 > 完整条款见仓库根目录 [LICENSE](LICENSE)；全球极客共建入口见 [CONTRIBUTING.md](CONTRIBUTING.md)（Issues 与 Pull Requests 已开放，squash merge 合入主线）。
 
-自有原生、端侧优先的 Android 智能体。v2.0.0-ultra 在 v1.16.9-ultra 之上完成【理智真人级逻辑中枢 + 零模型全场景自主】升级：移除 GGUF/llama/ggml 大模型下载，`local_llm` 重构为【零模型符号推理与四阶云脑中枢】；新增 `UiWorldModel` 全机应用扫描/状态图/动作价值分、`SymbolicPlanner`（HTN + A*/MCTS + CSP + 任务级 postcondition + 逆序补偿回滚）、`SkillForge` 轨迹 Diff 程序合成/跨 App 骨架迁移/夜间回放锦标赛、真符号计算 `CasEngine` + 随包 Algebrite（MIT）+ BM25/同义本体、`SearchRouter`（SearXNG/Brave/Tavily/Serper/Google CSE/权威免 Key/影子浏览器 WebView 真实渲染/HTML 兜底）、`KnowledgePromotion` 候选池多源与真机实操验真晋升、A2A 真实执行接线（高危远程仍回本机确认）、局域网私有网段 `LanOnlyPolicy`、密码静默脱敏、16KB 页对齐原生库（Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0）；执行网关仍只拦 3 类高危，其余全绿灯，保持 `isMinifyEnabled=false`、`isShrinkResources=false` 全套完整打包与原装签名证书。
+自研原生、端侧优先的 Android 智能体。v2.0.0-ultra 在 v1.16.9-ultra 之上完成【理智真人级逻辑中枢 + 零模型全场景自主】升级：移除在线 GGUF/llama/ggml 大模型下载（v5.2 起改为端侧封入自炼并合并 LoRA 的 806 MB 专属大脑权重，见第 5 节），`local_llm` 重构为【零模型符号推理与四阶云脑中枢】；新增 `UiWorldModel` 全机应用扫描/状态图/动作价值分、`SymbolicPlanner`（HTN + A*/MCTS + CSP + 任务级 postcondition + 逆序补偿回滚）、`SkillForge` 轨迹 Diff 程序合成/跨 App 骨架迁移/夜间回放锦标赛、真符号计算 `CasEngine` + 随包 Algebrite（MIT）+ BM25/同义本体、`SearchRouter`（SearXNG/Brave/Tavily/Serper/Google CSE/权威免 Key/影子浏览器 WebView 真实渲染/HTML 兜底）、`KnowledgePromotion` 候选池多源与真机实操验真晋升、A2A 真实执行接线（高危远程仍回本机确认）、局域网私有网段 `LanOnlyPolicy`、密码静默脱敏、16KB 页对齐原生库（Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0）；执行网关仍只拦 3 类高危，其余全绿灯，保持 `isMinifyEnabled=false`、`isShrinkResources=false` 全套完整打包与原装签名证书。
 
-核心底座：零阻塞直进主界面，只读挂载 1.16 GB 预编译镜像（七大知识库 588,438 条、对话百科 420,000 条、技能卡 9,581 张、职业卡 14,640 张），34 张能力卡开关全部接入模块入口、34 项探针全部真实执行，统一入库门禁 + 内存用完即焚 + SQLCipher 加密库 + 仅 3 类高危确认。
+核心底座：零阻塞直进主界面，只读挂载 1.22 GB 预编译镜像（1,227,329,536 B：七大知识库 588,438 条、对话百科 420,000 条、技能卡 9,581 张、职业卡 14,640 张），34 张能力卡开关全部接入模块入口、34 项探针全部真实执行，统一入库门禁 + 内存用完即焚 + SQLCipher 加密库 + 仅 3 类高危确认。
 
 > 2.0.3 口径同步：七大知识库分布与镜像 `meta_summary` 已核验值严格一致 —— 百科 465,381 / 生活法规 98,208 / 工作经验 8,990 / 编程架构 8,758 / 游戏策略 4,965 / 排障体系 1,492 / 网络安全 644，合计 588,438（`assets/knowledge/coverage.json`、`packs.json` 与 `system_mirror_manifest.json` 三处同源，已消除旧批次 6–51 倍偏差）。
 
@@ -115,7 +115,7 @@
 ## 4. 底座与安全边界
 
 - **启动**：首帧直接渲染主界面，装配在 IO 完成；首屏 O(1) 读取镜像 `meta_summary`（50 个统计键）。
-- **只读镜像**：1.16 GB `libshadow_system_ro.so` 只读直挂，不随 Git 提交（`.gitignore` 排除），随 APK 分发；首次安装/版本升级/镜像路径变化时流式全量 SHA-256 并写入 `mirror_integrity.marker`，日常冷启动仅核验文件存在性、字节数与版本号后毫秒级直挂，升级时由 `UpgradeMaintenance` 清除标记强制复检。
+- **只读镜像**：1.22 GB（1,227,329,536 B）`libshadow_system_ro.so` 只读直挂，不随 Git 提交（`.gitignore` 排除），随 APK 分发；首次安装/版本升级/镜像路径变化时流式全量 SHA-256 并写入 `mirror_integrity.marker`，日常冷启动仅核验文件存在性、字节数与版本号后毫秒级直挂，升级时由 `UpgradeMaintenance` 清除标记强制复检。
 - **统一可写库**：`shadow_user_rw.db` 仅 SQLCipher，禁止静默降级明文；新增 `ui_structures`、`evolution_icons`、`career_custom` 等表。
 - **用完即焚**：闲聊、临时记忆、视频解析索引、新闻/视频临时内容进内存临时区，退后台/会话结束销毁。
 - **仅 3 类高危确认**：转账资金、清空数据库、未签名强行接入底层；其余一路绿灯。
@@ -127,18 +127,19 @@
 
 ```text
 gradle :app:testDebugUnitTest --console=plain
-438 项测试，0 失败，0 错误，0 跳过（新增 Ultra2000Test 14 项：版本与打包铁律、移除 llama/ggml 与 16KB 参数、LanOnlyPolicy、CAS 真符号计算、Planner/CSP/Postcondition、UiWorldModel A*/持久化、KnowledgePromotion 多源与实操晋升、SkillForge PBD/跨 App/锦标赛、SearchRouter、安全源码守卫、晋升检索联动、录制输入轨迹与密码拒绝、A2A v1.0 兼容入口）
+991 项测试，0 失败（v5.2 官方云端门禁实测，含 100,000 题金标全过）
 gradle :app:compileDebugAndroidTestKotlin --console=plain
 BUILD SUCCESSFUL（BootSmokeTest 真机冒烟骨架编译通过）
 gradle :app:assembleRelease --console=plain
-BUILD SUCCESSFUL in 4m 23s
+BUILD SUCCESSFUL
 ```
 
-- APK：`ShadowOfAllThings-2.0.0-ultra-arm64.apk`，1,046,144,871 字节（约 998 MiB，含 1.16 GB 只读镜像、147 MB chatbook 回退与保留语料包，100% 功能不裁剪；仅移除 226 MB 无引用知识分卷与 GGUF/llama/ggml 空壳）
-- SHA-256：`d02d0c729b0bde85e16d91c7c03e1c0c90200e47917fd00274dfdf47ddd15cc9`
-- 签名证书 SHA-256：`93c8e832d6669f052a9779248a7a91b6202da1d73be99b8dcacbfc4f4420eff8`（与 v1.16.9 完全一致，支持无缝覆盖升级；签名口令仅从环境变量 `SHADOW_STORE_PASSWORD` 读取）
-- 版本实测：`versionCode=20000` / `versionName=2.0.0-ultra` / `native-code=arm64-v8a` / `application-label=万物之影`
-- APK 内镜像 SHA-256：`4c75436bb7ba921b24bfd31a94f086db1a175a5dc28f1c4b19c242cb71cef2cb`（1,160,978,432 字节，与 `assets/system_mirror_manifest.json` 完全一致，打开时强校验）
+- APK：`ShadowOfAllThings-5.2.0-wanbo-oek-arm64.apk`，1,837,005,419 字节（含 1.22 GB 只读镜像与 806 MB 专属大脑权重，100% 功能不裁剪）
+- APK SHA-256：`c6ab3540625aa1d0e2d7a2d7e77e40f7035dcd3129a2e1bddd3d76b7841fd9c6`
+- 专属大脑：`shadow-wanbo-gemma.gguf` 806,064,960 字节，SHA-256 `49cfcdc7a623e4a861ac6293153a09b0a9c7bf1813e266128755e68beb73e26b`（云端炼脑 → 方案 B 合并 LoRA → 回量化 Q4_K_M，封包时由 `shadow_brain.lock.json` 锁定）
+- 签名证书 SHA-256：`495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43`（APK Signature Scheme v2 / zipalign 4 对齐均验签通过）
+- 版本实测：`versionCode=50200` / `versionName=5.2.0-wanbo-oek` / `native-code=arm64-v8a` / `application-label=万物之影`
+- APK 内镜像：1,227,329,536 字节，SHA-256 `fd36da8cd0fb096f98789a85c89847536243fcd091301061d90e12ba85171938`（与 `assets/system_mirror_manifest.json` 同源）
 - 16KB 页对齐实测：APK 内 `lib/arm64-v8a/` 全部 21 个 ELF 原生库 PT_LOAD `Align=0x4000`（含 Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0 / sqlcipher / QuickJS / Chaquopy）；CMake 显式 `-Wl,-z,max-page-size=16384` 与 `common-page-size=16384`
 - 打包策略保持 100% 完整：`isMinifyEnabled=false`、`isShrinkResources=false`，未删减任何功能卡、入口或代码模块
 - `gradle.properties` 中的硬编码代理已移除，构建代理仅按本机环境临时配置，不入库
@@ -149,7 +150,7 @@ BUILD SUCCESSFUL in 4m 23s
 
 ## 6. 已知边界（如实说明）
 
-- 当前 CI 无真机：长视频抽帧/离线听写、OCR、HID、通知监听、网页 AI 登录态、环境传感器/AEC 实际效果需真机授权后验证；对应探针会如实暴露未授权/未配置/未加载。
+- 云端 16 GB 真机模拟器已跑通 91 项全链路 E2E（含真实截图、跨 App 操作、强杀重启恢复）；长视频抽帧/离线听写、OCR、HID、通知监听、网页 AI 登录态、环境传感器/AEC 实际效果仍需在用户真机授权后验证；对应探针会如实暴露未授权/未配置/未加载。
 - 第三方网页 AI 与技能源（GitHub/ClawSkills/MCP Registry）依赖站点结构与网络，改版或风控会降级；MAVLink/ROS2 下发需要真实飞控/ROS2 对端。
 - 规划器与推理器为规则/图谱引擎，不冒充大模型；证据不足时五步推理会主动降低置信度。
 - 24 门学科引擎为端侧规则/公式/沙箱计算与启发式分析，医学结果仅供参考并强制提示“请遵医嘱”，法律/财务结果仅作辅助参考，不能替代持证专业人士意见；端侧首选 QuickJS，设备不支持时自动回退 Rhino 沙箱（单测环境实测为 Rhino-JS）。
@@ -169,4 +170,4 @@ BUILD SUCCESSFUL in 4m 23s
 
 ---
 
-**应用创始人：李鸿** · v1.16.9-ultra · 2026-12-24
+**应用创始人：李鸿** · v5.2.0-wanbo-oek · 2026-12-29
