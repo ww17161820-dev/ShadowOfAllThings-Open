@@ -56,7 +56,7 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
     }
     val report = vm.anatomyReport
     // 默认收起明细：第 3 页顶部保持紧凑，不遮挡下方 3D 数字孪生与设备列表
-    var expanded by androidx.compose.runtime.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
