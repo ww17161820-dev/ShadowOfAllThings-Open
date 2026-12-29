@@ -386,7 +386,7 @@ class WorldLivingOsTest {
     }
 
     @Test
-    fun fullInAppTakeoverActionSurfaceIsWiredAndLockedOnlyForPaymentAndExternalChat() {
+    fun fullInAppTakeoverActionSurfaceIsWiredAndLockedOnlyForPayment() {
         val root = repoRoot()
         val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
         val bridge = File(root, "app/src/main/java/com/shadow/allthings/debug/EphemeralRemoteDebugBridge.kt").readText()
@@ -399,11 +399,14 @@ class WorldLivingOsTest {
         for (act in listOf("tap", "swipe", "input", "click_text", "tap_index", "back", "home", "scroll", "screen", "voice_speak", "voice_listen", "voice_stop", "ask", "skill")) {
             assertTrue("缺少接管动作 $act", app.contains("\"$act\""))
         }
-        assertTrue(app.contains("铁血门禁：当前前台"))
-        assertTrue(app.contains("不是《万物之影》或正常聊天软件"))
-        assertTrue(app.contains("isAllowedChat"))
-        assertTrue(app.contains("com.tencent.mm"))
-        assertTrue(app.contains("org.telegram.messenger"))
+        // v5.2.3：门禁改为黑名单制——除支付/银行/钱包/密码类外全部允许接管，不再限制应用类别
+        assertTrue(app.contains("铁血门禁：前台"))
+        assertTrue(app.contains("isDeniedPaymentApp"))
+        assertTrue(app.contains("payDeniedKeywords"))
+        assertTrue(app.contains("\"alipay\""))
+        assertTrue(app.contains("\"unionpay\""))
+        assertTrue(app.contains("属支付/银行/钱包/转账类，永久拒绝接管"))
+        assertFalse(app.contains("isAllowedChat"))
         assertTrue(app.contains("AccessibilityBridge.perform"))
         assertTrue(app.contains("OmniAssistantHub.submit"))
         assertTrue(app.contains("voice.speak"))
