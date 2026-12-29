@@ -139,8 +139,10 @@ fun ArsenalScreen(
         // 2.1.0 第 35 卡：3D 战术轮盘快捷视图（快捷入口 + 3D 游戏视角/立体走位辅助）
         val wheelNodes = com.shadow.allthings.core.CapabilityRegistry.all.map { "${it.index}. ${it.title}" }
         // 列表密集页签默认收起 3D 轮盘：真机 360x640 上轮盘占 176dp，会把全网库/工具箱/职业卡列表挤成 0 高度
+        // v5.2.4：技能卡/错题本两个列表页签也默认收起——3D 画布会盖住卡片并抢点击，
+        // 真机出现「点技能卡却跳到别的面板」，收回后点卡片就是点卡片。
         var wheelOpen by androidx.compose.runtime.remember(vm.arsenalTab) {
-            androidx.compose.runtime.mutableStateOf(vm.arsenalTab !in setOf(6, 7, 8, 10, 11))
+            androidx.compose.runtime.mutableStateOf(vm.arsenalTab !in setOf(0, 1, 6, 7, 8, 10, 11))
         }
         if (wheelOpen) {
             com.shadow.allthings.ui.components.Spatial3DCard(
@@ -338,6 +340,21 @@ private fun SkillList(vm: ShadowViewModel) {
     }
 
     Column(Modifier.fillMaxSize()) {
+        // v5.2.4：把「自建技能」与「全网 9,581 技能库」分清，避免只看到一百多张就以为数据丢了
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "自建技能 ${vm.skills.size} 张 · 全网技能库 ${vm.dexStats.total} 张",
+                color = ShadowMuted,
+                fontSize = 10.sp
+            )
+            Spacer(Modifier.weight(1f))
+            MiniAction("去全网库", ShadowCyan) { vm.arsenalTab = 6 }
+        }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -443,6 +460,9 @@ private fun SkillTile(
         Modifier
             .fillMaxWidth()
             .armorFrame()
+            // v5.2.4：整张卡点哪儿都算执行，不必精准戳中「执行」小按钮；内层按钮各自吞掉自己的点击
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { vm.runSkill(card) }
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
