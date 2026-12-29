@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -46,62 +45,26 @@ class MainActivity : FragmentActivity() {
         /** 4.5.0 桌面小组件：点一下直达博士议会 / 语音对话。 */
         const val EXTRA_OPEN_COUNCIL = "shadow_widget_open_council"
         const val EXTRA_OPEN_VOICE = "shadow_widget_open_voice"
+
+        /** v5.2.4：固定 16 位以内的 requestCode，绕开系统「lower 16 bits」校验。 */
+        const val REQ_SCREEN_CAPTURE = 0x5053
+        const val REQ_AUDIO = 0x5054
+        const val REQ_BATCH = 0x5055
+        const val REQ_BLE = 0x5056
+        const val REQ_OVERLAY = 0x5057
+        const val REQ_HOME_ROLE = 0x5058
+        const val REQ_NOTIFICATION = 0x5059
     }
 
     private val vm: ShadowViewModel by viewModels()
 
-    /** 系统截屏授权：拿到一次性令牌后交给前台服务建立 VirtualDisplay。 */
-    private val screenCaptureLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val data: Intent? = result.data
-        if (result.resultCode == Activity.RESULT_OK && data != null) {
-            val intent = Intent(this, ScreenCaptureService::class.java).apply {
-                putExtra(ScreenCaptureService.EXTRA_CODE, result.resultCode)
-                putExtra(ScreenCaptureService.EXTRA_DATA, data)
-            }
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { ContextCompat.startForegroundService(this, intent) }
-                .onSuccess { vm.onVisionAuthorized() }
-                .onFailure { vm.onVisionDenied() }
-        } else {
-            vm.onVisionDenied()
-        }
-    }
-
-    private val audioPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (!granted) vm.showVoiceHint("没有麦克风权限，语音输入用不了")
-    }
-
-    /** v2.3.1 一键全开引导：一次性发起多个运行时权限弹窗，结果回传自动续跳下一项。 */
-    private val permissionBatchLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        vm.onPermissionBatchResult(result.filterValues { !it }.keys.toList())
-    }
-
-    private val blePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        val denied = result.filterValues { !it }.keys
-        if (denied.isNotEmpty()) vm.showVoiceHint("蓝牙权限被拒绝：扫描/连接都用不了（${denied.first()}）")
-    }
-
-    /** 悬浮球权限：从系统授权页回来后按结果决定是否真的挂上去。 */
-    private val overlayLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (android.provider.Settings.canDrawOverlays(this)) vm.onOverlayGranted()
-        else vm.showVoiceHint("没有「显示在其他应用上层」权限，悬浮球开不了")
-    }
-
-    /** v2.3.0 默认桌面角色：系统弹出切换确认后回传真实持有状态。 */
-    private val homeRoleLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        vm.onHomeRoleResult(vm.isDefaultHome())
-    }
+    /**
+     * v5.2.4：全部改回传统 startActivityForResult / requestPermissions。
+     * 真机实测（5.2.3-anatomy）registerForActivityResult 在本机分配出的 requestCode 超出低 16 位，
+     * 抛 IllegalArgumentException: Can only use lower 16 bits for requestCode@MainActivity.kt:259，
+     * 直接导致「授权截屏并识别」点了没任何反应、视觉 10 项全红、蓝牙权限弹窗也弹不出来。
+     * 固定 16 位以内的 requestCode 可以彻底绕开这条系统校验。
+     */
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,7 +79,13 @@ class MainActivity : FragmentActivity() {
         vm.requestScreenPermission = { requestScreenCapture() }
         vm.requestAudioPermission = { requestAudio() }
         vm.requestBlePermission = { requestBle() }
-        vm.requestPermissionBatch = { perms -> if (perms.isNotEmpty()) permissionBatchLauncher.launch(perms) }
+        vm.requestPermissionBatch = { perms ->
+            if (perms.isNotEmpty()) {
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
+                    requestPermissions(perms, REQ_BATCH)
+                }.onFailure { vm.showVoiceHint("无法发起权限申请：${it.message}") }
+            }
+        }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { requestNotificationPermission() }
         intent?.getStringExtra(EXTRA_PREFILL)?.takeIf { it.isNotBlank() }?.let { prefill ->
             vm.input = prefill
@@ -192,7 +161,11 @@ class MainActivity : FragmentActivity() {
                 if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) &&
                     !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
                 ) {
-                    homeRoleLauncher.launch(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(
+                        rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME),
+                        REQ_HOME_ROLE
+                    )
                 } else {
                     vm.openHomeSettings()
                 }
@@ -207,10 +180,11 @@ class MainActivity : FragmentActivity() {
 
     private fun requestOverlayPermission() {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
-            overlayLauncher.launch(Intent(
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(
                 android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 android.net.Uri.parse("package:$packageName")
-            ))
+            ), REQ_OVERLAY)
         }.onFailure { vm.showVoiceHint("无法打开悬浮窗授权页：${it.message}") }
     }
 
@@ -256,7 +230,8 @@ class MainActivity : FragmentActivity() {
     private fun requestScreenCapture() {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
             val manager = getSystemService(MediaProjectionManager::class.java)
-            screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
+            @Suppress("DEPRECATION")
+            startActivityForResult(manager.createScreenCaptureIntent(), REQ_SCREEN_CAPTURE)
         }.onFailure {
             vm.showVoiceHint("无法发起截屏授权：${it.message}")
         }
@@ -266,7 +241,9 @@ class MainActivity : FragmentActivity() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         ) return
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_AUDIO)
+        }
     }
 
     /** Android 12+ 申请「附近的设备」；更低版本靠定位权限才能扫 BLE。 */
@@ -280,7 +257,9 @@ class MainActivity : FragmentActivity() {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isEmpty()) return
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { blePermissionLauncher.launch(missing.toTypedArray()) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
+            requestPermissions(missing.toTypedArray(), REQ_BLE)
+        }
     }
 
     private fun requestNotificationPermission() {
@@ -288,6 +267,63 @@ class MainActivity : FragmentActivity() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         ) return
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATION) }
+    }
+
+    /** 传统回调：截屏授权、悬浮窗、默认桌面角色三件事都在这里结算。 */
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_SCREEN_CAPTURE -> {
+                if (resultCode == Activity.RESULT_OK && data != null) {
+                    val intent = Intent(this, ScreenCaptureService::class.java).apply {
+                        putExtra(ScreenCaptureService.EXTRA_CODE, resultCode)
+                        putExtra(ScreenCaptureService.EXTRA_DATA, data)
+                    }
+                    com.shadow.allthings.diagnostics.ErrorCenter
+                        .runCatching("MainActivity") { ContextCompat.startForegroundService(this, intent) }
+                        .onSuccess { vm.onVisionAuthorized() }
+                        .onFailure { vm.onVisionDenied() }
+                } else {
+                    vm.onVisionDenied()
+                }
+            }
+            REQ_OVERLAY -> {
+                if (android.provider.Settings.canDrawOverlays(this)) vm.onOverlayGranted()
+                else vm.showVoiceHint("没有「显示在其他应用上层」权限，悬浮球开不了")
+            }
+            REQ_HOME_ROLE -> vm.onHomeRoleResult(vm.isDefaultHome())
+        }
+    }
+
+    /** 传统回调：麦克风 / 批量权限 / 蓝牙三条。 */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            REQ_AUDIO -> {
+                if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+                    vm.showVoiceHint("没有麦克风权限，语音输入用不了")
+                }
+            }
+            REQ_BATCH -> {
+                val denied = permissions.filterIndexed { index, _ ->
+                    grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED
+                }
+                vm.onPermissionBatchResult(denied)
+            }
+            REQ_BLE -> {
+                val denied = permissions.filterIndexed { index, _ ->
+                    grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED
+                }
+                if (denied.isNotEmpty()) {
+                    vm.showVoiceHint("蓝牙权限被拒绝：扫描/连接都用不了（${denied.first()}）")
+                }
+            }
+        }
     }
 }
