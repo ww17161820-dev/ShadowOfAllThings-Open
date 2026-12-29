@@ -117,7 +117,7 @@ data class PlanStep(
 )
 
 /** 审批请求：高危动作在此挂号，拿不到票据绝不执行。 */
-data class ApprovalRequest(
+data class PendingApproval(
     val ticket: String,
     val capability: String,
     val reason: String,
@@ -129,7 +129,7 @@ data class CapabilityPlan(
     val id: String,
     val intent: Intent,
     val steps: List<PlanStep>,
-    val approvals: List<ApprovalRequest> = emptyList(),
+    val approvals: List<PendingApproval> = emptyList(),
     val estimatedMs: Long = 0L
 ) {
     val calls: List<CapabilityCall> get() = steps.mapNotNull { it.call }
@@ -161,7 +161,7 @@ data class TaskCard(
     val progress: Int,
     val message: String,
     val evidence: List<String> = emptyList(),
-    val approvals: List<ApprovalRequest> = emptyList(),
+    val approvals: List<PendingApproval> = emptyList(),
     val createdAtMs: Long = 0L,
     val finishedAtMs: Long = 0L,
     val refused: Boolean = false
@@ -341,12 +341,12 @@ object PlanCompiler {
 
     fun compile(intent: Intent, calls: List<CapabilityCall>, now: Long = 0L): CapabilityPlan {
         val limited = calls.take(MAX_STEPS)
-        val approvals = ArrayList<ApprovalRequest>()
+        val approvals = ArrayList<PendingApproval>()
         val steps = ArrayList<PlanStep>()
         limited.forEachIndexed { index, call ->
             if (call.risk == RiskLevel.DESTRUCTIVE) {
                 approvals.add(
-                    ApprovalRequest(
+                    PendingApproval(
                         ticket = "apv-" + UUID.randomUUID().toString().take(8),
                         capability = call.name,
                         reason = "该动作会改动真实设备或销毁数据，必须本机确认",

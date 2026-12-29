@@ -4,7 +4,7 @@ import com.shadow.allthings.core.ComputeLane
 import com.shadow.allthings.core.FrameBudgetMonitor
 import com.shadow.allthings.core.JobPriority
 import com.shadow.allthings.core.RenderMode
-import com.shadow.allthings.omni.ApprovalRequest
+import com.shadow.allthings.omni.PendingApproval
 import com.shadow.allthings.omni.AutomationPort
 import com.shadow.allthings.omni.CapabilityCall
 import com.shadow.allthings.omni.CapabilityCatalog
@@ -285,7 +285,7 @@ class V520OrchestratorTest {
         val recorder = Recorder()
         val engine = orchestrator(recorder, risk = RiskLevel.DESTRUCTIVE)
         val card = engine.submit(UserRequest(text = "打开微信付款"))
-        val ticket: ApprovalRequest = card.approvals.first()
+        val ticket: PendingApproval = card.approvals.first()
         engine.approve(card.id, ticket.ticket)
         val again = engine.approve(card.id, ticket.ticket)
         assertEquals(TaskStatus.SUCCEEDED, again!!.status)
