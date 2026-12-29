@@ -139,6 +139,12 @@ object AccessibilityBridge {
             serviceRef.get()?.captureScreenshotBase64()
         }.getOrNull()
 
+    /** v5.2.1：无障碍原生截屏兜底（无需用户投屏授权），供看屏与工具使用。 */
+    fun captureBitmap(maxWidth: Int = 1080): android.graphics.Bitmap? =
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
+            serviceRef.get()?.captureBitmap(maxWidth)
+        }.getOrNull()
+
     /**
      * 按编号点击：重新抓一次屏幕 → 编号映射回元素 → 优先在节点树里按同标签+同位置回找
      * （走 clickNode，自带上溯可点击父节点）→ 实在找不到才按中心坐标拟人点击。

@@ -363,9 +363,22 @@ class ShadowAccessibilityService : AccessibilityService() {
      * API < 30 或系统拒绝时返回 null，如实失败，绝不返回伪造图片。
      */
     fun captureScreenshotBase64(maxWidth: Int = 1080, quality: Int = 80): String? {
+        val shot = captureBitmap(maxWidth) ?: return null
+        return com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            val out = ByteArrayOutputStream()
+            shot.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(40, 95), out)
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }.also { shot.recycle() }.getOrNull()
+    }
+
+    /**
+     * v5.2.1：无障碍原生截屏（不依赖用户手动投屏授权），供看屏/工具在真机上兜底。
+     * 失败时如实返回 null。
+     */
+    fun captureBitmap(maxWidth: Int = 1080): Bitmap? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val latch = CountDownLatch(1)
-        var encoded: String? = null
+        var shot: Bitmap? = null
         val executor = Executor { r -> Thread(r, "shadow-shot").apply { isDaemon = true }.start() }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
             takeScreenshot(Display.DEFAULT_DISPLAY, executor, object : TakeScreenshotCallback {
@@ -377,18 +390,13 @@ class ShadowAccessibilityService : AccessibilityService() {
                         wrapped?.recycle()
                         if (copy != null) {
                             val width = maxWidth.coerceAtLeast(240)
-                            val scaled = if (copy.width > width) {
+                            shot = if (copy.width > width) {
                                 Bitmap.createScaledBitmap(
                                     copy, width,
                                     (copy.height * width / copy.width.toFloat()).toInt().coerceAtLeast(1),
                                     true
-                                )
+                                ).also { copy.recycle() }
                             } else copy
-                            val out = ByteArrayOutputStream()
-                            scaled.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(40, 95), out)
-                            encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                            if (scaled !== copy) scaled.recycle()
-                            copy.recycle()
                         }
                         buffer.close()
                     }
@@ -402,7 +410,7 @@ class ShadowAccessibilityService : AccessibilityService() {
             })
         }.onFailure { latch.countDown() }
         latch.await(6, TimeUnit.SECONDS)
-        return encoded
+        return shot
     }
 
     fun tapRaw(x: Float, y: Float): Boolean {

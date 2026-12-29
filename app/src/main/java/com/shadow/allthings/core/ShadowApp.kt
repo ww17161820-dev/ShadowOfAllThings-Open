@@ -1658,16 +1658,25 @@ object AppGraph {
             }
             // v5.2.1：真实截屏回传（JPEG base64），供云端做真机全器官实测留证
             "screenshot", "screencap" -> {
-                val data = com.shadow.allthings.automation.AccessibilityBridge.captureScreenshotBase64()
+                // v5.2.1：默认 720 宽 / 72 质量，避免大图回传把中继拖到超时；可显式传 maxWidth/quality 调。
+                val w = req.optInt("maxWidth", req.optInt("width", 720)).coerceIn(240, 1440)
+                val q = req.optInt("quality", 72).coerceIn(40, 95)
+                val data = com.shadow.allthings.automation.AccessibilityBridge.captureScreenshotBase64(w, q)
                     ?: return reply(false, action, "截屏失败：无障碍未开启 / 系统拒绝 / Android 11 以下不支持", 400)
-                return reply(true, action, "已抓取真机截图，base64 ${data.length / 1024}KB", data = org.json.JSONObject().apply {
+                return reply(true, action, "已抓取真机截图（${w}px/q$q），base64 ${data.length / 1024}KB", data = org.json.JSONObject().apply {
                     put("mime", "image/jpeg")
+                    put("width", w)
                     put("imageBase64", data)
                 })
             }
             // v5.2.1：全维度解剖体检（9 系统 + 全部能力卡 + 24 学科 + 89 工具 + 沙箱 + 职业卡 + 知识库 + 大脑 + 三级记忆 + 五页）
             "selftest", "anatomy", "fullcheck", "full_anatomy" -> {
-                val report = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.run(appContext) }
+                // 支持 areas=system,card,lab,... 逐区实测；不传则整包跑（真机点按钮走整包）。
+                val areaArg = req.optString("areas", req.optString("area", "")).trim()
+                val areas = if (areaArg.isBlank()) null else areaArg.split(',').mapNotNull { raw ->
+                    com.shadow.allthings.core.AnatomyArea.values().firstOrNull { it.name.equals(raw.trim(), true) }
+                }.toSet().takeIf { it.isNotEmpty() }
+                val report = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.run(appContext, areas) }
                 com.shadow.allthings.core.FullAnatomyCheck.saveLast(appContext, report)
                 return reply(
                     report.allGreen, action,

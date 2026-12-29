@@ -183,43 +183,26 @@ object FullAnatomyCheck {
     const val PREFS = "shadow_anatomy"
     const val KEY_LAST = "last_report"
 
-    /** 一站式：跑完全部区域。 */
+    /** 一站式：跑完全部区域；传 areas 可只跑指定区（无线通道逐区实测，避免整包超时）。 */
     suspend fun run(
         context: Context,
+        areas: Set<AnatomyArea>? = null,
         onArea: ((AnatomyArea) -> Unit)? = null
     ): AnatomyReport = withContext(Dispatchers.IO) {
         val started = System.currentTimeMillis()
         val items = ArrayList<AnatomyItem>(200)
+        fun want(a: AnatomyArea) = areas == null || areas.contains(a)
 
-        items += systems(context)
-        onArea?.invoke(AnatomyArea.SYSTEM)
-
-        items += cards(context)
-        onArea?.invoke(AnatomyArea.CARD)
-
-        items += labs()
-        onArea?.invoke(AnatomyArea.LAB)
-
-        items += tools(context)
-        onArea?.invoke(AnatomyArea.TOOL)
-
-        items += sandboxAndSkills(context)
-        onArea?.invoke(AnatomyArea.SANDBOX)
-
-        items += careers()
-        onArea?.invoke(AnatomyArea.CAREER)
-
-        items += knowledge(context)
-        onArea?.invoke(AnatomyArea.KNOWLEDGE)
-
-        items += brain(context)
-        onArea?.invoke(AnatomyArea.BRAIN)
-
-        items += memory()
-        onArea?.invoke(AnatomyArea.MEMORY)
-
-        items += pages()
-        onArea?.invoke(AnatomyArea.PAGE)
+        if (want(AnatomyArea.SYSTEM)) { items += systems(context); onArea?.invoke(AnatomyArea.SYSTEM) }
+        if (want(AnatomyArea.CARD)) { items += cards(context); onArea?.invoke(AnatomyArea.CARD) }
+        if (want(AnatomyArea.LAB)) { items += labs(); onArea?.invoke(AnatomyArea.LAB) }
+        if (want(AnatomyArea.TOOL)) { items += tools(context); onArea?.invoke(AnatomyArea.TOOL) }
+        if (want(AnatomyArea.SANDBOX)) { items += sandboxAndSkills(context); onArea?.invoke(AnatomyArea.SANDBOX) }
+        if (want(AnatomyArea.CAREER)) { items += careers(); onArea?.invoke(AnatomyArea.CAREER) }
+        if (want(AnatomyArea.KNOWLEDGE)) { items += knowledge(context); onArea?.invoke(AnatomyArea.KNOWLEDGE) }
+        if (want(AnatomyArea.BRAIN)) { items += brain(context); onArea?.invoke(AnatomyArea.BRAIN) }
+        if (want(AnatomyArea.MEMORY)) { items += memory(); onArea?.invoke(AnatomyArea.MEMORY) }
+        if (want(AnatomyArea.PAGE)) { items += pages(); onArea?.invoke(AnatomyArea.PAGE) }
 
         AnatomyReport(
             at = System.currentTimeMillis(),
@@ -318,11 +301,23 @@ object FullAnatomyCheck {
         val cast = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             com.shadow.allthings.vision.ScreenCast.isRunning
         }.getOrDefault(false)
+        val a11yShot = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
+            com.shadow.allthings.automation.AccessibilityBridge.isReady()
+        }.getOrDefault(false)
+        val shotChannel = when {
+            cast -> "投屏直播"
+            a11yShot -> "无障碍原生截屏"
+            else -> "未就绪"
+        }
         return AnatomyItem(
             id = "vision", label = "屏幕视觉", area = AnatomyArea.SYSTEM,
-            ok = camera,
-            status = if (camera) "已就绪" else "缺少相机权限",
-            detail = "相机=${if (camera) "已授权" else "未授权"} · 模板 $templates 个 · 投屏直播=${if (cast) "进行中" else "未开启（需要时在视觉页授权）"}",
+            ok = camera && shotChannel != "未就绪",
+            status = when {
+                !camera -> "缺少相机权限"
+                shotChannel == "未就绪" -> "截屏通道未就绪"
+                else -> "已就绪"
+            },
+            detail = "相机=${if (camera) "已授权" else "未授权"} · 模板 $templates 个 · 截屏通道=$shotChannel",
             fixStepId = if (camera) null else "camera",
             fixLabel = if (camera) "" else "去开启相机"
         )

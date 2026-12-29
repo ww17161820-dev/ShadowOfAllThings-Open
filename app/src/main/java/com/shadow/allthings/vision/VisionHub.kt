@@ -126,8 +126,31 @@ object VisionHub {
             attempts++
         }
         if (service == null || !service.isActive()) {
-            lastError = "截屏未授权或已停止，请在「视觉」里重新授权"
-            return null
+            // v5.2.1 真机兜底：用户没手动开投屏时，直接走无障碍原生截屏，看屏/工具不再整条链路失效。
+            val fallback = com.shadow.allthings.automation.AccessibilityBridge.captureBitmap(1600)
+            if (fallback == null) {
+                lastError = "截屏未授权或已停止，请在「视觉」里重新授权"
+                return null
+            }
+            busy = true
+            return try {
+                val pkg = com.shadow.allthings.automation.AccessibilityBridge.service()?.currentPackageName().orEmpty()
+                val masked = maskSensitive(fallback)
+                val frame = OcrEngine.recognize(masked.first, pkg)
+                replaceBitmap(fallback)
+                latestFrame = frame
+                lastError = null
+                com.shadow.allthings.diagnostics.TraceLog.add(
+                    "vision", "无障碍截屏 ${frame.width}x${frame.height}，${frame.blocks.size} 个文字块" +
+                        if (masked.second > 0) "，已打码 ${masked.second} 处敏感区" else ""
+                )
+                frame
+            } catch (t: Throwable) {
+                lastError = "识别失败：${t.message ?: t.javaClass.simpleName}"
+                null
+            } finally {
+                busy = false
+            }
         }
         busy = true
         try {
