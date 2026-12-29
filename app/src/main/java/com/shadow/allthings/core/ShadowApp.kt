@@ -661,7 +661,7 @@ object AppGraph {
      * 后台回调一律先看 ready + 对应 Ready 再访问。
      */
     val worldReady: Boolean get() = this::world.isInitialized
-    val uiMemoryReady: Boolean get() = this::uiMemory.isInitialized
+    val uiMemoryReady: Boolean get() = uiMemory != null
     val guardReady: Boolean get() = this::guard.isInitialized
     val livingReady: Boolean get() = this::living.isInitialized
     val voiceReady: Boolean get() = this::voice.isInitialized

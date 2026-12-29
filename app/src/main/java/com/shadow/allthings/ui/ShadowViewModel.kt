@@ -5585,8 +5585,8 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 return true
             }
             t == "界面记忆状态" -> {
-                val st = if (AppGraph.ready && AppGraph.uiMemoryReady) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.uiMemory.stats() }.getOrNull()
+                val st = if (AppGraph.ready) {
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.uiMemory?.stats() }.getOrNull()
                 } else null
                 appendShadow(if (st == null) "界面结构记忆未装配。" else
                     "🧭 界面结构记忆：沉淀 ${st.entries} 个界面，命中 ${st.hits} 次，最近定位 ${"%.4f".format(st.lastLocateMs)}ms。")

@@ -416,8 +416,8 @@ object AccessibilityBridge {
             if (com.shadow.allthings.core.CapabilityGuard.isOn("ui_memory") && step.target.isNotBlank()) {
                 val pkg = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { service.currentPackageName() }.getOrDefault("")
                 val quick = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                    if (com.shadow.allthings.core.AppGraph.ready && com.shadow.allthings.core.AppGraph.uiMemoryReady) {
-                        com.shadow.allthings.core.AppGraph.uiMemory.quickLocate(pkg, step.target)
+                    if (com.shadow.allthings.core.AppGraph.ready) {
+                        com.shadow.allthings.core.AppGraph.uiMemory?.quickLocate(pkg, step.target)
                     } else null
                 }.getOrNull()
                 if (quick != null) {
@@ -435,8 +435,8 @@ object AccessibilityBridge {
                                 (beforeFp.isNotEmpty() && afterFpQuick != beforeFp)
                             )
                         val cost = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                            if (com.shadow.allthings.core.AppGraph.ready && com.shadow.allthings.core.AppGraph.uiMemoryReady) {
-                                com.shadow.allthings.core.AppGraph.uiMemory.lastLocateMs
+                            if (com.shadow.allthings.core.AppGraph.ready) {
+                                com.shadow.allthings.core.AppGraph.uiMemory?.lastLocateMs ?: 0.0
                             } else 0.0
                         }.getOrDefault(0.0)
                         return ActionResult(
