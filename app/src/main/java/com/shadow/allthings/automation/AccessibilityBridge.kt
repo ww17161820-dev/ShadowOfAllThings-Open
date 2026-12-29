@@ -134,9 +134,9 @@ object AccessibilityBridge {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { snapshot()?.fingerprint }.getOrNull().orEmpty()
 
     /** v5.2.1 无线实测：按需真实截屏（JPEG base64），仅返回给已授权的调试通道。 */
-    fun captureScreenshotBase64(): String? =
+    fun captureScreenshotBase64(maxWidth: Int = 1080, quality: Int = 80): String? =
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-            serviceRef.get()?.captureScreenshotBase64()
+            serviceRef.get()?.captureScreenshotBase64(maxWidth, quality)
         }.getOrNull()
 
     /** v5.2.1：无障碍原生截屏兜底（无需用户投屏授权），供看屏与工具使用。 */
