@@ -673,13 +673,14 @@ private data class ShelfBook(
 )
 
 private val ShelfBooks = listOf(
-    ShelfBook(KnowledgeLibrary.ENCYCLOPEDIA, "百科", "465,381"),
-    ShelfBook(KnowledgeLibrary.REALITY, "生活法规", "98,208"),
-    ShelfBook(KnowledgeLibrary.WORK, "工作经验", "8,990"),
-    ShelfBook(KnowledgeLibrary.PROGRAMMING, "编程架构", "8,758"),
-    ShelfBook(KnowledgeLibrary.GAME, "游戏策略", "4,965"),
+    // 与 KnowledgeLibrary 枚举保持同一顺序：默认馆（排障体系）在最前，避免横滑书架上首屏看不到其他馆
     ShelfBook(KnowledgeLibrary.TROUBLESHOOTING, "排障体系", "1,492"),
-    ShelfBook(KnowledgeLibrary.SECURITY, "网络安全", "644")
+    ShelfBook(KnowledgeLibrary.GAME, "游戏策略", "4,965"),
+    ShelfBook(KnowledgeLibrary.REALITY, "生活法规", "98,208"),
+    ShelfBook(KnowledgeLibrary.ENCYCLOPEDIA, "百科", "465,381"),
+    ShelfBook(KnowledgeLibrary.PROGRAMMING, "编程架构", "8,758"),
+    ShelfBook(KnowledgeLibrary.SECURITY, "网络安全", "644"),
+    ShelfBook(KnowledgeLibrary.WORK, "工作经验", "8,990")
 )
 
 /** 切角八边形：四角各切 [chamfer]，得到 8 个顶点。 */

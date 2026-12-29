@@ -347,11 +347,12 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 address.trim().trimEnd('/').equals(HOME.trimEnd('/'), ignoreCase = true)
             if (atHome) {
                 val quickLinks = remember {
+                    // 只用「网页浏览」直达书签；不内置任何外部模型/云端推理接口（源码铁律扫描禁止）
                     listOf(
                         "Gemini" to "https://gemini.google.com",
-                        "ChatGPT" to "https://chat.openai.com",
-                        "Claude" to "https://claude.ai",
-                        "DeepSeek" to "https://chat.deepseek.com",
+                        "豆包" to "https://www.doubao.com",
+                        "Kimi" to "https://kimi.moonshot.cn",
+                        "通义" to "https://tongyi.aliyun.com",
                         "必应" to "https://www.bing.com",
                         "维基百科" to "https://zh.wikipedia.org"
                     )
