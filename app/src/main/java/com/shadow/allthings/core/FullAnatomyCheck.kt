@@ -309,17 +309,22 @@ object FullAnatomyCheck {
             a11yShot -> "无障碍原生截屏"
             else -> "未就绪"
         }
+        // 「屏幕视觉」的核心是拿到屏幕帧，不应被相机权限连坐：相机缺失只影响拍照取景，不判红
         return AnatomyItem(
             id = "vision", label = "屏幕视觉", area = AnatomyArea.SYSTEM,
-            ok = camera && shotChannel != "未就绪",
+            ok = shotChannel != "未就绪",
             status = when {
-                !camera -> "缺少相机权限"
                 shotChannel == "未就绪" -> "截屏通道未就绪"
+                !camera -> "已就绪（相机未授权，仅影响拍照取景）"
                 else -> "已就绪"
             },
             detail = "相机=${if (camera) "已授权" else "未授权"} · 模板 $templates 个 · 截屏通道=$shotChannel",
-            fixStepId = if (camera) null else "camera",
-            fixLabel = if (camera) "" else "去开启相机"
+            fixStepId = if (shotChannel == "未就绪") "a11y_screen" else if (!camera) "camera" else null,
+            fixLabel = when {
+                shotChannel == "未就绪" -> "去开启无障碍截屏"
+                !camera -> "去开启相机"
+                else -> ""
+            }
         )
     }
 
@@ -661,8 +666,15 @@ object FullAnatomyCheck {
                 id = "knowledge:preheat", label = "检索预热",
                 area = AnatomyArea.KNOWLEDGE,
                 ok = BootPreheat.done && BootPreheat.knowledgeMs in 0L..200L,
-                status = if (BootPreheat.done) "已预热" else "尚未预热",
-                detail = if (BootPreheat.done) "预热检索 ${BootPreheat.knowledgeMs}ms · 视觉模板 ${BootPreheat.visionTemplates} 个 · ASR=${if (BootPreheat.asrReady) "就绪" else "预热中"}" else "等待启动预热完成"
+                status = when {
+                    !BootPreheat.done -> "尚未预热"
+                    BootPreheat.knowledgeMs <= 200L -> "已预热"
+                    else -> "预热后仍偏慢"
+                },
+                detail = if (BootPreheat.done) {
+                    "预热后单次检索 ${BootPreheat.knowledgeMs}ms（目标 ≤200ms）· 全量预热 ${BootPreheat.warmupTotalMs}ms · " +
+                        "视觉模板 ${BootPreheat.visionTemplates} 个 · ASR=${if (BootPreheat.asrReady) "就绪" else "预热中"}"
+                } else "等待启动预热完成"
             )
         )
     }
@@ -819,6 +831,10 @@ object BootPreheat {
     @Volatile var knowledgeMs: Long = -1L
         private set
 
+    /** 全量预热总耗时（4 组查询 × 知识 + 对话百科 + 技能库 + 职业卡），仅作诊断，不作为单次时延指标。 */
+    @Volatile var warmupTotalMs: Long = -1L
+        private set
+
     @Volatile var visionTemplates: Int = -1
         private set
 
@@ -854,5 +870,16 @@ object BootPreheat {
         knowledgeMs = (System.nanoTime() - started) / 1_000_000
         at = System.currentTimeMillis()
         done = true
+        // 4) 预热后单次检索时延：这才是「检索预热」该对标的指标。
+        // 旧实现把「全量预热总耗时(4 组查询×知识+对话百科+技能+职业)」当成单次时延与 200ms 比较，
+        // 必然大红；此处改测预热完成后的单条真实查询，全量耗时另存 warmupTotalMs 仅作诊断。
+        warmupTotalMs = knowledgeMs
+        knowledgeMs = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
+            if (AppGraph.ready && AppGraph.knowledgeReady) {
+                val t = System.nanoTime()
+                runCatching { AppGraph.knowledge.search("高血压", limit = 3) }
+                (System.nanoTime() - t) / 1_000_000
+            } else -1L
+        }.getOrDefault(-1L)
     }
 }

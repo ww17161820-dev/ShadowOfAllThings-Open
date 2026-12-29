@@ -143,15 +143,16 @@ class NativeBrainRuntime(
         }
         val budget = request.maxTokens.coerceIn(16, contextTokens.coerceAtMost(512))
         val raw = NativeBrainKernel.generateStream(weights.absolutePath, prompt, budget, sink)
-        if (!raw.startsWith("OK|")) throw IllegalStateException(raw)
+        // 原生内核可能返回空串（未加载/被 abort）：必须给出可诊断的真实原因，禁止只留类名
+        if (!raw.startsWith("OK|")) throw IllegalStateException(raw.ifBlank { "NATIVE_EMPTY_RESPONSE（原生内核无返回，权重或 .so 未就绪）" })
         val header = raw.removePrefix("OK|")
         val textStart = header.indexOf('|')
-        if (textStart < 0) throw IllegalStateException("NATIVE_BAD_PROTOCOL")
+        if (textStart < 0) throw IllegalStateException("NATIVE_BAD_PROTOCOL:$header")
         val meta = header.substring(0, textStart)
         val text = header.substring(textStart + 1)
         lastElapsedMs = Regex("ms=(\\d+)").find(meta)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
         lastTokenCount = Regex("tok=(\\d+)").find(meta)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
-        if (text.isBlank()) throw IllegalStateException("NATIVE_EMPTY_OUTPUT")
+        if (text.isBlank()) throw IllegalStateException("NATIVE_EMPTY_OUTPUT:$meta")
         return text
     }
 

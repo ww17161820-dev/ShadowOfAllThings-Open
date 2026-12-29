@@ -6985,17 +6985,18 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         val center = com.shadow.allthings.diagnostics.DeviceAcceptanceCenter()
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
         val file = java.io.File(getApplication<Application>().filesDir, "diagnostics/device_acceptance_$stamp.txt")
-        val saved = withContextSafe { center.exportReport(report, file) }
-        acceptanceExportPath = saved?.absolutePath ?: ""
-        if (saved != null) {
-            appendShadow("💾 设备验收报告已导出（本地离线）：${saved.absolutePath}")
-        } else {
-            appendShadow("⚠️ 设备验收报告导出失败：无法写入本地文件。")
+        // 落盘属于 IO：协程切到 Dispatchers.IO，避免原实现 runBlocking 在主线程阻塞 UI（主线程耗时阻塞隐患）
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching { center.exportReport(report, file) }.getOrNull()
+            }
+            acceptanceExportPath = saved?.absolutePath ?: ""
+            if (saved != null) {
+                appendShadow("💾 设备验收报告已导出（本地离线）：${saved.absolutePath}")
+            } else {
+                appendShadow("⚠️ 设备验收报告导出失败：无法写入本地文件。")
+            }
         }
-    }
-
-    private fun <T> withContextSafe(block: () -> T): T? {
-        return runCatching { kotlinx.coroutines.runBlocking { withContext(Dispatchers.IO) { block() } } }.getOrNull()
     }
 
     fun refreshAutobiography() {

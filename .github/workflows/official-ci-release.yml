@@ -72,29 +72,33 @@ jobs:
           set -euo pipefail
           DIR=/tmp/robolectric-deps
           mkdir -p "$DIR"
-          for COORD in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+          # 两个 130MB+ 运行包并发下载，单镜像 240s 硬上限，最坏 3 镜像 ≈ 12 分钟（原串行 600s ≈ 30 分钟）
+          fetch() {
+            COORD="$1"
             JAR="android-all-instrumented-$COORD.jar"
-            OK=0
             for BASE in \
               https://repo1.maven.org/maven2 \
-              https://repo.maven.apache.org/maven2 \
-              https://maven.aliyun.com/repository/public; do
-              if curl -fL --retry 5 --retry-delay 3 --connect-timeout 20 --max-time 600 \
+              https://maven.aliyun.com/repository/public \
+              https://repo.maven.apache.org/maven2; do
+              if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 240 \
                 "$BASE/org/robolectric/android-all-instrumented/$COORD/$JAR" \
-                -o "$DIR/$JAR"; then
-                if [ "$(stat -c '%s' "$DIR/$JAR")" -gt 100000000 ]; then
+                -o "$DIR/$JAR.part"; then
+                if [ "$(stat -c '%s' "$DIR/$JAR.part")" -gt 100000000 ]; then
+                  mv -f "$DIR/$JAR.part" "$DIR/$JAR"
                   echo "Robolectric 离线运行包已下载：$JAR <- $BASE"
-                  OK=1
-                  break
+                  return 0
                 fi
               fi
-              rm -f "$DIR/$JAR"
+              rm -f "$DIR/$JAR.part"
+              echo "镜像不可用，换下一个：$BASE ($JAR)"
             done
-            if [ "$OK" != "1" ]; then
-              echo "Robolectric 离线运行包下载失败：$JAR"
-              exit 1
-            fi
-          done
+            echo "Robolectric 离线运行包下载失败：$JAR"
+            return 1
+          }
+          fetch 14-robolectric-10818077-i7 & P1=$!
+          fetch 15-robolectric-12650502-i7 & P2=$!
+          wait $P1 || exit 1
+          wait $P2 || exit 1
           echo "ROBOLECTRIC_DEPS_DIR=$DIR" >> "$GITHUB_ENV"
           ls -lh "$DIR"
 
@@ -324,9 +328,11 @@ jobs:
           chmod +x scripts/android_e2e.py scripts/run_official_emulator_e2e.py
           echo "开始执行真实模拟器全链路 E2E 与截图..."
           # E2E 失败显性重跑 1 次：第一次失败先留存现场，再明确重跑，绝不让抖动直接判死
+          # 预算：步骤 90min − 装模拟器/启动/装包约 25min = 65min，故首轮 40min + 次轮 20min，
+          # 保证超时时由脚本自己给出"哪一步超时"的真实日志，而不是被步骤级 kill 掉变成无信息失败
           E2E_RC=0
           set +e
-          timeout 3000 python3 -u scripts/run_official_emulator_e2e.py
+          timeout 2400 python3 -u scripts/run_official_emulator_e2e.py
           E2E_RC=$?
           set -e
           if [ "$E2E_RC" -ne 0 ]; then
@@ -337,7 +343,7 @@ jobs:
             adb start-server || true
             adb wait-for-device || true
             set +e
-            timeout 3000 python3 -u scripts/run_official_emulator_e2e.py
+            timeout 1200 python3 -u scripts/run_official_emulator_e2e.py
             E2E_RC=$?
             set -e
             echo "=== E2E 第 2 次结果 rc=$E2E_RC ==="
