@@ -3349,12 +3349,44 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
 
     fun requestAllPermissions() = openPermissionCenter()
 
+    /**
+     * v5.2.4：把「系统允许一次性弹窗」的运行时权限合并成一次申请，用户只点一次的连续「允许」即可，
+     * 不必自己跑去设置里逐项找。无障碍/悬浮窗/电池优化/通知使用权/输入法属系统安全强制项，
+     * 只能跳到对应系统页按一次开关，这里不伪装成"已代授权"。
+     */
+    fun requestAllRuntimePermissionsOnce(): Int {
+        val cb = requestPermissionBatch ?: return 0
+        val ctx = getApplication<Application>()
+        val wanted = buildList {
+            add(android.Manifest.permission.RECORD_AUDIO)
+            add(android.Manifest.permission.CAMERA)
+            add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            add(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+            add(android.Manifest.permission.READ_CALENDAR)
+            add(android.Manifest.permission.WRITE_CALENDAR)
+            if (android.os.Build.VERSION.SDK_INT >= 29) add(android.Manifest.permission.ACTIVITY_RECOGNITION)
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                add(android.Manifest.permission.BLUETOOTH_CONNECT)
+                add(android.Manifest.permission.BLUETOOTH_SCAN)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.POST_NOTIFICATIONS)
+        }.filter {
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, it) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        if (wanted.isEmpty()) return 0
+        cb(wanted.toTypedArray())
+        return wanted.size
+    }
+
     /** 从清单总进度开始，按 1→8 推荐顺序自动连续跳系统页。 */
     fun startPermissionQueue() {
         permissionCenterOpen = true
         refreshPermissionStatus()
+        // 先一次性把能弹窗的运行时权限全弹出来，用户连点「允许」即可，省掉逐项找入口。
+        val batchCount = requestAllRuntimePermissionsOnce()
         val status = permissionStepStatus()
-        if (com.shadow.allthings.life.PermissionGuide.coreReady(status)) {
+        if (com.shadow.allthings.life.PermissionGuide.coreReady(status) && batchCount == 0) {
             permissionQueueActive = false
             permissionGuideNote = "核心权限已就绪 8/8，无需再排队；默认桌面为可选。"
             appendShadow("✅ 🔓 $permissionGuideNote")
@@ -3362,6 +3394,13 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
         permissionQueueActive = true
         queueIndex = 0
+        if (batchCount > 0) {
+            // 先把这一批弹窗等用户点完，再继续逐项跳系统页，避免设置页和权限弹窗叠在一起。
+            lastPermissionStepId = null
+            permissionGuideNote = "已一次性弹出 $batchCount 项系统权限：请连续点「允许」，点完自动继续引导剩下必须跳系统页的项。"
+            appendShadow("🔓 $permissionGuideNote")
+            return
+        }
         advanceQueueToNext()
     }
 
@@ -3490,6 +3529,11 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
     /** 运行时权限弹窗结果：成功自动推进队列，拒绝则如实暂停并说明原因。 */
     fun onPermissionBatchResult(denied: List<String>) {
         refreshPermissionStatus()
+        // v5.2.4：刚跑完的是「一键批量弹窗」这一批，没有单项上下文，直接推进一条龙到下一项。
+        if (permissionQueueActive && lastPermissionStepId == null) {
+            advanceQueueToNext()
+            return
+        }
         val stepId = lastPermissionStepId ?: return
         val status = permissionStepStatus()
         val step = com.shadow.allthings.life.PermissionGuide.steps.firstOrNull { it.id == stepId }
