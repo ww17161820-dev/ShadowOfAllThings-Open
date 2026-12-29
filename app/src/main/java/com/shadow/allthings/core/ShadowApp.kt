@@ -1524,27 +1524,24 @@ object AppGraph {
         val action = req.optString("action", "").trim().lowercase()
         val appPkg = appContext.packageName
         val fg = runCatching { com.shadow.allthings.automation.AccessibilityBridge.currentPackage() }.getOrDefault("")
-        val chatPackages = setOf(
-            "com.tencent.mm", "com.tencent.mobileqq", "com.tencent.qqlite", "com.tencent.tim",
-            "com.tencent.wework", "com.alibaba.android.rimet", "com.ss.android.lark",
-            "com.whatsapp", "org.telegram.messenger", "com.facebook.orca", "jp.naver.line.android",
-            "com.discord", "com.slack", "com.instagram.android", "com.android.mms",
-            "com.android.messaging", "com.google.android.apps.messaging",
-            "com.samsung.android.messaging", "com.vivo.message"
+        // v5.2.3：铁血门禁改为黑名单制——除支付/银行/钱包/转账/密码类外全部允许接管，
+        // 让游戏、影音、办公、系统设置都能被真实操作；支付与密码另有防截屏窗口 + 关键词双重拦截。
+        val payDeniedKeywords = listOf(
+            "alipay", "unionpay", "wallet", "payment", "paypal", "cashier", "tenpay", "jdpay",
+            "yeepay", "allinpay", "umpay", "99bill", "creditease",
+            "bank", "icbc", "abchina", "cmbchina", "psbc", "bankcomm", "spdb", "cebbank",
+            "hxb", "citic", "cmbc", "bosc", "bocmbci", "chinamworld", "cgbchina", "srcb",
+            "password", "authenticator", "otp.", "totp"
         )
-        fun isAllowedChat(pkg: String): Boolean {
-            if (pkg in chatPackages) return true
+        fun isDeniedPaymentApp(pkg: String): Boolean {
             val lower = pkg.lowercase()
-            return lower.contains("wechat") || lower.contains("weixin") || lower.contains("mobileqq") ||
-                lower.contains("telegram") || lower.contains("whatsapp") || lower.contains("messenger") ||
-                lower.contains("mms") || lower.contains("messaging") || lower.contains("sms") ||
-                lower.contains("chat") || lower.contains("lark") || lower.contains("dingtalk") ||
-                lower.contains("slack") || lower.contains("discord") || lower.contains("line.android")
+            return payDeniedKeywords.any { lower.contains(it) }
         }
         fun guardApp(): String? {
             if (!com.shadow.allthings.automation.AccessibilityBridge.isReady()) return "无障碍服务未开启，无法接管屏幕"
-            if (fg.isBlank() || !(fg == appPkg || fg.startsWith("$appPkg.") || isAllowedChat(fg))) {
-                return "铁血门禁：当前前台 ${fg.ifBlank { "未知" }} 不是《万物之影》或正常聊天软件，拒绝操作支付/银行等其他应用"
+            if (fg.isBlank()) return "铁血门禁：读不到前台应用名，无法确认安全性，已拒绝"
+            if (isDeniedPaymentApp(fg)) {
+                return "铁血门禁：前台 $fg 属支付/银行/钱包/转账类，永久拒绝接管"
             }
             if (com.shadow.allthings.automation.AccessibilityBridge.isSecureWindow()) {
                 return "铁血门禁：检测到防截屏/支付/密码窗口，已拒绝"

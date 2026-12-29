@@ -15,8 +15,8 @@ android {
         applicationId = "com.shadow.allthings"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50201
-        versionName = "5.2.2-anatomy"
+        versionCode = 50202
+        versionName = "5.2.3-anatomy"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 默认只出 arm64 正式包；云端 E2E 用 -PshadowAbis=x86_64 出同源 x86_64 包，
