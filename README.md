@@ -11,11 +11,25 @@
 > 任何基于本项目的修改、衍生版本与对外分发，**法律强制必须同样以 GPL-3.0 完整开源回馈全人类**，并保留本版权声明；**严禁任何形式的闭源独占与闭源商用**。
 > 完整条款见仓库根目录 [LICENSE](LICENSE)；全球极客共建入口见 [CONTRIBUTING.md](CONTRIBUTING.md)（Issues 与 Pull Requests 已开放，squash merge 合入主线）。
 
-自研原生、端侧优先的 Android 智能体。v2.0.0-ultra 在 v1.16.9-ultra 之上完成【理智真人级逻辑中枢 + 零模型全场景自主】升级：移除在线 GGUF/llama/ggml 大模型下载（v5.2 起改为端侧封入自炼并合并 LoRA 的 806 MB 专属大脑权重，见第 5 节），`local_llm` 重构为【零模型符号推理与四阶云脑中枢】；新增 `UiWorldModel` 全机应用扫描/状态图/动作价值分、`SymbolicPlanner`（HTN + A*/MCTS + CSP + 任务级 postcondition + 逆序补偿回滚）、`SkillForge` 轨迹 Diff 程序合成/跨 App 骨架迁移/夜间回放锦标赛、真符号计算 `CasEngine` + 随包 Algebrite（MIT）+ BM25/同义本体、`SearchRouter`（SearXNG/Brave/Tavily/Serper/Google CSE/权威免 Key/影子浏览器 WebView 真实渲染/HTML 兜底）、`KnowledgePromotion` 候选池多源与真机实操验真晋升、A2A 真实执行接线（高危远程仍回本机确认）、局域网私有网段 `LanOnlyPolicy`、密码静默脱敏、16KB 页对齐原生库（Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0）；执行网关仍只拦 3 类高危，其余全绿灯，保持 `isMinifyEnabled=false`、`isShrinkResources=false` 全套完整打包与原装签名证书。
+《万物之影》（Shadow of All Things）是应用创始人 **李鸿** 打造的端侧优先 Android 智能体，**v5.2.0-wanbo-oek 为终极完全体**，全程以 **GNU GPL-3.0 强互惠协议**开源：任何修改、衍生与分发都必须同样开源回馈，不授予任何闭源商业例外许可。
+
+## 完全体五大支柱
+
+1. **《万物之影》端侧专属大脑**：云端 Shadow Brain Forge 炼脑 → 方案 B 合并 LoRA 增量 → 回量化注入，806,064,960 B 权重随包分发，运行时由 `shadow_brain.lock.json` 锁定 SHA-256，断网亦可推理。
+2. **1.22 GB 只读知识库**：`libshadow_system_ro.so` = 1,227,329,536 B（七大知识库 588,438 条 + 对话百科 420,000 条 + 技能卡 9,581 张 + 职业卡 14,640 张 + 118 学科 + 97 行业卡），零阻塞只读直挂，一字节不裁剪。
+3. **16 线程游戏级运行时内核**：十条硬件车道（大脑解码 / 检索 IO / 科学计算 / 技能沙箱 / 自动化 / 视觉反射 / 版面 OCR / 语音 / 网络 / 后台维护）+ 有界队列背压 + 帧预算监控 + 对象池零 GC 卡顿，主线程只画 16.6ms 一帧的界面。
+4. **五页科幻战术座舱**：影子意识 / 浏览器 / 连接 / 知识 / 军械库，统一深空蓝黑磨砂玻璃 HUD + 斜切霓虹装甲描边 + 扫描微光；3D 机甲带拉丝钛合金各向异性高光、Rim Light、胸口能源炉体积泛光与六翼流光拖尾，切页走带惯性景深的电影级运镜（IDLE 30fps / ACTIVE 60fps / 反射态让帧休眠）。
+5. **30ms 游戏与现实联动操控**：无障碍贝塞尔拟人手势引擎（自然弧度、按压面积微变、Ease-In-Out 缓入缓出、毫秒级防抖防误触）+ Shizuku 多指并发，左手摇杆、右视角、多指开火零冲突，并可随时与现实任务（通知监听、语音汇报、跨软件办事）秒级切换。
+
+## 能力底座（真实实现，不设占位）
+
+零模型符号推理与四阶云脑中枢 `local_llm`、全机应用扫描与动作价值分 `UiWorldModel`、规划器 `SymbolicPlanner`（HTN + A*/MCTS + CSP + 任务级 postcondition + 逆序补偿回滚）、轨迹 Diff 程序合成与跨 App 骨架迁移 `SkillForge`、真符号计算 `CasEngine` + 随包 Algebrite（MIT）+ BM25/同义本体、全网搜索路由 `SearchRouter`（SearXNG/Brave/Tavily/Serper/Google CSE/权威免 Key/影子浏览器 WebView 真实渲染）、`KnowledgePromotion` 多源验真晋升、A2A 真实执行接线（高危远程仍回本机确认）、局域网私有网段 `LanOnlyPolicy`、密码静默脱敏、16KB 页对齐原生库（Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0）；执行网关只拦 3 类高危，其余全绿灯，保持 `isMinifyEnabled=false`、`isShrinkResources=false` 完整打包与原装签名。
 
 核心底座：零阻塞直进主界面，只读挂载 1.22 GB 预编译镜像（1,227,329,536 B：七大知识库 588,438 条、对话百科 420,000 条、技能卡 9,581 张、职业卡 14,640 张），34 张能力卡开关全部接入模块入口、34 项探针全部真实执行，统一入库门禁 + 内存用完即焚 + SQLCipher 加密库 + 仅 3 类高危确认。
 
-> 2.0.3 口径同步：七大知识库分布与镜像 `meta_summary` 已核验值严格一致 —— 百科 465,381 / 生活法规 98,208 / 工作经验 8,990 / 编程架构 8,758 / 游戏策略 4,965 / 排障体系 1,492 / 网络安全 644，合计 588,438（`assets/knowledge/coverage.json`、`packs.json` 与 `system_mirror_manifest.json` 三处同源，已消除旧批次 6–51 倍偏差）。
+> 知识库口径（沿用 v2.0.3 并复核）：七大知识库分布与镜像 `meta_summary` 已核验值严格一致 —— 百科 465,381 / 生活法规 98,208 / 工作经验 8,990 / 编程架构 8,758 / 游戏策略 4,965 / 排障体系 1,492 / 网络安全 644，合计 588,438（`assets/knowledge/coverage.json`、`packs.json` 与 `system_mirror_manifest.json` 三处同源）。
+
+> 真机实测：请照着 [docs/REAL_DEVICE_CHECKLIST.md](docs/REAL_DEVICE_CHECKLIST.md) 逐项验收（权限、Shizuku、五页巡检、三级记忆、拟人手势与游戏并发、跨软件任务、功耗稳定性）。
 
 ---
 
@@ -159,6 +173,7 @@ BUILD SUCCESSFUL
 
 ## 7. 文档
 
+- [真机实战验收清单（逐项 PASS 标准）](docs/REAL_DEVICE_CHECKLIST.md)
 - [v1.16.7-ultra 完整功能与验证报告](v1.16.7-ultra%20完整功能与验证报告.md)
 - [v1.16.6-ultra 完整功能与验证报告](v1.16.6-ultra%20完整功能与验证报告.md)
 - [v1.16.5-ultra 完整功能与验证报告](v1.16.5-ultra%20完整功能与验证报告.md)
