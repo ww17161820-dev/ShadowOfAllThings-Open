@@ -120,7 +120,9 @@ class CleanOsTest {
         assertTrue(vm.contains("ACTION_REQUEST_SCHEDULE_EXACT_ALARM"))
 
         val activity = src("ui/MainActivity.kt")
-        assertTrue(activity.contains("permissionBatchLauncher"))
+        // v5.2.4：批量权限改回传统 requestPermissions + REQ_BATCH，绕开 requestCode 超 16 位的系统校验
+        assertTrue(activity.contains("REQ_BATCH"))
+        assertTrue(activity.contains("onRequestPermissionsResult"))
         assertTrue(activity.contains("vm.requestPermissionBatch"))
         assertTrue(activity.contains("onPermissionBatchResult"))
     }

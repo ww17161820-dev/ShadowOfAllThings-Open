@@ -74,7 +74,7 @@ class EphemeralRemoteDebugBridgeTest {
     )
 
     @Test
-    fun generatesLinkAndOneTimeKeyWithThirtyMinuteDefaultCard() {
+    fun generatesLinkAndOneTimeKeyWithSixtyMinuteDefaultCard() {
         var now = 1_000_000L
         val config = LiveRuntimeConfig(clock = { now })
         val bridge = newBridge({ now }, config)
@@ -86,7 +86,7 @@ class EphemeralRemoteDebugBridgeTest {
             assertTrue(hex.all { it in "0123456789abcdef" })
             assertTrue(card.link.contains(card.sessionId))
             assertTrue(card.link.contains("http://127.0.0.1:"))
-            assertEquals(30 * 60 * 1000L, EphemeralRemoteDebugBridge.DEFAULT_TTL_MS)
+            assertEquals(60 * 60 * 1000L, EphemeralRemoteDebugBridge.DEFAULT_TTL_MS)
             assertEquals(60_000L, card.ttlMs)
             // 本测试显式用 60 秒 TTL，卡片内容与倒计时格式完整
             assertTrue(card.copyText(now).contains("通道链接：${card.link}"))
