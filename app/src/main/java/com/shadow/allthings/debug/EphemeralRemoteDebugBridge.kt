@@ -884,7 +884,8 @@ class EphemeralRemoteDebugBridge(
     companion object {
         const val KEY_PREFIX = "shd_dbg_"
         const val KEY_HEX_CHARS = 64
-        const val DEFAULT_TTL_MS = 30 * 60 * 1000L
+        /** v5.2.4：真机长测需要，默认有效期 30 分钟 → 60 分钟。 */
+        const val DEFAULT_TTL_MS = 60 * 60 * 1000L
         const val MAX_BODY = 64 * 1024
         const val MAX_ACTIVITY = 300
         const val MAX_AUDIT = 500
