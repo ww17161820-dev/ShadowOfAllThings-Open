@@ -181,11 +181,16 @@ class Ultra2100Test {
             assertTrue("$mode 面数为零", parts.sumOf { it.mesh.triangleCount } > 0)
             parts.forEach { assertEquals(3, it.color.size) }
         }
-        // ARMOR 必须分「核心 / 浮游刃」两层，核心颜色随呼吸变化
+        // ARMOR 必须分「核心 / 浮游刃」两层，核心颜色随呼吸变化；v5.2 P3.1 追加光阵与刃尖拖尾
         val armorA = Spatial3DEngine.buildScene(Spatial3DMode.ARMOR, emptyList(), Spatial3DMood.IDLE, 0L)
         val armorB = Spatial3DEngine.buildScene(Spatial3DMode.ARMOR, emptyList(), Spatial3DMood.IDLE, 650L)
-        assertEquals(2, armorA.size)
+        assertEquals(4, armorA.size)
         assertTrue(armorA[0].color[2] != armorB[0].color[2])
+        // 后两层必须是可叠加发光的真实几何（光阵 / 拖尾），不得为空壳
+        assertTrue(armorA[2].additive && armorA[2].mesh.indices.isNotEmpty())
+        assertTrue(armorA[3].additive && armorA[3].mesh.indices.isNotEmpty())
+        // 拖尾必须随时钟流动：不同时刻顶点不一致
+        assertFalse(armorA[3].mesh.positions.contentEquals(armorB[3].mesh.positions))
         // 思维状态图必须按传入连线建边（不是默认链）
         val custom = Spatial3DEngine.buildScene(
             Spatial3DMode.WORLD_MODEL, listOf("x", "y", "z"), Spatial3DMood.IDLE, 0L, listOf(0 to 2)

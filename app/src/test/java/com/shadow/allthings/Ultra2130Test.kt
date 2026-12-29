@@ -28,7 +28,8 @@ class Ultra2130Test {
         val partsA = Spatial3DEngine.buildScene(Spatial3DMode.AVATAR, emptyList(), Spatial3DMood.IDLE, 0L)
         val partsB = Spatial3DEngine.buildScene(Spatial3DMode.AVATAR, emptyList(), Spatial3DMood.IDLE, 650L)
         assertTrue(partsA.isNotEmpty())
-        assertEquals(12, partsA.size)
+        // v5.2 P3.1：12 层机身 + 脚下深空全息光阵 + 六翼流光拖尾 = 14 层 draw call
+        assertEquals(14, partsA.size)
         assertTrue(partsA.any { it.additive })
         assertTrue(partsA.any { it.emissive > 0f })
         assertTrue(partsA.any { it.alpha < 1f })
