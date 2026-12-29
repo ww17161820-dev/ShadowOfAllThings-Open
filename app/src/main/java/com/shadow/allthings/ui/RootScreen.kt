@@ -140,15 +140,22 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                     Text("请重启应用；若仍失败，检查存储空间与系统 WebView/密钥服务。", color = ShadowMuted, fontSize = 11.sp)
                 }
             } else {
-                when (vm.page) {
-                    Page.SUBJECT -> SubjectScreen(vm)
-                    Page.BROWSER -> BrowserScreen(vm)
-                    Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
-                        SecureGate.authenticate(activity, title, subtitle, callback)
-                    }
-                    Page.KNOWLEDGE -> KnowledgeScreen(vm)
-                    Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
-                        SecureGate.authenticate(activity, title, subtitle, callback)
+                // v5.2 P3.1：五页统一装进「机甲战术座舱」HUD 外壳（磨砂玻璃 + 斜切霓虹装甲边框 + 扫描微光）
+                com.shadow.allthings.ui.components.HudCockpit(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 6.dp)
+                ) {
+                    when (vm.page) {
+                        Page.SUBJECT -> SubjectScreen(vm)
+                        Page.BROWSER -> BrowserScreen(vm)
+                        Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
+                            SecureGate.authenticate(activity, title, subtitle, callback)
+                        }
+                        Page.KNOWLEDGE -> KnowledgeScreen(vm)
+                        Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
+                            SecureGate.authenticate(activity, title, subtitle, callback)
+                        }
                     }
                 }
             }

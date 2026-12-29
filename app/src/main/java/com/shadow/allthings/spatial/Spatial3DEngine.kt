@@ -103,7 +103,9 @@ data class RenderPart(
     val color: FloatArray,
     val emissive: Float = 0f,
     val alpha: Float = 1f,
-    val additive: Boolean = false
+    val additive: Boolean = false,
+    /** 深空扫描波纹强度：只有地面能量光阵与光刃拖尾需要它。 */
+    val glow: Float = 0f
 )
 
 /**
@@ -532,6 +534,90 @@ object Spatial3DEngine {
     }
 
     /** 环形全息情报墙：竖直环幕面板，板间留缝，形成「环形情报墙」。 */
+    /**
+     * 脚下深空全息能量光阵：多层同心扫描环 + 放射辐条 + 外圈刻度。
+     * 全部落在同一平面，加色混合后配合着色器扫描波，形成「扫描波纹」动效。
+     */
+    fun scanDeck(
+        rings: Int = 6,
+        segments: Int = 72,
+        baseRadius: Float = 1.85f,
+        y: Float = -1.54f
+    ): Mesh {
+        val b = PartBuilder()
+        val seg = segments.coerceIn(24, 128)
+        val ringCount = rings.coerceIn(2, 10)
+        for (r in 0 until ringCount) {
+            val inner = baseRadius * (0.26f + r * 0.125f)
+            val width = 0.028f + 0.010f * r
+            val outer = inner + width
+            val yRing = y + r * 0.0025f
+            for (i in 0 until seg) {
+                val a0 = 2f * PI.toFloat() * i / seg
+                val a1 = 2f * PI.toFloat() * (i + 1) / seg
+                val i0 = b.addVertex(Vec3(cos(a0) * inner, yRing, sin(a0) * inner))
+                val i1 = b.addVertex(Vec3(cos(a1) * inner, yRing, sin(a1) * inner))
+                val o1 = b.addVertex(Vec3(cos(a1) * outer, yRing, sin(a1) * outer))
+                val o0 = b.addVertex(Vec3(cos(a0) * outer, yRing, sin(a0) * outer))
+                b.quad(i0, i1, o1, o0)
+            }
+        }
+        // 12 条放射辐条：从内圈指向外圈，末段收窄成锥形刻度
+        val spokes = 12
+        for (s in 0 until spokes) {
+            val a = 2f * PI.toFloat() * s / spokes
+            val ca = cos(a)
+            val sa = sin(a)
+            val nx = -sa * 0.0075f
+            val nz = ca * 0.0075f
+            val r0 = baseRadius * 0.30f
+            val r1 = baseRadius * 0.95f
+            val p0 = b.addVertex(Vec3(ca * r0 + nx, y + 0.001f, sa * r0 + nz))
+            val p1 = b.addVertex(Vec3(ca * r0 - nx, y + 0.001f, sa * r0 - nz))
+            val p2 = b.addVertex(Vec3(ca * r1 - nx * 1.6f, y + 0.001f, sa * r1 - nz * 1.6f))
+            val p3 = b.addVertex(Vec3(ca * r1 + nx * 1.6f, y + 0.001f, sa * r1 + nz * 1.6f))
+            b.quad(p0, p1, p2, p3)
+        }
+        return b.build()
+    }
+
+    /**
+     * 六翼光刃的动态流光拖尾：每枚刃后方拖出三节逐渐变小的能量残影。
+     * 与刃本体同相位运动，所以看上去像高速划空留下的光轨。
+     */
+    fun bladeTrails(clockMs: Long, perBlade: Int = 3, sides: Int = 2): Mesh {
+        val b = PartBuilder()
+        val t = clockMs / 1000f
+        val shards = perBlade.coerceIn(1, 5)
+        for (s in intArrayOf(-1, 1)) {
+            val sf = s.toFloat()
+            for (k in 0 until 3) {
+                val bob = sin(t * 1.4f + k * 1.3f + (if (s > 0) 0.6f else 0f)) * 0.055f
+                val sway = sin(t * 0.7f + k * 1.1f + (if (s > 0) 0.4f else 0f)) * 0.035f
+                val cx = sf * (0.95f + k * 0.16f) + sway
+                val cy = 1.42f - k * 0.36f + bob
+                for (d in 1..shards) {
+                    val scale = 1f - d * 0.24f
+                    if (scale <= 0.1f) continue
+                    val center = Vec3(
+                        cx + sf * 0.035f * d,
+                        cy - 0.030f * d,
+                        -0.08f - k * 0.04f + 0.055f * d
+                    )
+                    b.octahedron(
+                        center,
+                        0.030f * scale,
+                        0.20f * scale,
+                        0.020f * scale,
+                        rotZ = -sf * (0.18f + k * 0.05f),
+                        rotY = sf * 0.25f
+                    )
+                }
+            }
+        }
+        return if (sides > 0) b.build() else Mesh(FloatArray(0), IntArray(0))
+    }
+
     fun ringWall(panels: Int = 18, radius: Float = 2.05f, height: Float = 1.15f): Mesh {
         val pos = ArrayList<Float>()
         val idx = ArrayList<Int>()
@@ -1061,6 +1147,7 @@ object Spatial3DEngine {
         val stars = PartBuilder()
         val glow = PartBuilder()
         val nebula = PartBuilder()
+        val trail = PartBuilder()
 
         // ---------------- 躯干 / 胸甲 / 腹部 / 骨盆
         armor.frustum(0f, 0.79f, 0f, 0.25f, 0.15f, 0.43f, 0.21f, 0.42f)
@@ -1225,6 +1312,18 @@ object Spatial3DEngine {
                 val tilt = -sf * (0.18f + k * 0.05f)
                 blade.octahedron(center, 0.075f, 0.34f, 0.035f, rotZ = tilt, rotY = sf * 0.25f)
                 bladeCore.octahedron(center, 0.022f, 0.26f, 0.022f, rotZ = tilt, rotY = sf * 0.25f)
+                // 动态流光拖尾：三节残影沿运动反方向拉开
+                for (d in 1..3) {
+                    val scale = 1f - d * 0.24f
+                    trail.octahedron(
+                        Vec3(center.x + sf * 0.035f * d, center.y - 0.030f * d, center.z + 0.055f * d),
+                        0.030f * scale,
+                        0.20f * scale,
+                        0.020f * scale,
+                        rotZ = tilt,
+                        rotY = sf * 0.25f
+                    )
+                }
             }
         }
 
@@ -1292,6 +1391,8 @@ object Spatial3DEngine {
             RenderPart(planet.build(), planetColor),
             RenderPart(stars.build(), starColor, emissive = 1f),
             RenderPart(glow.build(), cyan, emissive = 1f, alpha = 0.22f, additive = true),
+            RenderPart(scanDeck(y = -1.53f), cyan, emissive = 0.90f, alpha = 0.55f, additive = true, glow = 1f),
+            RenderPart(trail.build(), floatArrayOf(0.30f, 0.86f, 1.0f), emissive = 0.95f, alpha = 0.30f, additive = true, glow = 0.75f),
             RenderPart(nebula.build(), floatArrayOf(0.20f, 0.16f, 0.46f), emissive = 1f, alpha = 0.07f, additive = true)
         )
     }
@@ -1308,7 +1409,10 @@ object Spatial3DEngine {
 
         Spatial3DMode.ARMOR -> listOf(
             RenderPart(icosphere(1, 0.62f), coreColor(mood, breathIntensity(clockMs, mood))),
-            RenderPart(blades(6, clockMs = clockMs, mood = mood), floatArrayOf(0.72f, 0.76f, 0.92f))
+            RenderPart(blades(6, clockMs = clockMs, mood = mood), floatArrayOf(0.72f, 0.76f, 0.92f)),
+            // v5.2 P3.1：脚下深空全息能量光阵（扫描波纹）+ 六翼光刃流光拖尾
+            RenderPart(scanDeck(y = -1.02f), floatArrayOf(0.20f, 0.84f, 1.0f), emissive = 0.90f, alpha = 0.52f, additive = true, glow = 1f),
+            RenderPart(bladeTrails(clockMs), floatArrayOf(0.30f, 0.86f, 1.0f), emissive = 0.95f, alpha = 0.30f, additive = true, glow = 0.75f)
         )
 
         Spatial3DMode.WORLD_MODEL ->

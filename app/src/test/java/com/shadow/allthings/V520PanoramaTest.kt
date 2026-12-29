@@ -11,7 +11,13 @@ import com.shadow.allthings.spatial.RigPose
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.shadow.allthings.automation.MultiTouchGestureController
+import com.shadow.allthings.spatial.RenderPart
+import com.shadow.allthings.spatial.Spatial3DEngine
+import com.shadow.allthings.spatial.Spatial3DMode
+import com.shadow.allthings.spatial.Spatial3DMood
 import org.junit.Test
+import kotlin.math.abs
 
 /**
  * v5.2 P3：五页全景运镜与三档渲染节流主机单测。
@@ -150,6 +156,74 @@ class V520PanoramaTest {
         val moved = RenderGovernor.poseAt(lockTarget, dtMs = 16L, now = 0L)
         assertTrue(kotlin.math.abs(moved.zoom - panoramaTarget.zoom) > 0.001f)
         assertTrue(kotlin.math.abs(moved.zoom - lockTarget.zoom) < kotlin.math.abs(panoramaTarget.zoom - lockTarget.zoom))
+    }
+
+    @Test
+    fun `脚下全息光阵是真实网格且全落同一平面`() {
+        val mesh = Spatial3DEngine.scanDeck(rings = 6, segments = 72, y = -1.53f)
+        assertTrue(mesh.indices.isNotEmpty())
+        assertTrue(mesh.positions.size >= 3 * 72 * 4)
+        var minY = Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        var i = 1
+        while (i < mesh.positions.size) {
+            val y = mesh.positions[i]
+            if (y < minY) minY = y
+            if (y > maxY) maxY = y
+            i += 3
+        }
+        assertTrue("光阵必须贴合地面平面，实际落差 ${maxY - minY}", maxY - minY <= 0.03f)
+        assertEquals(0, mesh.indices.size % 3)
+    }
+
+    @Test
+    fun `光刃拖尾随时间真实流动而不是静止贴图`() {
+        val a = Spatial3DEngine.bladeTrails(0L)
+        val b = Spatial3DEngine.bladeTrails(2_000L)
+        assertTrue(a.indices.isNotEmpty())
+        assertEquals(a.positions.size, b.positions.size)
+        var moved = false
+        for (i in a.positions.indices) {
+            if (abs(a.positions[i] - b.positions[i]) > 0.001f) {
+                moved = true
+                break
+            }
+        }
+        assertTrue("拖尾必须随时钟移动", moved)
+    }
+
+    @Test
+    fun `机甲场景包含能量光阵与流光拖尾且自发光分层`() {
+        val parts: List<RenderPart> = Spatial3DEngine.buildScene(
+            Spatial3DMode.AVATAR,
+            emptyList(),
+            Spatial3DMood.IDLE,
+            clockMs = 1_000L
+        )
+        assertTrue(parts.size >= 12)
+        assertTrue("必须存在扫描波纹层", parts.any { it.glow > 0.9f && it.additive })
+        assertTrue("必须存在流光拖尾层", parts.any { it.glow in 0.5f..0.9f && it.additive })
+        assertTrue("核心必须自发光", parts.any { it.emissive >= 1f })
+        // 所有颜色必须是合法三元组，避免上传 GPU 时越界
+        parts.forEach { part ->
+            assertEquals(3, part.color.size)
+            part.color.forEach { channel -> assertTrue(channel.isFinite() && channel in 0f..1.5f) }
+        }
+    }
+
+    @Test
+    fun `过场运镜带惯性景深且稳定后自动锐利`() {
+        val orbit = rig.target(PanoramaShot.ORBIT, 0L)
+        val lock = rig.target(PanoramaShot.LOCK, 0L)
+        val moving = rig.cinematic(orbit, lock, dtMs = 16L)
+        assertTrue("切页瞬间必须有速度", moving.velocity > 0f)
+        assertTrue("切页瞬间应有轻微虚化", moving.softFocus > 0f)
+        assertTrue(moving.softFocus <= 0.8f)
+        var current = lock
+        repeat(240) { current = rig.approach(current, lock, dtMs = 16L) }
+        val settled = rig.cinematic(current, lock, dtMs = 16L)
+        assertTrue("稳定后速度归零", settled.velocity < 0.01f)
+        assertEquals(0f, settled.softFocus, 0.0001f)
     }
 
     @Test

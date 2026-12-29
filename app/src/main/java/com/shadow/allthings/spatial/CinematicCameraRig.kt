@@ -4,6 +4,7 @@ import com.shadow.allthings.core.FrameBudgetMonitor
 import com.shadow.allthings.core.RenderMode
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -61,6 +62,13 @@ data class RigPose(
         "运镜 yaw=${String.format("%.3f", rotY)} pitch=${String.format("%.3f", rotX)} zoom=${String.format("%.2f", zoom)}"
 }
 
+/** 运镜一帧：姿态 + 速度 + 由速度换算的轻微景深虚化强度（0~0.8）。 */
+data class CinematicFrame(
+    val pose: RigPose,
+    val velocity: Float,
+    val softFocus: Float
+)
+
 /**
  * 运镜核心：目标姿态 + 指数阻尼逼近 + 极慢呼吸漂移。
  * 纯数学，主机单测可逐帧验证「不硬切、不抖动、不发散」。
@@ -89,6 +97,25 @@ class CinematicCameraRig {
             rotY = current.rotY + (target.rotY - current.rotY) * k,
             rotX = current.rotX + (target.rotX - current.rotX) * k,
             zoom = current.zoom + (target.zoom - current.zoom) * k
+        )
+    }
+
+    /**
+     * 过场级运镜一帧：先阻尼逼近，再按位移速度给出惯性景深。
+     * 切页瞬间速度大 → 轻微虚化；稳定后速度归零 → 画面恢复锐利。
+     */
+    fun cinematic(current: RigPose, target: RigPose, dtMs: Long): CinematicFrame {
+        val next = approach(current, target, dtMs)
+        val delta = hypot(
+            hypot((next.rotY - current.rotY).toDouble(), (next.rotX - current.rotX).toDouble()),
+            (next.zoom - current.zoom).toDouble()
+        ).toFloat()
+        val seconds = (dtMs.coerceAtLeast(1L) / 1000f)
+        val velocity = (delta / seconds).coerceIn(0f, 8f)
+        return CinematicFrame(
+            pose = next,
+            velocity = velocity,
+            softFocus = (velocity / 5.0f).coerceIn(0f, 0.8f)
         )
     }
 

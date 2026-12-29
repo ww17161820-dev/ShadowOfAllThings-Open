@@ -181,6 +181,9 @@ object OrchestratorWiring {
             return ExecutionResult.fail("手势体检未通过：${violations.joinToString("；")}")
         }
         val startedAt = System.nanoTime()
+        // 反射动作期间三维画面直接休眠，把 GPU 与整帧预算让给游戏；动作结束立即恢复
+        com.shadow.allthings.spatial.RenderGovernor.onReflex(true)
+        try {
         val service = AccessibilityBridge.service()
         if (service != null) {
             val latch = CountDownLatch(1)
@@ -223,6 +226,9 @@ object OrchestratorWiring {
             evidence = listOf(bundle.summary(), report.summary()),
             latencyMs = latency
         )
+        } finally {
+            com.shadow.allthings.spatial.RenderGovernor.onReflex(false)
+        }
     }
 
     private fun gameCommandOf(text: String): GameCommand {

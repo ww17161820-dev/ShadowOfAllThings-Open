@@ -132,6 +132,10 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
     private var uColor = 0
     private var uEmissive = 0
     private var uAlpha = 0
+    private var uTime = 0
+    private var uRim = 0
+    private var uGlow = 0
+    private var uFocus = 0
     private var widthPx = 1
     private var heightPx = 1
     private var lastFrameNs = 0L
@@ -142,6 +146,10 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
     private var lastPoseMs = 0L
     /** 用户手动转视角 / 缩放后 2.5 秒内不抢镜头。 */
     private var lastTouchMs = 0L
+    /** v5.2 P3.1：运镜速度驱动的轻微景深虚化强度。 */
+    private var focusBlur = 0f
+    private var prevRotY = 0f
+    private var prevZoom = 1f
     private var parts: List<GpuPart> = emptyList()
 
     /** P2-17：浮游刃动画重建间隔（约 20fps，兼顾流畅与 GPU 开销）。 */
@@ -156,7 +164,8 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
         val color: FloatArray,
         val emissive: Float,
         val alpha: Float,
-        val additive: Boolean
+        val additive: Boolean,
+        val glow: Float
     )
 
     fun setMode(mode: Spatial3DMode, labels: List<String> = emptyList(), links: List<Pair<Int, Int>> = emptyList()) {
@@ -201,6 +210,10 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
             uColor = GLES30.glGetUniformLocation(program, "uColor")
             uEmissive = GLES30.glGetUniformLocation(program, "uEmissive")
             uAlpha = GLES30.glGetUniformLocation(program, "uAlpha")
+            uTime = GLES30.glGetUniformLocation(program, "uTime")
+            uRim = GLES30.glGetUniformLocation(program, "uRimColor")
+            uGlow = GLES30.glGetUniformLocation(program, "uGlow")
+            uFocus = GLES30.glGetUniformLocation(program, "uFocus")
         }
         pendingRebuild = true
     }
@@ -258,6 +271,16 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
 
         GLES30.glUseProgram(program)
         GLES30.glUniformMatrix4fv(uMvp, 1, false, mvp, 0)
+        GLES30.glUniform1f(uTime, clockMs / 1000f)
+        // 边缘轮廓高光统一冷青：让钛合金边缘在深空背景里跳出来
+        GLES30.glUniform3f(uRim, 0.24f, 0.86f, 1.0f)
+        // 运镜越快，远处越虚一点：3A 过场动画的轻微景深惯性
+        val speed = (Math.abs(camera.rotY - prevRotY) * 9f + Math.abs(camera.zoom - prevZoom) * 2.2f)
+            .coerceIn(0f, 1f)
+        focusBlur = focusBlur * 0.82f + speed * 0.18f
+        prevRotY = camera.rotY
+        prevZoom = camera.zoom
+        GLES30.glUniform1f(uFocus, focusBlur.coerceIn(0f, 0.85f))
 
         val skipBlades = mode == Spatial3DMode.ARMOR && Spatial3DEngine.shouldSkipBlades(fps)
         val steps = Spatial3DEngine.adaptiveSteps(fps)
@@ -273,7 +296,7 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
             } else {
                 part.color
             }
-            drawPart(part, color, steps)
+            drawPart(part, color, steps, part.glow)
         }
 
         // 加色光晕层：不写深度，叠加出核心辉光与星云
@@ -282,14 +305,15 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
         GLES30.glDepthMask(false)
         parts.forEach { part ->
             if (!part.additive) return@forEach
-            drawPart(part, part.color, steps)
+            drawPart(part, part.color, steps, part.glow)
         }
         GLES30.glDepthMask(true)
         GLES30.glDisable(GLES30.GL_BLEND)
     }
 
-    private fun drawPart(part: GpuPart, color: FloatArray, steps: Int) {
+    private fun drawPart(part: GpuPart, color: FloatArray, steps: Int, glow: Float = 0f) {
         GLES30.glUniform3f(uColor, color[0], color[1], color[2])
+        GLES30.glUniform1f(uGlow, glow.coerceIn(0f, 1f))
         GLES30.glUniform1f(uEmissive, part.emissive)
         GLES30.glUniform1f(uAlpha, part.alpha)
         GLES30.glBindVertexArray(part.vao)
@@ -339,7 +363,7 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
 
         return GpuPart(
             vaoArr[0], vboArr[0], iboArr[0], mesh.indices.size,
-            part.color, part.emissive, part.alpha, part.additive
+            part.color, part.emissive, part.alpha, part.additive, part.glow
         )
     }
 
@@ -391,21 +415,54 @@ precision highp float;
 uniform vec3 uColor;
 uniform float uEmissive;
 uniform float uAlpha;
+uniform float uTime;
+uniform vec3 uRimColor;
+uniform float uGlow;
+uniform float uFocus;
 in vec3 vPos;
 out vec4 fragColor;
+
+// 拉丝钛合金：沿 Y 轴的高频各向异性条纹
+float brushed(vec3 p) {
+    return 0.62 + 0.38 * sin(p.y * 420.0) * sin(p.z * 92.0);
+}
+
+// 碳纤维编织：两组正交网格交错
+float carbonWeave(vec3 p) {
+    float a = sin((p.x + p.z) * 260.0);
+    float b = sin((p.x - p.z) * 260.0);
+    return 0.5 + 0.5 * a * b;
+}
+
 void main() {
     vec3 raw = cross(dFdx(vPos), dFdy(vPos));
     float len = length(raw);
     vec3 n = len > 1e-6 ? raw / len : vec3(0.0, 0.0, 1.0);
+    vec3 V = normalize(vec3(0.0, 0.30, 2.60) - vPos);
     vec3 L1 = normalize(vec3(0.35, 0.80, 0.55));
     vec3 L2 = normalize(vec3(-0.55, 0.20, -0.75));
     float d1 = abs(dot(n, L1));
     float d2 = abs(dot(n, L2));
-    float rim = pow(1.0 - abs(n.z), 2.4);
-    vec3 lit = uColor * (0.20 + 0.90 * d1 + 0.28 * d2)
-        + uColor * rim * 0.65
-        + vec3(0.03, 0.10, 0.22) * rim;
-    vec3 col = mix(lit, min(uColor * 1.65 + 0.06, vec3(1.0)), clamp(uEmissive, 0.0, 1.0));
+    float anisotropy = brushed(vPos);
+    float spec = pow(max(dot(normalize(L1 + V), n), 0.0), 46.0) * (0.55 + 0.45 * anisotropy);
+    float weave = carbonWeave(vPos);
+    float rim = pow(1.0 - clamp(abs(dot(n, V)), 0.0, 1.0), 2.3);
+    vec3 lit = uColor * (0.15 + 0.86 * d1 + 0.30 * d2)
+        + uColor * weave * 0.055
+        + vec3(spec) * 0.34
+        + uRimColor * rim * 0.92;
+    // 深空扫描波纹：以脚下为圆心向外扩散的能量环
+    float wave = sin(length(vPos.xz) * 26.0 - uTime * 2.6) * 0.5 + 0.5;
+    float ring = smoothstep(0.82, 1.0, wave);
+    lit += uRimColor * ring * uGlow * 0.60;
+    // 体积泛光：自发光二次方叠加，胸口能源炉与光刃呈「溢出来」的光
+    float bloom = clamp(uEmissive, 0.0, 1.0);
+    vec3 emissive = min(uColor * 1.80 + uRimColor * 0.20, vec3(1.0)) * bloom;
+    vec3 col = mix(lit, emissive, bloom * 0.86);
+    col += uRimColor * bloom * bloom * 0.24;
+    // 轻微景深：运镜越快远处越虚，落地稳定后自动清晰
+    float dof = smoothstep(1.10, 4.20, abs(vPos.z + 0.20)) * uFocus * 0.55;
+    col = mix(col, vec3(dot(col, vec3(0.333))), clamp(dof, 0.0, 0.45));
     fragColor = vec4(col, clamp(uAlpha, 0.0, 1.0));
 }
 """
