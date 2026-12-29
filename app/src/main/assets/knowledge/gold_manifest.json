@@ -1,0 +1,96 @@
+{
+  "version": "2.3.2-gold-knowledge",
+  "generated_at": "2026-12-26T12:00:00+08:00",
+  "counts": {
+    "knowledge": 588438,
+    "chatbook": 420000,
+    "skills": 9581,
+    "career_cards": 14640
+  },
+  "evidence_levels": {
+    "verified": 411768,
+    "authority_checked": 117756,
+    "unverified": 58914
+  },
+  "fixed_entries": [
+    {
+      "id": 22554,
+      "title": "光速",
+      "evidence_level": "verified"
+    },
+    {
+      "id": 56729,
+      "title": "地球公转",
+      "evidence_level": "verified"
+    },
+    {
+      "id": 575417,
+      "title": "随机森林",
+      "evidence_level": "verified"
+    },
+    {
+      "id": 430271,
+      "title": "牛顿第二定律",
+      "evidence_level": "authority_checked"
+    },
+    {
+      "id": 578196,
+      "title": "Python 列表（list）",
+      "evidence_level": "authority_checked"
+    },
+    {
+      "id": 422867,
+      "title": "TCP 三次握手",
+      "evidence_level": "authority_checked"
+    }
+  ],
+  "career_layers": [
+    {
+      "layer": "A",
+      "kind": "official_cert",
+      "label": "官方证书精编实战卡",
+      "count": 38
+    },
+    {
+      "layer": "B",
+      "kind": "skeleton",
+      "label": "职业分类骨架卡（待专家复核）",
+      "count": 5362
+    },
+    {
+      "layer": "C",
+      "kind": "old",
+      "label": "历史精编卡",
+      "count": 799
+    },
+    {
+      "layer": "D",
+      "kind": "work",
+      "label": "开源语料参考/实战参考",
+      "count": 8441
+    }
+  ],
+  "chatbook_tags": {
+    "生活百科": 99839,
+    "百科问答": 66907,
+    "诗词创作": 47412,
+    "文案创作": 42543,
+    "翻译": 41457,
+    "文章创作": 37989,
+    "摘要与改写": 36465,
+    "歌词创作": 30985,
+    "文本纠错": 16377,
+    "全局安装依赖": 13,
+    "要求 sudo": 5,
+    "动态执行代码": 4,
+    "要求 sudo、全局安装依赖": 3,
+    "物理科普": 1
+  },
+  "skills_pack": {
+    "count": 9581,
+    "min_body_len": 65,
+    "license_status": "外部来源待核验 / 内置自有",
+    "security_review": "自动扫描已执行（含注意词标记），人工复核待办"
+  },
+  "boundary": "A层非官方授权、公开资料整理；医疗/法律/金融仅作学习参考；未核验内容不冒充已验证。"
+}

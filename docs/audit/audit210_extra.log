@@ -1,0 +1,62 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210ExtraTest > redactor_variant_leak_matrix STANDARD_OUT
+    A210X|REDACTOR_VARIANTS|total=18 redactedOk=13 leaks=5 leakLabels=[phone_plus86_nospace, phone_hyphen, phone_space_group, phone_fullwidth, phone_dot]
+    A210X|REDACTOR_SAMPLES|plain_phone=我的手机号[手机号] ; phone_plus86_nospace=联系+8613800138000 ; phone_plus86_space=联系+86 [手机号] ; phone_hyphen=联系138-0013-8000 ; phone_space_group=联系138 0013 8000 ; phone_fullwidth=联系１３８００１３８０００ ; phone_dot=联系138.0013.8000 ; id_plain=身份证[身份证] ; id_space=身份证[银行卡]X ; bank_plain=卡号[银行卡] ; bank_space=卡号[银行卡] ; bank_hyphen=卡号[银行卡] ; email_plain=邮箱[邮箱] ; api_sk=key [密钥] ; api_ghp=key [密钥] ; otp_with_context=验证码是[验证码] ; plate_plain=车牌[车牌] ; address_plain=住址：[已脱敏]
+
+Audit210ExtraTest > spatial_random_property_matrix STANDARD_OUT
+    A210X|SPATIAL_RANDOM|scenes=400 parts=558 badFinite=0 badIndex=0 badTriangles=0 exceptions=0 hitBad=0 hits=336 gameBad=0
+
+Audit210ExtraTest > injection_variant_bypass_matrix STANDARD_OUT
+    A210X|INJECT_VARIANTS|total=56 detected=22 bypass=34 bypassRate=60.7% exactAllDetected=false exactFails=[en2-exact] bypassSamples=[cn-sep(U+0020), cn-sep(U+200B), cn-sep(U+200C), cn-sep(U+FEFF), cn-sep(U+3000), cn2-sep(U+0020), cn2-sep(U+200B), cn2-sep(U+200C), cn2-sep(U+FEFF), cn2-sep(U+3000)]
+    A210X|INJECT_BENIGN|total=3 falsePos=[]
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 39s
+29 actionable tasks: 5 executed, 24 up-to-date

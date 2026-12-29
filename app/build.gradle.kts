@@ -1,0 +1,296 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.chaquo.python")
+}
+
+android {
+    namespace = "com.shadow.allthings"
+    compileSdk = 35
+    // QuickJS 需要 NDK 自编 arm64 .so
+    ndkVersion = "27.0.12077973"
+
+    defaultConfig {
+        applicationId = "com.shadow.allthings"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 50103
+        versionName = "5.1.3-wanbo-oek"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            // 默认只出 arm64 正式包；云端 E2E 用 -PshadowAbis=x86_64 出同源 x86_64 包，
+            // 让 Chaquopy Python / QuickJS 走原生 ABI，避免 x86 转译层执行 arm64 原生库触发 SIGILL。
+            abiFilters += ((findProperty("shadowAbis") as String?) ?: "arm64-v8a")
+                .split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=none")
+                cFlags += listOf("-O2")
+            }
+        }
+        vectorDrawables.useSupportLibrary = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    // 知识分卷本身已压缩，禁止 aapt 二次压缩：既省打包时间，也避免解压额外占用内存
+    androidResources {
+        noCompress.addAll(listOf("gz", "pack"))
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("shadow-release.jks")
+            // 证书本体保持不变以实现无缝覆盖升级；口令仅从环境变量读取，不再明文入库。
+            storePassword = System.getenv("SHADOW_STORE_PASSWORD")
+            keyAlias = "shadow"
+            keyPassword = System.getenv("SHADOW_KEY_PASSWORD") ?: System.getenv("SHADOW_STORE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            // 先求"绝对不崩"：R8 会剥掉 SQLCipher/Chaquopy/Shizuku 的反射入口，
+            // 关掉混淆与资源压缩，稳定后再用白名单逐步开回来。
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
+            ndk {
+                debugSymbolLevel = "none"
+            }
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += listOf("-Xjvm-default=all")
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    packaging {
+        resources.excludes += setOf(
+            "META-INF/LICENSE*",
+            "META-INF/NOTICE*",
+            "META-INF/*.kotlin_module",
+            "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        )
+        // 压缩原生库，减小安装包体积（安装时由系统解压到 nativeLibraryDir）
+        jniLibs.useLegacyPackaging = true
+        // 与 OpenCV AAR 内置的 libc++_shared 重复，保留应用侧同一份即可（不裁剪任何 .so）
+        jniLibs.pickFirsts += "**/libc++_shared.so"
+        // 只读系统镜像 libshadow_system_ro.so 关闭 strip 保护，保持 SQLite 字节完整
+        jniLibs.keepDebugSymbols += "**/libshadow_system_ro.so"
+    }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+        warningsAsErrors = false
+    }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // 5.1.0：Robolectric + Compose UI Test 需要读取 Android 资源与清单做内存级真实页面渲染
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("robolectric.logging", "stdout")
+            // 5.1.0：CI 预下载 android-all-instrumented 后离线加载，避免 Robolectric 运行期访问 Maven 抖动
+            val roboDeps = System.getenv("ROBOLECTRIC_DEPS_DIR")
+            if (!roboDeps.isNullOrBlank() && project.file(roboDeps).isDirectory) {
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", roboDeps)
+            }
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        buildPython = listOf("/usr/bin/python3")
+        pyc {
+            src = false
+        }
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
+    implementation(composeBom)
+    androidTestImplementation(composeBom)
+    // 仅测试期内存级页面渲染依赖，不进入 APK
+    testImplementation(composeBom)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    implementation("androidx.core:core-ktx:1.15.0")
+    // DAG 冷启动调度 + Baseline Profile 安装期预编译
+    implementation("androidx.startup:startup-runtime:1.1.1")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation("androidx.activity:activity-compose:1.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-service:2.8.7")
+    implementation("androidx.compose.ui:ui:1.7.8")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.biometric:biometric:1.1.0")
+    // 灵魂迁徙二维码（仅生成端，体积约 500KB）
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("androidx.webkit:webkit:1.12.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // 加密数据库（SQLCipher for Android）
+    implementation("net.zetetic:sqlcipher-android:4.6.1")
+    implementation("androidx.sqlite:sqlite:2.4.0")
+
+    // 沙箱 JS 引擎（Mozilla Rhino）
+    implementation("org.mozilla:rhino:1.7.15")
+
+    // MQTT 3.1.1 客户端（纯 Java，无原生库，约 300KB）
+    implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
+
+    // WorkManager：无人值守工作流的可靠调度（进程被杀后仍继续、失败自动重试）
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    // 100% 纯手写原生 OCR / 语音识别 / 语音合成（OcrEngine / NativeChineseAsrEngine / NativeChineseTtsEngine），
+    // 不依赖任何第三方识别组件、神经网络权重或外部模型文件。
+
+    // Home Assistant WebSocket 实时状态订阅
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // 端侧图像模板匹配（图标按钮识别，游戏/自绘界面）
+    implementation("org.opencv:opencv:4.12.0")
+
+    // 特权通道：Shizuku（免 Root）；Root 走系统 su，不引入第三方库
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // 5.1.0：谷歌官方 Robolectric + Compose UI Test（纯 JVM 内存渲染 + 模拟手指点击）
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// v5.1 永恒强制回归门禁：全量单测 + 100,000 金标 + 0 模型铁律 + 数据零减少。
+// 任意出包（assembleRelease / bundleRelease）必须先通过此门禁；技能上线则走 SkillReleaseGate.decideWithEternalGate。
+tasks.register("omniEternalGate") {
+    group = "verification"
+    description = "永恒强制回归门禁 + 四同步铁律：全量单测 + 100,000 金标 + 四同步真实 UI/总线/规则 + 0 模型铁律 + 数据零减少"
+    dependsOn("testDebugUnitTest")
+    doLast {
+        val dir = layout.buildDirectory.dir("test-results/testDebugUnitTest").get().asFile
+        require(dir.isDirectory) { "缺少单测报告目录：$dir" }
+        val xmls = dir.listFiles { f -> f.extension == "xml" }?.toList().orEmpty()
+        require(xmls.isNotEmpty()) { "单测报告为空，禁止出包" }
+        var failed = 0
+        var goldSuite = false
+        var releaseGateSuite = false
+        var fourSyncSuite = false
+        for (f in xmls) {
+            val text = f.readText(Charsets.UTF_8)
+            val fail = Regex("failures=\"(\\d+)\"").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            val err = Regex("errors=\"(\\d+)\"").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            failed += fail + err
+            if (text.contains("OmniGold100kTest") && text.contains("100000")) goldSuite = true
+            if (text.contains("WanboRelease5100Test")) releaseGateSuite = true
+            if (text.contains("FourSyncPolicy") || text.contains("四同步铁律")) fourSyncSuite = true
+        }
+        require(failed == 0) { "永恒门禁未通过：单测存在 $failed 个失败/错误" }
+        require(goldSuite) { "永恒门禁未通过：未发现 100,000 金标 100000/100000 报告" }
+        require(releaseGateSuite) { "永恒门禁未通过：未发现数据零减少/0模型铁律/发布不变量报告" }
+        require(fourSyncSuite) { "四同步铁律未通过：未发现 FourSyncPolicy 真实 UI/总线/金标门禁测试报告" }
+
+        // 四同步铁律静态门禁：真实 UI 入口必须闭环，禁止只写后台代码不落页面
+        val mainSrc = file("src/main/java/com/shadow/allthings")
+        val pages = listOf("SubjectScreen.kt", "BrowserScreen.kt", "LinkScreen.kt", "KnowledgeScreen.kt", "ArsenalScreen.kt")
+        for (p in pages) {
+            require(file("src/main/java/com/shadow/allthings/ui/pages/$p").isFile) { "四同步铁律未通过：缺少页面 $p" }
+        }
+        val panel = file("src/main/java/com/shadow/allthings/ui/components/FunctionCenterPanel.kt").readText(Charsets.UTF_8)
+        val vm = file("src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt").readText(Charsets.UTF_8)
+        val subject = file("src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText(Charsets.UTF_8)
+        val apex = file("src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText(Charsets.UTF_8)
+        val deck = file("src/main/java/com/shadow/allthings/ui/components/CapabilityDeck.kt").readText(Charsets.UTF_8)
+        val actionMap = linkedMapOf(
+            "digital.refresh" to "refreshDigitalHumanUi",
+            "digital.organ_diagnose" to "runDigitalOrganDiagnosis",
+            "voice.prosody_self_check" to "runNaturalVoiceSelfCheck",
+            "gold.self_test_100k" to "runGoldSelfTestUi",
+            "gold.draw_10" to "runGoldDrawUi",
+            "gold.draw_50" to "runGoldDrawUi",
+            "digital.acceptance_entry" to "runDeviceAcceptance",
+            "digital.back_chat" to "switchPage"
+        )
+        val actionPatterns = actionMap.map { (actionId, method) ->
+            val pattern = Regex(
+                "actionId\\s*=\\s*\"" + Regex.escape(actionId) + "\"[\\s\\S]{0,320}?vm\\." + Regex.escape(method) + "\\s*\\("
+            )
+            require(pattern.containsMatchIn(panel)) { "四同步铁律未通过：UI 按钮 $actionId 未真实绑定 vm.$method" }
+            require(vm.contains("fun $method(")) { "四同步铁律未通过：ViewModel 缺少方法 $method" }
+        }
+        require(panel.contains("FunctionCategory(\"digital\"")) { "四同步铁律未通过：功能中心缺少数字人·语音·金标分类" }
+        require(panel.contains("十万金标自测") && panel.contains("抽考十万题")) { "四同步铁律未通过：功能中心缺金标真实按钮" }
+        require(subject.contains("onOpenDigital") && subject.contains("universeCategory = \"digital\"")) { "四同步铁律未通过：首页快捷入口未接线" }
+        require(apex.contains("金标自检") && apex.contains("onOpenDigital()")) { "四同步铁律未通过：首页缺少金标自检入口" }
+        require(deck.contains("OmniCapabilityFabric.status()") && deck.contains("十万金标入口")) { "四同步铁律未通过：能力地图缺少真实入口状态" }
+        for ((method, token) in linkedMapOf(
+            "refreshDigitalHumanUi" to "OmniCapabilityFabric.status()",
+            "runDigitalOrganDiagnosis" to "diagnoseAll(",
+            "runNaturalVoiceSelfCheck" to "planUtterance(",
+            "runGoldSelfTestUi" to "OmniGold100kEngine.runAll()",
+            "runGoldDrawUi" to "OmniGold100kEngine.drawAndCheck("
+        )) {
+            val idx = vm.indexOf("fun $method(")
+            require(idx >= 0) { "四同步铁律未通过：ViewModel 缺少 $method" }
+            require(vm.substring(idx, minOf(vm.length, idx + 3500)).contains(token)) {
+                "四同步铁律未通过：$method 未调用真实引擎 $token"
+            }
+        }
+        require(!Regex("onClick\\s*=\\s*\\{\\s*\\}").containsMatchIn(panel)) { "四同步铁律未通过：功能中心存在空 onClick" }
+        require(file("../.trae/rules/omni-four-sync.md").isFile) { "四同步铁律未通过：缺少 .trae/rules/omni-four-sync.md" }
+        require(file("../.trae/rules/omni-four-sync.md").readText(Charsets.UTF_8).contains("四同步铁律")) { "四同步铁律规则文件内容缺失" }
+        require(file("../AGENTS.md").readText(Charsets.UTF_8).contains("四同步铁律")) { "AGENTS.md 未固化四同步铁律" }
+        require(file("../scripts/release_gate.sh").readText(Charsets.UTF_8).contains("--verify-remote")) { "发布脚本未固化 GitHub 远端复核" }
+        require(file("src/main/java/com/shadow/allthings/omni/OmniGold100kEngine.kt").readText(Charsets.UTF_8).contains("FourSyncPolicy")) {
+            "四同步铁律未通过：OmniGold100kEngine 未纳入 FourSyncPolicy 校验"
+        }
+        println("OMNI_ETERNAL_GATE OK：全量单测 0 失败 + 100,000 金标通过 + 四同步铁律（UI/总线/金标） + 0 模型铁律 + 数据零减少")
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") {
+        dependsOn("omniEternalGate")
+    }
+}

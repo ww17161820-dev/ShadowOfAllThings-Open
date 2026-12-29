@@ -1,0 +1,58 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round12Test > lan_policy_url_matrix_and_boundaries STANDARD_OUT
+    A210R12|URL_MATRIX|privateFail=[] publicLeak=[] schemeOk={https=true, wss=true, HTTPS=true, http=false} ipv6={loopback=true, linklocal=true, ula_fc=true, ula_fd=true, global=false, mapped_public=false, any=false} encodings={octal_loopback=allowed=false resolved=[177.0.0.1], dec_loopback=allowed=true resolved=[127.0.0.1], hex_loopback=allowed=false resolved=[], short_loopback=allowed=false resolved=[127.0.0.1], octal_public=allowed=true resolved=[10.10.10.10], dec_public=allowed=false resolved=[8.8.8.8], hex_public=allowed=false resolved=[], mapped_loopback=allowed=true resolved=[127.0.0.1]}
+
+Audit210Round12Test > open_validated_local_redirect_host_header_and_limits STANDARD_OUT
+    A210R12|OPEN_VALIDATED|start=Success(200:ok-final) hostBody=host=127.0.0.1:40073 hostPreserved=false hosts=[/start=127.0.0.1:40073, /ok=127.0.0.1:40073, /ok=127.0.0.1:40073, /host=localhost:40073, /host=127.0.0.1:40073, /pub=127.0.0.1:40073, /chain0=127.0.0.1:40073, /chain1=127.0.0.1:40073, /chain2=127.0.0.1:40073, /chain3=127.0.0.1:40073, /chain4=127.0.0.1:40073, /chain1=127.0.0.1:40073, /chain2=127.0.0.1:40073, /chain3=127.0.0.1:40073, /chain4=127.0.0.1:40073, /chain5=127.0.0.1:40073, /chain5=127.0.0.1:40073] pubBlocked=true(err=已拦截公网明文地址（仅允许局域网私有 IP / 回环；请改用 HTTPS）：http://example.com/evil) chain4=Success(200:chain-done) chain5Blocked=true(err=重定向次数超过 5 跳，已拒绝：http://127.0.0.1:40073/chain0) directPubBlocked=true directMs=2 wsFailure=true(err=unknown protocol: ws) checkLoop=[127.0.0.1] checkPublicBlocked=true seen=[HEAD /start, HEAD /ok, GET /ok, HEAD /host, GET /host, HEAD /pub, HEAD /chain0, HEAD /chain1, HEAD /chain2, HEAD /chain3, HEAD /chain4, HEAD /chain1, HEAD /chain2, HEAD /chain3, HEAD /chain4, HEAD /chain5, GET /chain5]
+    A210R12|HOST_HEADER|preserved=false expected=host=localhost:40073 actual=host=127.0.0.1:40073
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 47s
+29 actionable tasks: 3 executed, 26 up-to-date

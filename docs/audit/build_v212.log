@@ -1,0 +1,95 @@
+Downloading https://services.gradle.org/distributions/gradle-8.14.9-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :app:findReleasePythonCommand
+> Task :app:extractReleasePythonBuildPackages
+> Task :app:installReleasePythonRequirements
+> Task :app:mergeReleasePythonSources
+> Task :app:generateReleasePythonProxies
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:parseReleaseLocalResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:processReleaseResources
+> Task :app:compileReleaseKotlin
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/automation/UnknownUiNavigator.kt:239:32 Condition is always 'true'.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/CapabilityProbe.kt:334:114 Condition is always 'true'.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/CapabilityProbe.kt:335:116 Condition is always 'true'.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/CloudAiWebRunner.kt:103:30 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:55:22 'static field TRIM_MEMORY_COMPLETE: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:55:55 'static field TRIM_MEMORY_RUNNING_CRITICAL: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:57:22 'static field TRIM_MEMORY_MODERATE: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:57:55 'static field TRIM_MEMORY_RUNNING_LOW: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/link/MdnsDiscovery.kt:121:116 'var host: InetAddress!' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/link/MdnsDiscovery.kt:128:89 'fun resolveService(p0: NsdServiceInfo!, p1: NsdManager.ResolveListener!): Unit' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/search/WebViewSearchProvider.kt:50:26 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/security/HatExecutor.kt:81:67 'field protectionLevel: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo211/app/src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt:453:38 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:javaPreCompileRelease
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:dexBuilderRelease
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeExtDexRelease
+> Task :app:mergeDexRelease
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:compileReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:generateReleasePythonMiscAssets
+> Task :app:generateReleasePythonRequirementsAssets
+> Task :app:generateReleasePythonSourceAssets
+> Task :app:generateReleasePythonBuildAssets
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :app:optimizeReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:generateReleasePythonJniLibs
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libjnidispatch.so.
+
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+[Incubating] Problems report is available at: file:///workspace/repo211/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 16m 27s
+56 actionable tasks: 56 executed

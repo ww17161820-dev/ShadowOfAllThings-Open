@@ -1,0 +1,2381 @@
+{
+ "version": "2.0.0",
+ "title": "学科口径校准 · 研究生教育学科专业目录（2022 年）",
+ "standard": "14 个学科门类 / 117 个一级学科 / 36 个博士专业学位类别 / 31 个硕士专业学位类别",
+ "source": {
+  "document": "国务院学位委员会 教育部《研究生教育学科专业目录（2022 年）》学位〔2022〕15 号 附件 1",
+  "url": "http://www.moe.gov.cn/srcsite/A22/moe_833/202209/W020220914572994461110.pdf",
+  "effective": "2023 年起实施",
+  "note": "本文件 117 个一级学科与 36/31 个专业学位类别的代码、名称逐条录自上述目录，未混入任何已废止版本"
+ },
+ "gbt_note": "GB/T 4754—2017《国民经济行业分类》（含第 1 号修改单，2019-03-15 实施）现行有效，2023-12-28 复审继续有效；修订计划 20253393-T-410 在途，尚未发布替代版本；97 个行业大类口径不变。",
+ "counts": {
+  "categories": 14,
+  "first_level": 117,
+  "doctoral_professional": 36,
+  "master_professional": 31
+ },
+ "observed": {
+  "records": 118,
+  "categories": 14,
+  "engine_mirror_frozen": true,
+  "note": "universal_disciplines.json 的 118 条记录一字节不改（含 2011 口径的 5 条艺术学记录与 2018 前旧名），本文件用显式映射把它们全部对齐到 2022 口径；目录内有而镜像中没有的 5 个一级学科在 catalog_supplement 完整补录（含定义/公理/工具/实战卡），不改动引擎镜像与 118 冻结基线。"
+ },
+ "categories": [
+  {
+   "code": "01",
+   "name": "哲学"
+  },
+  {
+   "code": "02",
+   "name": "经济学"
+  },
+  {
+   "code": "03",
+   "name": "法学"
+  },
+  {
+   "code": "04",
+   "name": "教育学"
+  },
+  {
+   "code": "05",
+   "name": "文学"
+  },
+  {
+   "code": "06",
+   "name": "历史学"
+  },
+  {
+   "code": "07",
+   "name": "理学"
+  },
+  {
+   "code": "08",
+   "name": "工学"
+  },
+  {
+   "code": "09",
+   "name": "农学"
+  },
+  {
+   "code": "10",
+   "name": "医学"
+  },
+  {
+   "code": "11",
+   "name": "军事学"
+  },
+  {
+   "code": "12",
+   "name": "管理学"
+  },
+  {
+   "code": "13",
+   "name": "艺术学"
+  },
+  {
+   "code": "14",
+   "name": "交叉学科"
+  }
+ ],
+ "first_level": [
+  {
+   "code": "0101",
+   "name": "哲学",
+   "category_code": "01",
+   "category": "哲学"
+  },
+  {
+   "code": "0201",
+   "name": "理论经济学",
+   "category_code": "02",
+   "category": "经济学"
+  },
+  {
+   "code": "0202",
+   "name": "应用经济学",
+   "category_code": "02",
+   "category": "经济学"
+  },
+  {
+   "code": "0301",
+   "name": "法学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0302",
+   "name": "政治学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0303",
+   "name": "社会学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0304",
+   "name": "民族学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0305",
+   "name": "马克思主义理论",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0306",
+   "name": "公安学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0307",
+   "name": "中共党史党建学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0308",
+   "name": "纪检监察学",
+   "category_code": "03",
+   "category": "法学"
+  },
+  {
+   "code": "0401",
+   "name": "教育学",
+   "category_code": "04",
+   "category": "教育学"
+  },
+  {
+   "code": "0402",
+   "name": "心理学",
+   "category_code": "04",
+   "category": "教育学"
+  },
+  {
+   "code": "0403",
+   "name": "体育学",
+   "category_code": "04",
+   "category": "教育学"
+  },
+  {
+   "code": "0501",
+   "name": "中国语言文学",
+   "category_code": "05",
+   "category": "文学"
+  },
+  {
+   "code": "0502",
+   "name": "外国语言文学",
+   "category_code": "05",
+   "category": "文学"
+  },
+  {
+   "code": "0503",
+   "name": "新闻传播学",
+   "category_code": "05",
+   "category": "文学"
+  },
+  {
+   "code": "0601",
+   "name": "考古学",
+   "category_code": "06",
+   "category": "历史学"
+  },
+  {
+   "code": "0602",
+   "name": "中国史",
+   "category_code": "06",
+   "category": "历史学"
+  },
+  {
+   "code": "0603",
+   "name": "世界史",
+   "category_code": "06",
+   "category": "历史学"
+  },
+  {
+   "code": "0701",
+   "name": "数学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0702",
+   "name": "物理学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0703",
+   "name": "化学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0704",
+   "name": "天文学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0705",
+   "name": "地理学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0706",
+   "name": "大气科学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0707",
+   "name": "海洋科学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0708",
+   "name": "地球物理学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0709",
+   "name": "地质学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0710",
+   "name": "生物学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0711",
+   "name": "系统科学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0712",
+   "name": "科学技术史",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0713",
+   "name": "生态学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0714",
+   "name": "统计学",
+   "category_code": "07",
+   "category": "理学"
+  },
+  {
+   "code": "0801",
+   "name": "力学",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0802",
+   "name": "机械工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0803",
+   "name": "光学工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0804",
+   "name": "仪器科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0805",
+   "name": "材料科学与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0806",
+   "name": "冶金工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0807",
+   "name": "动力工程及工程热物理",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0808",
+   "name": "电气工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0809",
+   "name": "电子科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0810",
+   "name": "信息与通信工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0811",
+   "name": "控制科学与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0812",
+   "name": "计算机科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0813",
+   "name": "建筑学",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0814",
+   "name": "土木工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0815",
+   "name": "水利工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0816",
+   "name": "测绘科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0817",
+   "name": "化学工程与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0818",
+   "name": "地质资源与地质工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0819",
+   "name": "矿业工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0820",
+   "name": "石油与天然气工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0821",
+   "name": "纺织科学与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0822",
+   "name": "轻工技术与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0823",
+   "name": "交通运输工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0824",
+   "name": "船舶与海洋工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0825",
+   "name": "航空宇航科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0826",
+   "name": "兵器科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0827",
+   "name": "核科学与技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0828",
+   "name": "农业工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0829",
+   "name": "林业工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0830",
+   "name": "环境科学与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0831",
+   "name": "生物医学工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0832",
+   "name": "食品科学与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0833",
+   "name": "城乡规划学",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0835",
+   "name": "软件工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0836",
+   "name": "生物工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0837",
+   "name": "安全科学与工程",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0838",
+   "name": "公安技术",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0839",
+   "name": "网络空间安全",
+   "category_code": "08",
+   "category": "工学"
+  },
+  {
+   "code": "0901",
+   "name": "作物学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0902",
+   "name": "园艺学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0903",
+   "name": "农业资源与环境",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0904",
+   "name": "植物保护",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0905",
+   "name": "畜牧学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0906",
+   "name": "兽医学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0907",
+   "name": "林学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0908",
+   "name": "水产",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0909",
+   "name": "草学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "0910",
+   "name": "水土保持与荒漠化防治学",
+   "category_code": "09",
+   "category": "农学"
+  },
+  {
+   "code": "1001",
+   "name": "基础医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1002",
+   "name": "临床医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1003",
+   "name": "口腔医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1004",
+   "name": "公共卫生与预防医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1005",
+   "name": "中医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1006",
+   "name": "中西医结合",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1007",
+   "name": "药学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1008",
+   "name": "中药学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1009",
+   "name": "特种医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1011",
+   "name": "护理学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1012",
+   "name": "法医学",
+   "category_code": "10",
+   "category": "医学"
+  },
+  {
+   "code": "1101",
+   "name": "军事思想与军事历史",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1102",
+   "name": "战略学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1103",
+   "name": "联合作战学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1104",
+   "name": "军兵种作战学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1105",
+   "name": "军队指挥学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1106",
+   "name": "军队政治工作学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1107",
+   "name": "军事后勤学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1108",
+   "name": "军事装备学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1109",
+   "name": "军事管理学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1110",
+   "name": "军事训练学",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1111",
+   "name": "军事智能",
+   "category_code": "11",
+   "category": "军事学"
+  },
+  {
+   "code": "1201",
+   "name": "管理科学与工程",
+   "category_code": "12",
+   "category": "管理学"
+  },
+  {
+   "code": "1202",
+   "name": "工商管理学",
+   "category_code": "12",
+   "category": "管理学"
+  },
+  {
+   "code": "1203",
+   "name": "农林经济管理",
+   "category_code": "12",
+   "category": "管理学"
+  },
+  {
+   "code": "1204",
+   "name": "公共管理学",
+   "category_code": "12",
+   "category": "管理学"
+  },
+  {
+   "code": "1205",
+   "name": "信息资源管理",
+   "category_code": "12",
+   "category": "管理学"
+  },
+  {
+   "code": "1301",
+   "name": "艺术学",
+   "category_code": "13",
+   "category": "艺术学"
+  },
+  {
+   "code": "1401",
+   "name": "集成电路科学与工程",
+   "category_code": "14",
+   "category": "交叉学科"
+  },
+  {
+   "code": "1402",
+   "name": "国家安全学",
+   "category_code": "14",
+   "category": "交叉学科"
+  },
+  {
+   "code": "1403",
+   "name": "设计学",
+   "category_code": "14",
+   "category": "交叉学科"
+  },
+  {
+   "code": "1404",
+   "name": "遥感科学与技术",
+   "category_code": "14",
+   "category": "交叉学科"
+  },
+  {
+   "code": "1405",
+   "name": "智能科学与技术",
+   "category_code": "14",
+   "category": "交叉学科"
+  },
+  {
+   "code": "1406",
+   "name": "纳米科学与工程",
+   "category_code": "14",
+   "category": "交叉学科"
+  },
+  {
+   "code": "1407",
+   "name": "区域国别学",
+   "category_code": "14",
+   "category": "交叉学科"
+  }
+ ],
+ "professional_degrees": {
+  "doctoral": [
+   {
+    "code": "0351",
+    "name": "法律",
+    "category_code": "03",
+    "category": "法学"
+   },
+   {
+    "code": "0352",
+    "name": "社会工作",
+    "category_code": "03",
+    "category": "法学"
+   },
+   {
+    "code": "0451",
+    "name": "教育",
+    "category_code": "04",
+    "category": "教育学"
+   },
+   {
+    "code": "0452",
+    "name": "体育",
+    "category_code": "04",
+    "category": "教育学"
+   },
+   {
+    "code": "0453",
+    "name": "国际中文教育",
+    "category_code": "04",
+    "category": "教育学"
+   },
+   {
+    "code": "0454",
+    "name": "应用心理",
+    "category_code": "04",
+    "category": "教育学"
+   },
+   {
+    "code": "0551",
+    "name": "翻译",
+    "category_code": "05",
+    "category": "文学"
+   },
+   {
+    "code": "0553",
+    "name": "出版",
+    "category_code": "05",
+    "category": "文学"
+   },
+   {
+    "code": "0751",
+    "name": "气象",
+    "category_code": "07",
+    "category": "理学"
+   },
+   {
+    "code": "0854",
+    "name": "电子信息",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0855",
+    "name": "机械",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0856",
+    "name": "材料与化工",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0857",
+    "name": "资源与环境",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0858",
+    "name": "能源动力",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0859",
+    "name": "土木水利",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0860",
+    "name": "生物与医药",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0861",
+    "name": "交通运输",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0862",
+    "name": "风景园林",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0951",
+    "name": "农业",
+    "category_code": "09",
+    "category": "农学"
+   },
+   {
+    "code": "0952",
+    "name": "兽医",
+    "category_code": "09",
+    "category": "农学"
+   },
+   {
+    "code": "0954",
+    "name": "林业",
+    "category_code": "09",
+    "category": "农学"
+   },
+   {
+    "code": "1051",
+    "name": "临床医学",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1052",
+    "name": "口腔医学",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1053",
+    "name": "公共卫生",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1055",
+    "name": "药学",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1057",
+    "name": "中医",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1058",
+    "name": "医学技术",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1253",
+    "name": "会计",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1257",
+    "name": "审计",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1352",
+    "name": "音乐",
+    "category_code": "13",
+    "category": "艺术学"
+   },
+   {
+    "code": "1353",
+    "name": "舞蹈",
+    "category_code": "13",
+    "category": "艺术学"
+   },
+   {
+    "code": "1354",
+    "name": "戏剧与影视",
+    "category_code": "13",
+    "category": "艺术学"
+   },
+   {
+    "code": "1355",
+    "name": "戏曲与曲艺",
+    "category_code": "13",
+    "category": "艺术学"
+   },
+   {
+    "code": "1356",
+    "name": "美术与书法",
+    "category_code": "13",
+    "category": "艺术学"
+   },
+   {
+    "code": "1357",
+    "name": "设计",
+    "category_code": "13",
+    "category": "艺术学"
+   },
+   {
+    "code": "1451",
+    "name": "文物",
+    "category_code": "14",
+    "category": "交叉学科"
+   }
+  ],
+  "master": [
+   {
+    "code": "0151",
+    "name": "应用伦理",
+    "category_code": "01",
+    "category": "哲学"
+   },
+   {
+    "code": "0251",
+    "name": "金融",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0252",
+    "name": "应用统计",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0253",
+    "name": "税务",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0254",
+    "name": "国际商务",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0255",
+    "name": "保险",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0256",
+    "name": "资产评估",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0258",
+    "name": "数字经济",
+    "category_code": "02",
+    "category": "经济学"
+   },
+   {
+    "code": "0353",
+    "name": "警务",
+    "category_code": "03",
+    "category": "法学"
+   },
+   {
+    "code": "0354",
+    "name": "知识产权",
+    "category_code": "03",
+    "category": "法学"
+   },
+   {
+    "code": "0355",
+    "name": "国际事务",
+    "category_code": "03",
+    "category": "法学"
+   },
+   {
+    "code": "0552",
+    "name": "新闻与传播",
+    "category_code": "05",
+    "category": "文学"
+   },
+   {
+    "code": "0651",
+    "name": "博物馆",
+    "category_code": "06",
+    "category": "历史学"
+   },
+   {
+    "code": "0851",
+    "name": "建筑",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0853",
+    "name": "城乡规划",
+    "category_code": "08",
+    "category": "工学"
+   },
+   {
+    "code": "0955",
+    "name": "食品与营养",
+    "category_code": "09",
+    "category": "农学"
+   },
+   {
+    "code": "1054",
+    "name": "护理",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1056",
+    "name": "中药",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1059",
+    "name": "针灸",
+    "category_code": "10",
+    "category": "医学"
+   },
+   {
+    "code": "1152",
+    "name": "联合作战指挥",
+    "category_code": "11",
+    "category": "军事学"
+   },
+   {
+    "code": "1153",
+    "name": "军兵种作战指挥",
+    "category_code": "11",
+    "category": "军事学"
+   },
+   {
+    "code": "1154",
+    "name": "作战指挥保障",
+    "category_code": "11",
+    "category": "军事学"
+   },
+   {
+    "code": "1155",
+    "name": "战时政治工作",
+    "category_code": "11",
+    "category": "军事学"
+   },
+   {
+    "code": "1156",
+    "name": "后勤与装备保障",
+    "category_code": "11",
+    "category": "军事学"
+   },
+   {
+    "code": "1157",
+    "name": "军事训练与管理",
+    "category_code": "11",
+    "category": "军事学"
+   },
+   {
+    "code": "1251",
+    "name": "工商管理",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1252",
+    "name": "公共管理",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1254",
+    "name": "旅游管理",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1255",
+    "name": "图书情报",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1256",
+    "name": "工程管理",
+    "category_code": "12",
+    "category": "管理学"
+   },
+   {
+    "code": "1452",
+    "name": "密码",
+    "category_code": "14",
+    "category": "交叉学科"
+   }
+  ],
+  "note": "名称后加 * 的仅可授硕士专业学位（共 31 个）；其余可授硕士、博士专业学位（共 36 个）"
+ },
+ "legacy_mapping": [
+  {
+   "legacy_code": "0101",
+   "legacy_name": "哲学",
+   "legacy_category": "哲学",
+   "caliber_code": "0101",
+   "caliber_name": "哲学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0201",
+   "legacy_name": "理论经济学",
+   "legacy_category": "经济学",
+   "caliber_code": "0201",
+   "caliber_name": "理论经济学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0202",
+   "legacy_name": "应用经济学",
+   "legacy_category": "经济学",
+   "caliber_code": "0202",
+   "caliber_name": "应用经济学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0301",
+   "legacy_name": "法学",
+   "legacy_category": "法学",
+   "caliber_code": "0301",
+   "caliber_name": "法学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0302",
+   "legacy_name": "政治学",
+   "legacy_category": "法学",
+   "caliber_code": "0302",
+   "caliber_name": "政治学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0303",
+   "legacy_name": "社会学",
+   "legacy_category": "法学",
+   "caliber_code": "0303",
+   "caliber_name": "社会学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0304",
+   "legacy_name": "民族学",
+   "legacy_category": "法学",
+   "caliber_code": "0304",
+   "caliber_name": "民族学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0305",
+   "legacy_name": "马克思主义理论",
+   "legacy_category": "法学",
+   "caliber_code": "0305",
+   "caliber_name": "马克思主义理论",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0306",
+   "legacy_name": "公安学",
+   "legacy_category": "法学",
+   "caliber_code": "0306",
+   "caliber_name": "公安学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0401",
+   "legacy_name": "教育学",
+   "legacy_category": "教育学",
+   "caliber_code": "0401",
+   "caliber_name": "教育学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0402",
+   "legacy_name": "心理学",
+   "legacy_category": "教育学",
+   "caliber_code": "0402",
+   "caliber_name": "心理学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0403",
+   "legacy_name": "体育学",
+   "legacy_category": "教育学",
+   "caliber_code": "0403",
+   "caliber_name": "体育学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0501",
+   "legacy_name": "中国语言文学",
+   "legacy_category": "文学",
+   "caliber_code": "0501",
+   "caliber_name": "中国语言文学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0502",
+   "legacy_name": "外国语言文学",
+   "legacy_category": "文学",
+   "caliber_code": "0502",
+   "caliber_name": "外国语言文学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0503",
+   "legacy_name": "新闻传播学",
+   "legacy_category": "文学",
+   "caliber_code": "0503",
+   "caliber_name": "新闻传播学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0601",
+   "legacy_name": "考古学",
+   "legacy_category": "历史学",
+   "caliber_code": "0601",
+   "caliber_name": "考古学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0602",
+   "legacy_name": "中国史",
+   "legacy_category": "历史学",
+   "caliber_code": "0602",
+   "caliber_name": "中国史",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0603",
+   "legacy_name": "世界史",
+   "legacy_category": "历史学",
+   "caliber_code": "0603",
+   "caliber_name": "世界史",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0701",
+   "legacy_name": "数学",
+   "legacy_category": "理学",
+   "caliber_code": "0701",
+   "caliber_name": "数学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0702",
+   "legacy_name": "物理学",
+   "legacy_category": "理学",
+   "caliber_code": "0702",
+   "caliber_name": "物理学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0703",
+   "legacy_name": "化学",
+   "legacy_category": "理学",
+   "caliber_code": "0703",
+   "caliber_name": "化学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0704",
+   "legacy_name": "天文学",
+   "legacy_category": "理学",
+   "caliber_code": "0704",
+   "caliber_name": "天文学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0705",
+   "legacy_name": "地理学",
+   "legacy_category": "理学",
+   "caliber_code": "0705",
+   "caliber_name": "地理学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0706",
+   "legacy_name": "大气科学",
+   "legacy_category": "理学",
+   "caliber_code": "0706",
+   "caliber_name": "大气科学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0707",
+   "legacy_name": "海洋科学",
+   "legacy_category": "理学",
+   "caliber_code": "0707",
+   "caliber_name": "海洋科学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0708",
+   "legacy_name": "地球物理学",
+   "legacy_category": "理学",
+   "caliber_code": "0708",
+   "caliber_name": "地球物理学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0709",
+   "legacy_name": "地质学",
+   "legacy_category": "理学",
+   "caliber_code": "0709",
+   "caliber_name": "地质学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0710",
+   "legacy_name": "生物学",
+   "legacy_category": "理学",
+   "caliber_code": "0710",
+   "caliber_name": "生物学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0711",
+   "legacy_name": "系统科学",
+   "legacy_category": "理学",
+   "caliber_code": "0711",
+   "caliber_name": "系统科学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0712",
+   "legacy_name": "科学技术史",
+   "legacy_category": "理学",
+   "caliber_code": "0712",
+   "caliber_name": "科学技术史",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0713",
+   "legacy_name": "生态学",
+   "legacy_category": "理学",
+   "caliber_code": "0713",
+   "caliber_name": "生态学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0714",
+   "legacy_name": "统计学",
+   "legacy_category": "理学",
+   "caliber_code": "0714",
+   "caliber_name": "统计学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0801",
+   "legacy_name": "力学",
+   "legacy_category": "工学",
+   "caliber_code": "0801",
+   "caliber_name": "力学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0802",
+   "legacy_name": "机械工程",
+   "legacy_category": "工学",
+   "caliber_code": "0802",
+   "caliber_name": "机械工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0803",
+   "legacy_name": "光学工程",
+   "legacy_category": "工学",
+   "caliber_code": "0803",
+   "caliber_name": "光学工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0804",
+   "legacy_name": "仪器科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0804",
+   "caliber_name": "仪器科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0805",
+   "legacy_name": "材料科学与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0805",
+   "caliber_name": "材料科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0806",
+   "legacy_name": "冶金工程",
+   "legacy_category": "工学",
+   "caliber_code": "0806",
+   "caliber_name": "冶金工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0807",
+   "legacy_name": "动力工程及工程热物理",
+   "legacy_category": "工学",
+   "caliber_code": "0807",
+   "caliber_name": "动力工程及工程热物理",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0808",
+   "legacy_name": "电气工程",
+   "legacy_category": "工学",
+   "caliber_code": "0808",
+   "caliber_name": "电气工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0809",
+   "legacy_name": "电子科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0809",
+   "caliber_name": "电子科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0810",
+   "legacy_name": "信息与通信工程",
+   "legacy_category": "工学",
+   "caliber_code": "0810",
+   "caliber_name": "信息与通信工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0811",
+   "legacy_name": "控制科学与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0811",
+   "caliber_name": "控制科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0812",
+   "legacy_name": "计算机科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0812",
+   "caliber_name": "计算机科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0813",
+   "legacy_name": "建筑学",
+   "legacy_category": "工学",
+   "caliber_code": "0813",
+   "caliber_name": "建筑学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0814",
+   "legacy_name": "土木工程",
+   "legacy_category": "工学",
+   "caliber_code": "0814",
+   "caliber_name": "土木工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0815",
+   "legacy_name": "水利工程",
+   "legacy_category": "工学",
+   "caliber_code": "0815",
+   "caliber_name": "水利工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0816",
+   "legacy_name": "测绘科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0816",
+   "caliber_name": "测绘科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0817",
+   "legacy_name": "化学工程与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0817",
+   "caliber_name": "化学工程与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0818",
+   "legacy_name": "地质资源与地质工程",
+   "legacy_category": "工学",
+   "caliber_code": "0818",
+   "caliber_name": "地质资源与地质工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0819",
+   "legacy_name": "矿业工程",
+   "legacy_category": "工学",
+   "caliber_code": "0819",
+   "caliber_name": "矿业工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0820",
+   "legacy_name": "石油与天然气工程",
+   "legacy_category": "工学",
+   "caliber_code": "0820",
+   "caliber_name": "石油与天然气工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0821",
+   "legacy_name": "纺织科学与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0821",
+   "caliber_name": "纺织科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0822",
+   "legacy_name": "轻工技术与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0822",
+   "caliber_name": "轻工技术与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0823",
+   "legacy_name": "交通运输工程",
+   "legacy_category": "工学",
+   "caliber_code": "0823",
+   "caliber_name": "交通运输工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0824",
+   "legacy_name": "船舶与海洋工程",
+   "legacy_category": "工学",
+   "caliber_code": "0824",
+   "caliber_name": "船舶与海洋工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0825",
+   "legacy_name": "航空宇航科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0825",
+   "caliber_name": "航空宇航科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0826",
+   "legacy_name": "兵器科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0826",
+   "caliber_name": "兵器科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0827",
+   "legacy_name": "核科学与技术",
+   "legacy_category": "工学",
+   "caliber_code": "0827",
+   "caliber_name": "核科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0828",
+   "legacy_name": "农业工程",
+   "legacy_category": "工学",
+   "caliber_code": "0828",
+   "caliber_name": "农业工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0829",
+   "legacy_name": "林业工程",
+   "legacy_category": "工学",
+   "caliber_code": "0829",
+   "caliber_name": "林业工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0830",
+   "legacy_name": "环境科学与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0830",
+   "caliber_name": "环境科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0831",
+   "legacy_name": "生物医学工程",
+   "legacy_category": "工学",
+   "caliber_code": "0831",
+   "caliber_name": "生物医学工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0832",
+   "legacy_name": "食品科学与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0832",
+   "caliber_name": "食品科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0833",
+   "legacy_name": "城乡规划学",
+   "legacy_category": "工学",
+   "caliber_code": "0833",
+   "caliber_name": "城乡规划学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0834",
+   "legacy_name": "风景园林学",
+   "legacy_category": "工学",
+   "caliber_code": "0862",
+   "caliber_name": "风景园林",
+   "relation": "to_professional",
+   "note": "2022 目录改为专业学位类别 0862，不再作为 0834 一级学科"
+  },
+  {
+   "legacy_code": "0835",
+   "legacy_name": "软件工程",
+   "legacy_category": "工学",
+   "caliber_code": "0835",
+   "caliber_name": "软件工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0836",
+   "legacy_name": "生物工程",
+   "legacy_category": "工学",
+   "caliber_code": "0836",
+   "caliber_name": "生物工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0837",
+   "legacy_name": "安全科学与工程",
+   "legacy_category": "工学",
+   "caliber_code": "0837",
+   "caliber_name": "安全科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0838",
+   "legacy_name": "公安技术",
+   "legacy_category": "工学",
+   "caliber_code": "0838",
+   "caliber_name": "公安技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0839",
+   "legacy_name": "网络空间安全",
+   "legacy_category": "工学",
+   "caliber_code": "0839",
+   "caliber_name": "网络空间安全",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0901",
+   "legacy_name": "作物学",
+   "legacy_category": "农学",
+   "caliber_code": "0901",
+   "caliber_name": "作物学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0902",
+   "legacy_name": "园艺学",
+   "legacy_category": "农学",
+   "caliber_code": "0902",
+   "caliber_name": "园艺学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0903",
+   "legacy_name": "农业资源与环境",
+   "legacy_category": "农学",
+   "caliber_code": "0903",
+   "caliber_name": "农业资源与环境",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0904",
+   "legacy_name": "植物保护",
+   "legacy_category": "农学",
+   "caliber_code": "0904",
+   "caliber_name": "植物保护",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0905",
+   "legacy_name": "畜牧学",
+   "legacy_category": "农学",
+   "caliber_code": "0905",
+   "caliber_name": "畜牧学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0906",
+   "legacy_name": "兽医学",
+   "legacy_category": "农学",
+   "caliber_code": "0906",
+   "caliber_name": "兽医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0907",
+   "legacy_name": "林学",
+   "legacy_category": "农学",
+   "caliber_code": "0907",
+   "caliber_name": "林学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0908",
+   "legacy_name": "水产",
+   "legacy_category": "农学",
+   "caliber_code": "0908",
+   "caliber_name": "水产",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "0909",
+   "legacy_name": "草学",
+   "legacy_category": "农学",
+   "caliber_code": "0909",
+   "caliber_name": "草学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1001",
+   "legacy_name": "基础医学",
+   "legacy_category": "医学",
+   "caliber_code": "1001",
+   "caliber_name": "基础医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1002",
+   "legacy_name": "临床医学",
+   "legacy_category": "医学",
+   "caliber_code": "1002",
+   "caliber_name": "临床医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1003",
+   "legacy_name": "口腔医学",
+   "legacy_category": "医学",
+   "caliber_code": "1003",
+   "caliber_name": "口腔医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1004",
+   "legacy_name": "公共卫生与预防医学",
+   "legacy_category": "医学",
+   "caliber_code": "1004",
+   "caliber_name": "公共卫生与预防医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1005",
+   "legacy_name": "中医学",
+   "legacy_category": "医学",
+   "caliber_code": "1005",
+   "caliber_name": "中医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1006",
+   "legacy_name": "中西医结合",
+   "legacy_category": "医学",
+   "caliber_code": "1006",
+   "caliber_name": "中西医结合",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1007",
+   "legacy_name": "药学",
+   "legacy_category": "医学",
+   "caliber_code": "1007",
+   "caliber_name": "药学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1008",
+   "legacy_name": "中药学",
+   "legacy_category": "医学",
+   "caliber_code": "1008",
+   "caliber_name": "中药学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1009",
+   "legacy_name": "特种医学",
+   "legacy_category": "医学",
+   "caliber_code": "1009",
+   "caliber_name": "特种医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1010",
+   "legacy_name": "医学技术",
+   "legacy_category": "医学",
+   "caliber_code": "1058",
+   "caliber_name": "医学技术",
+   "relation": "to_professional",
+   "note": "2022 目录改为专业学位类别 1058，不再作为 1010 一级学科"
+  },
+  {
+   "legacy_code": "1011",
+   "legacy_name": "护理学",
+   "legacy_category": "医学",
+   "caliber_code": "1011",
+   "caliber_name": "护理学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1012",
+   "legacy_name": "法医学",
+   "legacy_category": "医学",
+   "caliber_code": "1012",
+   "caliber_name": "法医学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1201",
+   "legacy_name": "管理科学与工程",
+   "legacy_category": "管理学",
+   "caliber_code": "1201",
+   "caliber_name": "管理科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1202",
+   "legacy_name": "工商管理",
+   "legacy_category": "管理学",
+   "caliber_code": "1202",
+   "caliber_name": "工商管理学",
+   "relation": "renamed",
+   "note": "2022 目录更名为「工商管理学」"
+  },
+  {
+   "legacy_code": "1203",
+   "legacy_name": "农林经济管理",
+   "legacy_category": "管理学",
+   "caliber_code": "1203",
+   "caliber_name": "农林经济管理",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1204",
+   "legacy_name": "公共管理",
+   "legacy_category": "管理学",
+   "caliber_code": "1204",
+   "caliber_name": "公共管理学",
+   "relation": "renamed",
+   "note": "2022 目录更名为「公共管理学」"
+  },
+  {
+   "legacy_code": "1205",
+   "legacy_name": "信息资源管理",
+   "legacy_category": "管理学",
+   "caliber_code": "1205",
+   "caliber_name": "信息资源管理",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1301",
+   "legacy_name": "艺术学理论",
+   "legacy_category": "艺术学",
+   "caliber_code": "1301",
+   "caliber_name": "艺术学",
+   "relation": "merged",
+   "note": "2011 口径艺术学门类 5 个一级学科，2022 合并为 1 个「艺术学」"
+  },
+  {
+   "legacy_code": "1302",
+   "legacy_name": "音乐与舞蹈学",
+   "legacy_category": "艺术学",
+   "caliber_code": "1301",
+   "caliber_name": "艺术学",
+   "relation": "merged",
+   "note": "2022 并入「艺术学」，音乐/舞蹈改为专业学位类别 1352/1353"
+  },
+  {
+   "legacy_code": "1303",
+   "legacy_name": "戏剧与影视学",
+   "legacy_category": "艺术学",
+   "caliber_code": "1301",
+   "caliber_name": "艺术学",
+   "relation": "merged",
+   "note": "2022 并入「艺术学」，戏剧与影视改为专业学位类别 1354"
+  },
+  {
+   "legacy_code": "1304",
+   "legacy_name": "美术学",
+   "legacy_category": "艺术学",
+   "caliber_code": "1301",
+   "caliber_name": "艺术学",
+   "relation": "merged",
+   "note": "2022 并入「艺术学」，美术与书法改为专业学位类别 1356"
+  },
+  {
+   "legacy_code": "1305",
+   "legacy_name": "设计学",
+   "legacy_category": "艺术学",
+   "caliber_code": "1403",
+   "caliber_name": "设计学",
+   "relation": "moved",
+   "note": "2022 设计学（1403）归交叉学科门类，本次只做口径说明，不迁移、不删除库内记录"
+  },
+  {
+   "legacy_code": "1101",
+   "legacy_name": "军事思想及军事历史",
+   "legacy_category": "军事学",
+   "caliber_code": "1101",
+   "caliber_name": "军事思想与军事历史",
+   "relation": "renamed",
+   "note": "2022 目录更名为「军事思想与军事历史」"
+  },
+  {
+   "legacy_code": "1102",
+   "legacy_name": "战略学",
+   "legacy_category": "军事学",
+   "caliber_code": "1102",
+   "caliber_name": "战略学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1103",
+   "legacy_name": "战役学",
+   "legacy_category": "军事学",
+   "caliber_code": "1103",
+   "caliber_name": "联合作战学",
+   "relation": "renamed",
+   "note": "2022 目录更名为「联合作战学」"
+  },
+  {
+   "legacy_code": "1104",
+   "legacy_name": "战术学",
+   "legacy_category": "军事学",
+   "caliber_code": "1104",
+   "caliber_name": "军兵种作战学",
+   "relation": "renamed",
+   "note": "2022 目录更名为「军兵种作战学」"
+  },
+  {
+   "legacy_code": "1105",
+   "legacy_name": "军队指挥学",
+   "legacy_category": "军事学",
+   "caliber_code": "1105",
+   "caliber_name": "军队指挥学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1106",
+   "legacy_name": "军制学",
+   "legacy_category": "军事学",
+   "caliber_code": "1109",
+   "caliber_name": "军事管理学",
+   "relation": "renamed",
+   "note": "2022 目录更名为「军事管理学」，代码顺延至 1109"
+  },
+  {
+   "legacy_code": "1107",
+   "legacy_name": "军队政治工作学",
+   "legacy_category": "军事学",
+   "caliber_code": "1106",
+   "caliber_name": "军队政治工作学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1108",
+   "legacy_name": "军事后勤学",
+   "legacy_category": "军事学",
+   "caliber_code": "1107",
+   "caliber_name": "军事后勤学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1109",
+   "legacy_name": "军事装备学",
+   "legacy_category": "军事学",
+   "caliber_code": "1108",
+   "caliber_name": "军事装备学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1110",
+   "legacy_name": "军事训练学",
+   "legacy_category": "军事学",
+   "caliber_code": "1110",
+   "caliber_name": "军事训练学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1401",
+   "legacy_name": "集成电路科学与工程",
+   "legacy_category": "交叉学科",
+   "caliber_code": "1401",
+   "caliber_name": "集成电路科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1402",
+   "legacy_name": "国家安全学",
+   "legacy_category": "交叉学科",
+   "caliber_code": "1402",
+   "caliber_name": "国家安全学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1403",
+   "legacy_name": "遥感科学与技术",
+   "legacy_category": "交叉学科",
+   "caliber_code": "1404",
+   "caliber_name": "遥感科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1404",
+   "legacy_name": "智能科学与技术",
+   "legacy_category": "交叉学科",
+   "caliber_code": "1405",
+   "caliber_name": "智能科学与技术",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1405",
+   "legacy_name": "区域国别学",
+   "legacy_category": "交叉学科",
+   "caliber_code": "1407",
+   "caliber_name": "区域国别学",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  },
+  {
+   "legacy_code": "1406",
+   "legacy_name": "纳米科学与工程",
+   "legacy_category": "交叉学科",
+   "caliber_code": "1406",
+   "caliber_name": "纳米科学与工程",
+   "relation": "identity",
+   "note": "同名同码，2022 目录继续保留"
+  }
+ ],
+ "catalog_supplement": [
+  {
+   "code": "0307",
+   "name": "中共党史党建学",
+   "category": "法学",
+   "definition": "以中国共产党历史、党的建设与党的领导为对象，研究党的理论、组织、制度、作风与执政规律的学科。",
+   "axioms": [
+    "党的领导是中国特色社会主义最本质的特征",
+    "党史研究以史料考证与历史唯物主义为方法前提",
+    "党的建设必须同党的政治路线相适应"
+   ],
+   "tools": [
+    "史料考证",
+    "口述史访谈",
+    "党建质量评估",
+    "案例复盘"
+   ],
+   "distilled_card": "【中共党史党建学】以党史、党建与党的领导为对象，强调史料考证、历史唯物主义与党建质量评估，输出可复核的党史党建研究报告与制度建议。",
+   "keywords": [
+    "党史",
+    "党建",
+    "党的领导",
+    "史料考证"
+   ]
+  },
+  {
+   "code": "0308",
+   "name": "纪检监察学",
+   "category": "法学",
+   "definition": "研究纪检监察制度、监督执纪执法、腐败治理与廉洁建设的学科，强调程序正当与证据规则。",
+   "axioms": [
+    "监督必须依法依规依程序",
+    "执纪执法坚持事实清楚、证据确凿、定性准确、处理恰当、手续完备",
+    "惩治与预防并重"
+   ],
+   "tools": [
+    "问题线索研判",
+    "证据链审查",
+    "谈话笔录规范",
+    "廉政风险评估"
+   ],
+   "distilled_card": "【纪检监察学】研究纪检监察制度与腐败治理，核心是程序正当、证据确凿与惩治预防并重，产出可复核的问题线索研判与廉政风险评估。",
+   "keywords": [
+    "纪检监察",
+    "监督执纪",
+    "廉政",
+    "证据链"
+   ]
+  },
+  {
+   "code": "0910",
+   "name": "水土保持与荒漠化防治学",
+   "category": "农学",
+   "definition": "研究水土流失规律、水土保持措施与荒漠化防治技术的学科，服务生态修复与土地可持续利用。",
+   "axioms": [
+    "水土流失量随坡度、坡长与植被盖度变化",
+    "植被盖度提升可显著降低侵蚀模数",
+    "防治需工程措施与生物措施结合"
+   ],
+   "tools": [
+    "RUSLE 侵蚀模数估算",
+    "植被盖度调查",
+    "梯田与淤地坝设计",
+    "风蚀输沙量测算"
+   ],
+   "distilled_card": "【水土保持与荒漠化防治学】以水土流失规律与防治技术为对象，用 RUSLE 估算侵蚀模数、以植被盖度与工程措施组合设计治理方案，输出可验收的防治指标。",
+   "keywords": [
+    "水土保持",
+    "荒漠化",
+    "侵蚀模数",
+    "植被盖度"
+   ]
+  },
+  {
+   "code": "1111",
+   "name": "军事智能",
+   "category": "军事学",
+   "definition": "研究人工智能在军事指挥、作战保障与装备体系中的应用边界、对抗机理与安全治理的学科。",
+   "axioms": [
+    "军事智能应用必须人在回路、责任可追溯",
+    "智能系统效能受数据质量与对抗环境约束",
+    "算法决策不得替代指挥员法定职责"
+   ],
+   "tools": [
+    "兵棋推演",
+    "智能体对抗评估",
+    "数据质量审计",
+    "人机协同流程设计"
+   ],
+   "distilled_card": "【军事智能】研究军事领域人工智能应用与对抗，坚持人在回路、责任可追溯，产出可推演的智能体效能评估与人机协同流程。",
+   "keywords": [
+    "军事智能",
+    "兵棋推演",
+    "人机协同",
+    "对抗评估"
+   ]
+  },
+  {
+   "code": "1301",
+   "name": "艺术学",
+   "category": "艺术学",
+   "definition": "2022 目录艺术学门类唯一一级学科，含音乐、舞蹈、戏剧与影视、戏曲与曲艺、美术与书法、设计等的历史、理论与评论研究。",
+   "axioms": [
+    "艺术研究以作品与史料为本",
+    "艺术评价需说明标准与语境",
+    "创作、理论、评论三者互证"
+   ],
+   "tools": [
+    "作品分析",
+    "艺术史分期",
+    "展陈策划",
+    "评论写作"
+   ],
+   "distilled_card": "【艺术学】2022 目录艺术学门类唯一一级学科，覆盖音乐、舞蹈、戏剧影视、戏曲曲艺、美术书法与设计的历史、理论与评论，产出有标准、有语境的艺术研究与展陈方案。",
+   "keywords": [
+    "艺术学",
+    "艺术史",
+    "艺术评论",
+    "展陈"
+   ]
+  }
+ ]
+}

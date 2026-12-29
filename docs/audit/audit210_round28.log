@@ -1,0 +1,67 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round28Test > nlu_engine_intents_slots_boundaries STANDARD_OUT
+    A210R28|BASELINE|cases={empty=UNKNOWN/0.10/{}, greeting=GREETING/0.90/{}, thanks=CHITCHAT/0.85/{}, listKb=LIST_KB/0.90/{}, status=STATUS/0.90/{}, selfIntro=SELF_INTRO/0.90/{}, help=HELP/0.85/{}, runSkill=RUN_SKILL/0.80/{}, scanLan=SCAN_LAN/0.85/{}, connectIp=DEVICE_PROBE/0.90/{address=192.168.1.1:8080}, connectBt=UNKNOWN/0.42/{clarify=你是想扫描局域网、连接蓝牙设备，还是打开设备适配器？可以补充“局域网/蓝牙/智能家居”。}, schedule=SCHEDULE/0.85/{time=08:30}, scriptPy=SCRIPT/0.75/{runtime=python}, scriptNoLang=SCRIPT/0.75/{runtime=js}, timeDate=TIME_DATE/0.85/{}, kbWhy=SEARCH_KB/0.85/{query=为什么天空是蓝色的}, kbWhyTrouble=UNKNOWN/0.45/{clarify=你是想让我按排障流程检查，还是查知识库？可以说“排障：为什么微信打不开”或“查知识库：为什么微信打不开”。}, openWechat=OPEN_APP/0.90/{app=微信, command=打开微信然后点击登录}, clickLogin=UI_ACTION/0.90/{command=点击登录}, toolShot=TOOL_RUN/0.88/{tool=35, label=特权截屏}, toolMem=TOOL_RUN/0.88/{tool=58, label=内存水位卫士}, helloEn=GREETING/0.90/{}}
+    A210R28|HIJACK|cases={delAllDup=CLEAR_MEMORY/0.95/{}, kbTime=TIME_DATE/0.85/{}, kbPy=SCRIPT/0.75/{runtime=python}, kbScan=SCAN_LAN/0.85/{}, connectKb=UNKNOWN/0.42/{clarify=你是想扫描局域网、连接蓝牙设备，还是打开设备适配器？可以补充“局域网/蓝牙/智能家居”。}, kbSchedule=SCHEDULE/0.85/{}, whatIsThis=GREETING/0.90/{}, scriptHappy=SCRIPT/0.75/{runtime=python}, scriptCopy=SCRIPT/0.75/{runtime=python}, scriptJs=SCRIPT/0.75/{runtime=js}, scriptPyCn=SCRIPT/0.75/{runtime=python}}
+    A210R28|TIME|cases={8:30=08:30, 晚上8:30=08:30, 下午3:15=03:15, 八点=08:00, 八点半=08:30, 八点三十分=08:30, 八点零五分=08:05, 八点十分=08:10, 晚上九点半=21:30, 下午一点=13:00, 中午十点=22:00, 中午十二点=12:00, 凌晨十二点=12:00, 晚上十二点=12:00, 两点=02:00, 两点半=02:30, 十点=10:00, 十二点=12:00, 二十三点=23:00, 二十四点=null, 二十五点=null, 八点四十五=08:00, 八点六十分=null, 25:00=05:00, 24:00=04:00, 123:45=23:45, 12:60=null, 09：05=09:05, 下午三点十五分=15:15, 早上八点=08:00, 凌晨一点=01:00}
+    A210R28|ADDRESS|cases={连接192.168.1.10=192.168.1.10, 连接192.168.1.10:8080=192.168.1.10:8080, 连接999.999.999.999:99999=999.999.999.999:99999, 连接172.16.0.999=172.16.0.999, 连接http://example.com/path=http://example.com/path, 连接http://example.com)。=http://example.com), 局域网 192.168.1.1.1=192.168.1.1}
+    A210R28|QUERY|cases={查一下知识库：Python 教程=Python 教程, 知识库 时间管理=时间管理, 查一下知识库=查一下知识库, 请问为什么天空是蓝色=为什么天空是蓝色, 知识库： 关于 时间管理=关于 时间管理, 搜索知识库 番茄工作法=番茄工作法, 帮我查 什么是熵=什么是熵}
+    A210R28|APPS|cases={打开微信=微信, 打开微信 App=微信, 打开微信然后点击登录=微信, 启动com.tencent.mm=com.tencent.mm, 打开计算器应用=计算器, 运行App=App}
+    A210R28|CODE|cases={fencedPy=print(1), fencedJs=console.log(1), fencedPlain=echo hi, colonCode=print(1)
+    print(2), colonScript=echo hi
+    line2, emptyFence=null, noCode=null}
+    A210R28|TOOLS|match={截屏=35/特权截屏, 返回上一页=11/返回, 回桌面=12/回桌面, 下拉通知=33/展开通知栏, 知识库多少条=64/七大知识库条目计数, 我要返回=11/返回, 返回顶部=11/返回, 截图=35/特权截屏, 屏幕尺寸=38/屏幕分辨率} nearestShot=[35/特权截屏=0.50] nearestLimitNeg=IllegalArgumentException nearestEmpty=[] clarify={技能库 工作流=true, 截屏=false, =false, 工作流 蜂群=true}
+    A210R28|LIBRARY|cases={网络安全=SECURITY, 游戏阵容=GAME, 心理=ENCYCLOPEDIA, 数学=ENCYCLOPEDIA, 闪退=TROUBLESHOOTING, 编程=PROGRAMMING, 普通=null}
+
+Audit210Round28Test > resource_guard_policy_matrix STANDARD_OUT
+    A210R28|POLICY|cases={fullNormal=FULL:3:true, fullBoundary31=FULL:3:true, degraded30=DEGRADED:2:true, degraded16=DEGRADED:2:true, critical15=CRITICAL:1:false, chargingLowBattery=FULL:3:true, degradedThermal2=DEGRADED:2:true, criticalThermal3=CRITICAL:1:false, criticalChargingThermal3=CRITICAL:1:false, degradedMem320=DEGRADED:2:true, criticalMem319=CRITICAL:1:false, fullMem700=FULL:3:true, degradedMem699=DEGRADED:2:true, criticalMem0=CRITICAL:1:false, criticalBattery0=CRITICAL:1:false, criticalBatteryNeg=CRITICAL:1:false, fullBattery150=FULL:3:true, fullThermalNeg=FULL:3:true, criticalMemNeg=CRITICAL:1:false, criticalChargingThermal2Mem319=CRITICAL:1:false}
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 56s
+29 actionable tasks: 3 executed, 26 up-to-date

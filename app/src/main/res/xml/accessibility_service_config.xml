@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v2.0.5：补全无障碍服务标准配置属性。
+  · flagRetrieveInteractiveWindows：允许检索所有可交互窗口（多窗口 / 悬浮窗 / 输入法弹层）；
+  · flagIncludeNotImportantViews：把未标记 important 的节点也读进来，避免漏掉自绘按钮；
+  · flagReportViewIds：保留 viewId 资源名，供 TAP_ID 精确定位；
+  · canTakeScreenshot：API 30+ 允许无障碍直接截屏（旧系统忽略该属性，走 MediaProjection 兜底）；
+  · canRequestFilterKeyEvents=false：不申请按键过滤，避免过度权限。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canPerformGestures="true"
+    android:canRequestFilterKeyEvents="false"
+    android:canRequestTouchExplorationMode="false"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/accessibility_description"
+    android:notificationTimeout="200"
+    android:settingsActivity="com.shadow.allthings.ui.MainActivity" />

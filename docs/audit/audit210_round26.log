@@ -1,0 +1,72 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round26Test > voiceprint_features_and_similarity STANDARD_OUT
+    A210R26|FEATURES|empty=0 short=0 f64=16 norm64=0.9999999925494194 silence=16/allZero=true lowSize=16 lowNorm=0.9999999941792339
+    A210R26|COSINE|same=1.0 diff=0.6695616111777805 loudCos=0.9999664259737763 silenceSelf=0.0 silenceVsLow=0.0 zeroNorm=0.0 sizeMismatch=0.0 emptyCos=0.0 opposite=-1.0 orthogonal=0.0
+    A210R26|SPEECH_RATIO|empty=0.0 boundary=0.4 allLoud=1.0
+    A210R26|VOICEPRINT_DEFECT|silenceVectorNonEmpty=true silenceVec=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] verifySilenceVsVoice=0.0 enrollAcceptsSilenceBySource=true
+
+Audit210Round26Test > readability_extract_and_js_string STANDARD_OUT
+    A210R26|ARTICLE|title=这是一个足够长的测试文章标题用于验证标题提取逻辑 chars=86 ratio=0.6466165413533834 text=这是一个足够长的测试文章标题用于验证标题提取逻辑
+
+    这是第一段足够长的正文内容，用于测试提纯结果是否保留。
+
+    第二段正文也很长，包含了更多有价值的信息内容，请务必完整保留。
+    A210R26|UNCLOSED|scriptLeaked=true scriptText=正常正文第一段内容足够长用来测试脚本未闭合时的提纯表现。
+
+    var leakedSecretToken = 'SHOULD_NOT_LEAK_INTO_ARTICLE_TEXT'; styleLeaked=true styleText=正常正文第一段内容足够长用来测试样式未闭合时的提纯表现。
+
+    .leaked-css-selector{background:url(https://evil.example/leak-this-css)}
+    A210R26|EDGES|math=公式 1 2 是基础数学比较关系，请保留这段文字内容。 entities=中文实体 以及 与 <b> 和 空格足够长的正文段落。 shortOnly=0 empty=/0/0.0
+    A210R26|JS_STRING|cases={"hello\nworld\t\"q\" \\ \/ \u4e2d\u6587"=hello
+    world	"q" \ / 中文, "\uD83D\uDE00"=😀, abc\=abc\, "\u12"=, "\\u4e2d"=\u4e2d, "a\bb\fc"=abc, plain-text=plain-text}
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 56s
+29 actionable tasks: 3 executed, 26 up-to-date

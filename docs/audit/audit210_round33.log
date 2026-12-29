@@ -1,0 +1,72 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round33Test > video_timeline_edges STANDARD_OUT
+    A210R33|TS|{0=00:00, -5=00:00, 999=00:00, 1000=00:01, 59000=00:59, 60000=01:00, 3599000=59:59, 3600000=60:00, 1000000000000=16666666:40, 2200000000000=-34916121:-36, 9223372036854775807=-25197141:-29}
+    A210R33|SCENE|{null=0.0, empty=0.0, mismatch=0.0, full=1.0, half=0.5019608, over=1.0, minOverflow=0.0, maxOverflow=0.0}
+    A210R33|BUILD|title=本地视频 dur=10000 elapsed=123 cuts=[3000, 7000] speechAvail=true ephemeral=true segs=[1:0-3000:s=0.0:ocr=开场:sp=负起点 第一段 跨段;2:3000-7000:s=0.5:ocr=章节一:sp=跨段 尾声;3:7000-10000:s=0.2:ocr=结尾 note / 尾帧:sp=尾声 零长]
+    A210R33|QUERY|q0=00:00（片段 1，00:00-00:03）：开场 / 负起点 第一段 跨段 | q3000=00:03（片段 2，00:03-00:07）：章节一 / 跨段 尾声 | q10000=00:10（片段 3，00:07-00:10）：结尾 note / 尾帧 / 尾声 零长 | qNeg=00:00（片段 1，00:00-00:03）：开场 / 负起点 第一段 跨段 | qFar=00:10（片段 3，00:07-00:10）：结尾 note / 尾帧 / 尾声 零长
+    A210R33|SEARCH|note=[3] speech=[2, 3] empty=3 miss=0 summary3=[00:07-00:10] 结尾 note / 尾帧 / 尾声 零长 briefLines=3
+    A210R33|DUP|cuts=[1000, 1000] segs=[0-1000:;1000-5000:A / B / C]
+    A210R33|BEYOND|dur=1000 cuts=[5000] segs=[0-1000:头, 1000-5000:超界] q=00:01（片段 2，00:01-00:05）：超界
+    A210R33|EDGE|negFrame=[正] cueOnly=[语音] avail=true
+    A210R33|EMPTY|empty=[0-10000:] avail=false brief=[00:00-00:10] （无文字/语音）
+    A210R33|ZERO|zeroDur=0 segs=[0-1:零] negDur=0 segs=[0-1] emptyQuery=时间轴为空
+    A210R33|CUEZERO|avail=true segs=[, ]
+
+Audit210Round33Test > icon_fingerprint_edges STANDARD_OUT
+    A210R33|LIB|size=200 ids=200 names=200 valid=true iconNames=50 first=[1:返回:a=1.1875:c=6:s=3:h=0:e=13.4380455:f=45.454544, 2:菜单:a=1.5:c=8:s=4:h=0:e=17.910448:f=16.666666, 3:搜索:a=1.0:c=6:s=2:h=1:e=17.836258:f=25.619835]
+    A210R33|MATCH|top3=[1:返回:0.0, 7:分享:0.39971507, 8:下载:0.4942126] zero=[] negK=IllegalArgumentException five=5 dSame=0.0 dSym=2.4/2.4 dNan=NaN
+    A210R33|BLANK|empty=IconFingerprint(id=0, name=空白, aspect=1.0, corners=0, symmetry=1, holes=0, edgeDensity=0.0, centerFill=0.0) w0=IconFingerprint(id=0, name=空白, aspect=1.0, corners=0, symmetry=1, holes=0, edgeDensity=0.0, centerFill=0.0) zero=IconFingerprint(id=0, name=空白, aspect=1.0, corners=0, symmetry=1, holes=0, edgeDensity=0.0, centerFill=0.0) highTh=IconFingerprint(id=0, name=空白, aspect=1.0, corners=0, symmetry=1, holes=0, edgeDensity=0.0, centerFill=0.0)
+    A210R33|SHAPES|allOne3=IconFingerprint(id=0, name=提取, aspect=1.0, corners=0, symmetry=4, holes=0, edgeDensity=0.0, centerFill=100.0) single=IconFingerprint(id=0, name=提取, aspect=1.0, corners=0, symmetry=4, holes=0, edgeDensity=0.0, centerFill=100.0) twoByTwo=IconFingerprint(id=0, name=提取, aspect=1.0, corners=0, symmetry=4, holes=0, edgeDensity=0.0, centerFill=100.0)
+    A210R33|HOLLOW|hollow=IconFingerprint(id=0, name=提取, aspect=1.0, corners=0, symmetry=4, holes=1, edgeDensity=30.0, centerFill=0.0) split=IconFingerprint(id=0, name=提取, aspect=1.0, corners=0, symmetry=4, holes=2, edgeDensity=33.333332, centerFill=20.0) zeroTh=IconFingerprint(id=0, name=提取, aspect=1.0, corners=0, symmetry=4, holes=0, edgeDensity=0.0, centerFill=100.0) ragged=ArrayIndexOutOfBoundsException
+    A210R33|LEARNED|blankName=false blankStr=false regOk=true dupId=false dupName=false count1=1 match=[9999:自定义图标:0.0] count500=500 has9999=false hasL0=true afterCap=count=500 has9999=false hasL0=false hasL500=true
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 2s
+29 actionable tasks: 3 executed, 26 up-to-date

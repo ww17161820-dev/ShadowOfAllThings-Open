@@ -1,0 +1,13 @@
+{
+  "name": "shadow-debug-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "《万物之影》临时加密调试公网中继",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

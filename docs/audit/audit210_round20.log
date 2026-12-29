@@ -1,0 +1,59 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round20Test > storage_policy_ephemeral_bypass_matrix STANDARD_OUT
+    A210R20|EPHEMERAL|canonicalMiss=[] bypassStored=12/12 bypassLibrary={今日天气 物理原理 定律 解释=ENCYCLOPEDIA, 本周天气 空调制冷原理 解释=ENCYCLOPEDIA, 明天天气 地理 气候 变化=ENCYCLOPEDIA, 最新新闻 网络安全 漏洞 分析=SECURITY, 新闻速览 编程 代码 函数=PROGRAMMING, 股票行情 理财 保险 规划=REALITY, 比赛结果 游戏机制 攻略 分享=GAME, 视频教程 编程 算法 讲解=PROGRAMMING, 对话记录 编程 接口 设计=PROGRAMMING, 热榜 网络安全 加密 认证=SECURITY, Latest news about CVE vulnerability firewall=SECURITY, Temporary config for docker deployment=PROGRAMMING} controlBurn=[] tieLib=ENCYCLOPEDIA short=false blank=false
+    A210R20|EPHEMERAL_DEFECT|stored=12/12 variants=[今日天气 物理原理 定律 解释, 本周天气 空调制冷原理 解释, 明天天气 地理 气候 变化, 最新新闻 网络安全 漏洞 分析, 新闻速览 编程 代码 函数, 股票行情 理财 保险 规划, 比赛结果 游戏机制 攻略 分享, 视频教程 编程 算法 讲解, 对话记录 编程 接口 设计, 热榜 网络安全 加密 认证, Latest news about CVE vulnerability firewall, Temporary config for docker deployment]
+
+Audit210Round20Test > storage_policy_false_positives_and_scratchpad STANDARD_OUT
+    A210R20|FALSE_POSITIVE|burned=7/7=[临时身份证办理流程与法律依据, 一次性工伤医疗补助金 劳动法 维权, 临时用电安全规范 电气原理 定律, 一次性密码 OTP 加密认证 原理, 聊天记录能否作为法律证据 维权, 直播带货合规 合同 法律, 天气预报算法 数值预报 原理] ephemeralFlag={临时身份证办理流程与法律依据=true, 一次性工伤医疗补助金 劳动法 维权=true, 临时用电安全规范 电气原理 定律=true, 一次性密码 OTP 加密认证 原理=true, 聊天记录能否作为法律证据 维权=true, 直播带货合规 合同 法律=true, 天气预报算法 数值预报 原理=true} scratchpad(before=0,destroyedBefore=0,sizeAfterAdd=120,recent3=[临时消息 128, 临时消息 129, 临时消息 130],recentNeg=IllegalArgumentException,sizeAfterDestroy=0,destroyedDelta=120)
+    A210R20|FALSE_POSITIVE_DEFECT|burned=7/7 burnedItems=[临时身份证办理流程与法律依据, 一次性工伤医疗补助金 劳动法 维权, 临时用电安全规范 电气原理 定律, 一次性密码 OTP 加密认证 原理, 聊天记录能否作为法律证据 维权, 直播带货合规 合同 法律, 天气预报算法 数值预报 原理]
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 53s
+29 actionable tasks: 3 executed, 26 up-to-date

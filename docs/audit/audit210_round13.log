@@ -1,0 +1,60 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages
+> Task :app:installDebugPythonRequirements
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round13Test > mesh_matrix_camera_geometry_invariants STANDARD_OUT
+    A210R13|MATRIX_CAMERA|identityFail=[] assocFail=[] perspOk=true rotYOk=true rotXOk=true center=(400.0,300.0,d=4.6,s=0.4457182) centerOk=true behind=null nearClip=null zoomCenterOk=true camRotOk=true zoom=[0.35,3.6] zNeg=0.35 mvpOk=true
+    A210R13|MESH_SCENE|meshFails=[] ico2(v=312,t=320) icoHugeSame=true clamps(blades=192,ring=384,wheel=396) boundsOk=true wg600=(nodes=512 edges=[(0, 1), (2, 3)]) wgEdgesValid=true wgEmpty=0/0 wgSingle=1/0 twin600=512/511 twinDefault=5/4 nebClamp=(8,8,512) nebEdgesValid=true molWater=3/2 molEmpty=0/0 formula={Na2CO3={Na=2, C=1, O=3}, Co={Co=1}, lower={}, huge={H=1}, leading0={H=2}} sceneFails=[] stats=[ARMOR(v=120,bigV=120), WORLD_MODEL(v=80,bigV=6176), INTEL_WALL(v=616,bigV=616), TWIN_SPACE(v=92,bigV=10232), NEBULA(v=2176,bigV=2176), MOLECULE(v=472,bigV=472), TACTICAL_WHEEL(v=156,bigV=156), GAME_ASSIST(v=56,bigV=56)]
+    A210R13|GRAPH_HITTEST|overCapV=6160 expectedSphereV=6144 extraV=16 edgeToUnrendered=true overCapViolations=[] edgeSkipOk=true(actualV=32) 50kEdges(v=400024,ms=693) hitTest(near0=0,near1=1,tie=1,miss=-1,negRadius=0,nan=-1)
+
+Audit210Round13Test > game_assist_and_mood_breath_boundaries STANDARD_OUT
+    A210R13|BEARING_TURN|center=(0.0,0.0,d=0.0,目标已居中) right=(25.948,0.0,目标在右前方 25°) top=(0.0,-18.0,目标在上方 18°) outside=(-26.0,-18.0,d=1.4142135) zeroScreen=(-26.0,-18.0) nan=(NaN,0.0,NaN,目标已居中) inf=(26.0,0.0,1.0,目标在右前方 26°) normalOk=true turn(sizes=2/2/2/60,sameZero=true,sum50=50.0,sumNeg340=-340.0,ok=true) approach(zero=1.0,big=100.0,normal=35.0,nan=NaN) settled(6=true,out=false,negTol=true)
+    A210R13|MOOD_BREATH|fpsSteps={52.0=96, 51.99=72, 40.0=72, 39.99=48, 28.0=48, 27.99=32, 18.0=32, 17.99=20, -1.0=20, NaN=20, Infinity=96} fpsOk=true skipOk=true breathFails=[] periodTie=[] colorFails=[] colorNaNFails=[IDLE, LISTENING, THINKING, SPEAKING, DONE, ERROR] colorDistinct=6 lowEqZero=true orbitFails=[] orbitSpeedOk=true moodFails=[] vecOk=true
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 54s
+29 actionable tasks: 7 executed, 22 up-to-date

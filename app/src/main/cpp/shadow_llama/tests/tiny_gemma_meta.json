@@ -1,0 +1,38 @@
+{
+  "n_embd": 32,
+  "n_head": 2,
+  "head_dim": 16,
+  "n_kv": 1,
+  "n_ff": 64,
+  "n_layer": 2,
+  "n_vocab": 48,
+  "ids": [
+    2,
+    3,
+    2,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    2,
+    3
+  ],
+  "window": 8,
+  "pattern": [
+    1,
+    0
+  ],
+  "tokens": [
+    "<eos>",
+    "<pad>",
+    "▁hello",
+    "▁world"
+  ],
+  "encode_hello_world": [
+    2,
+    3
+  ]
+}

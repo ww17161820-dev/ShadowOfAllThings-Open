@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "weight_name": "shadow-wanbo-gemma.gguf",
+  "sha256": "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd",
+  "bytes": 806058272,
+  "packaged_in_assets": true,
+  "source": "shadow-brain-forge.yml",
+  "note": "云端炼脑产物：哈希与体积逐项校验后封入 assets/models，原生内核直接读取。",
+  "forge_manifest": {
+    "weight_name": "shadow-wanbo-gemma.gguf",
+    "path": "build/brain/shadow-wanbo-gemma.gguf",
+    "bytes": 806058272,
+    "sha256": "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd",
+    "training_mode": "base-q4km-fallback",
+    "base_model": "gemma3-1b-q4km-mirror",
+    "steps": 0,
+    "max_len": 0,
+    "dataset": "build/brain/finetune.jsonl",
+    "elapsed_seconds": 11,
+    "quant": "Q4_K_M"
+  }
+}

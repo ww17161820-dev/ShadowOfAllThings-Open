@@ -1,0 +1,65 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round32Test > roi_tracker_edges STANDARD_OUT
+    A210R32|LOCATE|block=Roi(x=-2, y=-2, w=8, h=8, label=) blockAgain=Roi(x=-2, y=-2, w=8, h=8, label=) corner=Roi(x=-4, y=-4, w=8, h=8, label=) spread=Roi(x=-1, y=-2, w=10, h=8, label=)
+    A210R32|NONE|none=null fallback=Roi(x=100, y=100, w=5, h=5, label=) trackedNone=Roi(x=5, y=5, w=3, h=3, label=) inRoi=null hitInRoi=Roi(x=-2, y=-2, w=8, h=8, label=) roiCalls=9 inRoiCalls=12
+    A210R32|CLIP|zero=Roi(x=5, y=5, w=1, h=1, label=) zeroH=Roi(x=5, y=5, w=1, h=3, label=) neg=Roi(x=5, y=5, w=1, h=1, label=) negFar=null outRight=null outLeft=null partial=Roi(x=0, y=0, w=3, h=3, label=) overflowW=null overflowBoth=Roi(x=0, y=0, w=10, h=8, label=) bigNeg=Roi(x=0, y=0, w=10, h=8, label=) badFrame=null badFrameNeg=null exact=Roi(x=0, y=0, w=10, h=8, label=)
+    A210R32|FRAME|short=ArrayIndexOutOfBoundsException negW=null dist=5.0 distZero=8.48528137423857
+
+Audit210Round32Test > gesture_math_edges STANDARD_OUT
+    A210R32|TOUCH|seeds=1000 jitterDistinct=157 inRange=true r0=(100, 200) neg=IllegalArgumentException max=IllegalArgumentException axisDistinct=500 axisRange=true axis0=3.0 axisNan=NaN swipe=[3.6569052, 15.105869, 37.26539, 46.71481] durations={60=66, 0=30, -100=30} maxSmall=92 maxBig=108
+    A210R32|BEZIER|c1Size=25 same=true diff=true monotonic=true start=(GesturePoint(x=-0.4782015, y=1.1051838, t=0.0)) end=(GesturePoint(x=100.794495, y=98.777664, t=1.0)) endDistFromOrigin=1.2042043026427625 stepSizes={-5=5, 0=5, 4=5, 24=25, 240=241, 1000=241}
+    A210R32|BEZIER_EDGE|flat=[(0.0, 0.0), (11.76172, 0.0), (50.75, 0.0), (88.89453, 0.0), (100.0, 0.0)] zeroLen=[(50.0, 100.0), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0)]
+    A210R32|NAN|nanJitter=5/5 infJitter=5/5 nanX=5/5 nanStepsSize=5
+    A210R32|SWIPE|size=9 same=true first=GesturePoint(x=0.54018843, y=0.70742774, t=0.0) last=GesturePoint(x=99.74988, y=0.44435608, t=1.0) t=[0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0]
+    A210R32|DURATIONS|normal=[250, 250, 250, 250] sum=1000 empty=[500] single=[500] zeroTotal=[2, 2, 2, 2] sum=8 negTotal=[2, 2, 2, 2] sum=8 nonMono=[500, 2, 800] sum=1302 huge=[2305843009213693952, 2305843009213693952, 2305843009213693952, 2305843009213693952] hugeSum=-9223372036854775808
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 2s
+29 actionable tasks: 3 executed, 26 up-to-date

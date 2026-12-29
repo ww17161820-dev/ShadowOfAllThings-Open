@@ -1,0 +1,102 @@
+{
+  "port": 39343,
+  "results": [
+    [
+      "private_ip_ok",
+      "OK",
+      "http://127.0.0.1:39343/ok"
+    ],
+    [
+      "localhost_ok",
+      "OK",
+      "http://localhost:39343/ok"
+    ],
+    [
+      "public_host",
+      "ValueError",
+      "仅允许局域网私有地址明文连接，已拒绝：http://example.com/x"
+    ],
+    [
+      "public_ip_8.8.8.8",
+      "ValueError",
+      "仅允许局域网私有地址明文连接，已拒绝：http://8.8.8.8/x"
+    ],
+    [
+      "public_ip_1.1.1.1",
+      "ValueError",
+      "仅允许局域网私有地址明文连接，已拒绝：http://1.1.1.1/x"
+    ],
+    [
+      "reserved_testnet_203",
+      "OK",
+      "http://203.0.113.1/x"
+    ],
+    [
+      "file_scheme",
+      "ValueError",
+      "拒绝非 http(s) 协议：file:///etc/passwd"
+    ],
+    [
+      "redirect_public_host",
+      "ValueError",
+      "仅允许局域网私有地址明文连接，已拒绝：http://example.com/x"
+    ],
+    [
+      "redirect_public_ip",
+      "ValueError",
+      "仅允许局域网私有地址明文连接，已拒绝：http://8.8.8.8/x"
+    ],
+    [
+      "redirect_testnet_ip",
+      "OK",
+      "http://203.0.113.1/x"
+    ],
+    [
+      "redirect_private",
+      "OK",
+      "http://127.0.0.1:39343/ok"
+    ],
+    [
+      "redirect_file",
+      "ValueError",
+      "拒绝非 http(s) 协议：file:///etc/passwd"
+    ],
+    [
+      "redirect_https",
+      "OK",
+      "https://example.com/x"
+    ],
+    [
+      "redirect_loop",
+      "ValueError",
+      "重定向超过 5 跳，已拒绝：http://127.0.0.1:39343/loop"
+    ],
+    [
+      "userinfo_evil",
+      "ValueError",
+      "仅允许局域网私有地址明文连接，已拒绝：http://127.0.0.1:39343@evil.com/ok"
+    ],
+    [
+      "strict_false_escape",
+      "OK",
+      "http://example.com/x"
+    ]
+  ],
+  "server_head": [
+    "/ok",
+    "/ok",
+    "/to-public",
+    "/to-public-ip",
+    "/to-testnet-ip",
+    "/to-private",
+    "/ok",
+    "/to-file",
+    "/to-https",
+    "/loop",
+    "/loop",
+    "/loop",
+    "/loop",
+    "/loop"
+  ],
+  "server_get": []
+}

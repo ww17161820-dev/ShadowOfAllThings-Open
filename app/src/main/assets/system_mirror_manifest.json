@@ -1,0 +1,29 @@
+{
+  "file": "libshadow_system_ro.so",
+  "path": "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so",
+  "bytes": 1227329536,
+  "mb": 1170.5,
+  "sha256": "fd36da8cd0fb096f98789a85c89847536243fcd091301061d90e12ba85171938",
+  "counts": {
+    "knowledge_encyclopedia": 465381,
+    "knowledge_reality": 98208,
+    "knowledge_work": 8990,
+    "knowledge_programming": 8758,
+    "knowledge_game": 4965,
+    "knowledge_troubleshooting": 1492,
+    "knowledge_security": 644,
+    "knowledge": 588438,
+    "chatbook": 420000,
+    "skills": 9581,
+    "skills_empty_body": 0,
+    "career": 14640,
+    "career_old": 799,
+    "career_work": 8441,
+    "career_template": 0,
+    "career_official_cert": 38,
+    "career_skeleton": 5362,
+    "bigram_terms": 2126269,
+    "bigram_postings": 22073166
+  },
+  "elapsed_s": 144.8
+}

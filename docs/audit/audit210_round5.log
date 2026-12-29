@@ -1,0 +1,62 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round5Test > mcp_real_http_auth_tools_list_and_remote_confirm_gate STANDARD_OUT
+    A210R5|MCP_AUTH|noAuth=401 wrong=401 bearer=200 toolsList=200 tools=66 registry=66
+    A210R5|MCP_REMOTE_CONFIRM|tool=1/读屏提取文字 code=200 elapsedMs=212 isError=true servedCalls=0 text=本机未确认：转账资金（远程 confirm=true 无效，必须在本机完成指纹/密码验证）
+    A210R5|MCP_ROBUST|badTool=200:{"id":3,"jsonrpc":"2.0","error":{"code":-32602,"message":"Invalid tool name: evil"}} badJson=200:{"id":null,"jsonrpc":"2.0","error":{"code":-32700,"message":"Parse error"}} manyHeaders=431
+
+Audit210Round5Test > a2a_real_http_auth_rpc_and_remote_confirm_gate STANDARD_OUT
+    A210R5|A2A_AUTH|noAuth=401 queryToken=401 header=200 bearer=200 wrong=401
+    A210R5|A2A_RPC|code=200 state=completed handlerCalls=1 body={"result":{"progress":100,"id":"task-2e8e42cf-8b0b-4614-907f-3076807bf35c","status":{"state":"completed"},"artifacts":[{"parts":[{"text":"approved=false:打开微信","type":"text"}]}]},"i
+    A210R5|A2A_REMOTE_CONFIRM|code=200 elapsedMs=159 handlerCalls=1 reply={"id":2,"jsonrpc":"2.0","error":{"code":-32001,"message":"本机未确认：转账资金（远程 confirm=true 无效，必须在本机完成指纹/密码验证）"}}
+    A210R5|A2A_ROBUST|badJson=200:{"id":null,"jsonrpc":"2.0","error":{"code":-32700,"message":"请求不是合法 JSON"}} traversal=404 longLine=414 manyHeaders=431
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 41s
+29 actionable tasks: 3 executed, 26 up-to-date

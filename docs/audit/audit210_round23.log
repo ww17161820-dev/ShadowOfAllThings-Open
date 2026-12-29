@@ -1,0 +1,63 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round23Test > trigger_evaluator_unknown_and_controls STANDARD_OUT
+    A210R23|UNKNOWN|pass=3/3 results=[daily:08:00|app=com.tencent.mm -> [UNKNOWN:app] sat=true reason=未知条件 com.tencent.mm, daily:08:00|notify=工资到账 -> [UNKNOWN:notify] sat=true reason=未知条件 工资到账, daily:08:00|time=09:30 -> [UNKNOWN:time] sat=true reason=未知条件 09:30]
+    A210R23|CONTROLS|netOn=true/网络=在线 netOffFail=false/需要网络离线，当前在线 empty=true/无条件 battery=false/读不到电量 charging=false/需要正在充电，当前未充电 mixedUnknownNet=false/需要网络离线，当前在线
+    A210R23|UNKNOWN_DEFECT|3/3 event conditions evaluated as satisfied by scheduled TriggerEvaluator: [daily:08:00|app=com.tencent.mm -> [UNKNOWN:app] sat=true reason=未知条件 com.tencent.mm, daily:08:00|notify=工资到账 -> [UNKNOWN:notify] sat=true reason=未知条件 工资到账, daily:08:00|time=09:30 -> [UNKNOWN:time] sat=true reason=未知条件 09:30]
+
+Audit210Round23Test > trigger_spec_parse_fail_open_matrix STANDARD_OUT
+    A210R23|VALID|schedule=daily:08:00 kinds=[NET, BATTERY, CHARGING, SCREEN, UNKNOWN, UNKNOWN, UNKNOWN] summary=[NET:=:online, BATTERY:>=:30, CHARGING:=:on, SCREEN:=:微信, UNKNOWN:notify:工资, UNKNOWN:app:com.tencent.mm, UNKNOWN:time:08:05] text=每天 08:00 · 且 网络=在线、电量>=30%、充电=是、画面含「微信」、未知条件 工资、未知条件 com.tencent.mm、未知条件 08:05
+    A210R23|INVALID_DROPPED|dropped=9/10 detail=[(battery>=abc, 0), (battery>=1000, 1), (net=foo, 0), (charging=maybe, 0), (screen=, 0), (notify=, 0), (app=, 0), (time=25:99, 0), (battery=>30, 0), (unknown=1, 0)] battery1000=[BATTERY:>=:100] batterySuffix=[BATTERY:>=:30]
+    A210R23|MIXED|kinds=[NET, SCREEN] all=[online, 支付]
+    A210R23|PIPE_AND_SCHEDULE|pipe=[SCREEN:A] badSchedule={daily:25:99=daily:25:99|summary=每天 25:99|cond=0, daily:=daily:|summary=每天 |cond=0, interval:0=interval:0|summary=每 0 分钟|cond=0, interval:abc=interval:abc|summary=每 abc 分钟|cond=0} timeSpace={8:05=08:05, 08:05=08:05, 23:59=23:59, 24:00=null, 8:60=null,  8:05 =08:05}
+    A210R23|FAIL_OPEN_DEFECT|dropped=9/10 battery1000=[BATTERY:>=:100] mixed=[NET, SCREEN] badSchedule=[daily:25:99, daily:, interval:0, interval:abc] pipe=[SCREEN:A]
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 54s
+29 actionable tasks: 3 executed, 26 up-to-date

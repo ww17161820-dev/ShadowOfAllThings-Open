@@ -1,0 +1,19 @@
+A210R14|DB_META|total=588438 verified=411768 authority_checked=528519
+A210R14|AUTH_SUB|法律法规 total=2990 verified=1614 ver+auth=1614 authSource=1220 nonAuthSource=394 topNonAuth=[('COIG-CQIA', 394)]
+A210R14|AUTH_SUB|办事流程 total=1028 verified=450 ver+auth=450 authSource=327 nonAuthSource=123 topNonAuth=[('COIG-CQIA', 123)]
+A210R14|AUTH_SUB|临床医疗 total=89838 verified=5673 ver+auth=5673 authSource=3344 nonAuthSource=2329 topNonAuth=[('COIG-CQIA', 2329)]
+A210R14|AUTH_VIOLATION|verified_in_authority_subtag_with_non_authoritative_source=2846 bySub={'法律法规': 394, '办事流程': 123, '临床医疗': 2329} bySource=[('COIG-CQIA', 2846)]
+A210R14|COIG_IN_AUTH|法律法规 total=1444 verified=394 auth_checked=394 ver+auth=394
+A210R14|COIG_IN_AUTH|办事流程 total=171 verified=123 auth_checked=123 ver+auth=123
+A210R14|COIG_IN_AUTH|临床医疗 total=7524 verified=2329 auth_checked=2329 ver+auth=2329
+A210R14|COIG_SAMPLES|
+  id=465383 sub=临床医疗 title=鱼翅好吃又富有营养，我能不能每个月吃一次？ src=COIG-CQIA verified=1 auth=1 content=科学研究发现表明，鱼翅的营养价值在很大程度上被夸大了。从社会学的视角看，人们对鱼翅的喜爱和消费经常是为了表达自己的社会身份和地位，属于一种炫
+  id=465385 sub=临床医疗 title=总吃人工饲养的鱼对身体健康有害，从长江捕捞的野生鱼卖得贵吗？ src=COIG-CQIA verified=1 auth=1 content=为了保护修复母亲河的生态环境，我国目前实行长江长期禁渔政策。2020年1月1日起，长江流域的332个自然保护区和水产种质资源保护区全面禁止生
+  id=465390 sub=法律法规 title=我国离婚率有什么变化？为什么？ src=COIG-CQIA verified=1 auth=1 content=近年来,我国离婚率呈现上升趋势。一方面,随着社会的快速发展和经济的腾飞,人们在婚姻观念上的想法和认识发生了很大的变化,导致夫妻之间的感情也发
+  id=465392 sub=临床医疗 title=性病艾滋病在我国的发展历史、现状和趋势是什么？ src=COIG-CQIA verified=1 auth=1 content=艾滋病在中国的发展历史可以追溯到上世纪80年代，当时我国艾滋病的传播主要通过静脉吸毒、输血和共用注射器等途径。大多数感染者为年轻的乡村男性。
+  id=465395 sub=临床医疗 title=我是单身女性，可是我想生个孩子，可不可以呢？ src=COIG-CQIA verified=1 auth=1 content=是的,单身女性想要生孩子是完全可以的。在某些国家,单身女性可以通过试管婴儿技术来生育孩子。这种技术可以让单身女性通过自然受孕的方式来获得一个
+  id=465397 sub=临床医疗 title=艾滋病人是不是都是自暴自弃、不值得同情的？ src=COIG-CQIA verified=1 auth=1 content=不，艾滋病人并不都是自暴自弃的，也值得同情和支持。艾滋病（艾滋病毒感染与免疫缺陷综合征）是一种由人类免疫缺陷病毒（HIV）引起的慢性疾病。以
+A210R14|KEYWORD_ROUTING|legal total=1296 misclassified=299 top=[('work', '财务法务实务', 274, 0), ('encyclopedia', '通识问答', 12, 5), ('encyclopedia', '历史', 6, 5), ('game', '游戏机制', 2, 2), ('security', '漏洞挖掘', 2, 1), ('programming', '调试测试', 1, 0), ('security', '安全原理', 1, 0), ('work', '团队管理', 1, 0)]
+A210R14|KEYWORD_ROUTING|affairs total=524 misclassified=69 top=[('reality', '经济理财', 26, 8), ('work', '财务法务实务', 17, 0), ('programming', '编程语言', 8, 1), ('work', '销售营销', 5, 1), ('programming', '算法数据结构', 4, 0), ('reality', '职场发展', 4, 0), ('work', '团队管理', 3, 0), ('programming', '数据库', 2, 0)]
+A210R14|KEYWORD_ROUTING|medical total=45023 misclassified=285 top=[('encyclopedia', '通识问答', 86, 17), ('game', '游戏机制', 44, 3), ('work', '团队管理', 30, 3), ('troubleshooting', '系统异常', 28, 0), ('work', '财务法务实务', 28, 0), ('troubleshooting', '闪退崩溃', 26, 0), ('troubleshooting', '数据恢复', 22, 0), ('troubleshooting', '性能卡顿', 21, 0)]
+A210R14|COIG_NON_AUTH_VERIFIED|top=[('encyclopedia', '通识问答', 5470), ('encyclopedia', '历史', 1939), ('encyclopedia', '天文地理', 1802), ('encyclopedia', '文学艺术', 1243), ('encyclopedia', '生命科学', 760), ('encyclopedia', '物理化学', 498), ('encyclopedia', '数学', 221), ('reality', '经济理财', 203)]

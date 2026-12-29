@@ -1,0 +1,59 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round11Test > okhttp_lan_policy_real_redirect_and_direct_public_block STANDARD_OUT
+    A210R11|OKHTTP_REDIRECT|local302toLocal(ok=true,body=hello-local,seen=[GET /start HTTP/1.1, GET /ok HTTP/1.1],ms=171) local302toPublic(ok=$(blocked.isSuccess),err=Connect timed out,seen=[GET /start HTTP/1.1],ms=16117) directPublic(ok=false,err=已拦截公网明文地址（仅允许局域网私有 IP / 回环；请改用 HTTPS）：http://example.com/,ms=2)
+
+Audit210Round11Test > authoritative_source_domain_boundary_and_verifier STANDARD_OUT
+    A210R11|AUTH_DOMAIN|legitFail=[] acceptedLookalikes=11/11=[https://evilwikipedia.org/wiki/x, https://notcdc.gov/x, https://fakewho.int/x, https://evilnih.gov/x, https://fakegov.cn/x, https://evilmsdmanuals.cn/x, https://notnhc.gov.cn/x, https://fakenmpa.gov.cn/x, https://evilcourt.gov.cn/x, https://evilnpc.gov.cn/x, https://evilmohrss.gov.cn/x] legitWithPort=false userinfoLookalike=true queryTrick=false
+    A210R11|AUTH_VERIFIER|fakeUrl=https://evilwikipedia.org/wiki/hypertension fakeVerified=true detail=指纹重合 100% · 来源 evilwikipedia.org realVerified=true realDetail=指纹重合 100% · 来源 zh.wikipedia.org
+    A210R11|AUTH_DEFECT|lookalikeDomainVerified=true acceptedLookalikes=11/11
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 59s
+29 actionable tasks: 3 executed, 26 up-to-date

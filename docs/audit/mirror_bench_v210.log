@@ -1,0 +1,21 @@
+{
+  "counts": {
+    "knowledge": 588438,
+    "chatbook": 420000,
+    "skills": 9581,
+    "career_cards": 14640
+  },
+  "total_knowledge_plus_chatbook": 1008438,
+  "threads": 8,
+  "queries_per_thread": 500,
+  "queries": 4000,
+  "errors": 0,
+  "error_samples": [],
+  "elapsed_s": 1.05,
+  "qps": 3825.1,
+  "p50_ms": 0.35,
+  "p95_ms": 9.9,
+  "p99_ms": 21.71,
+  "max_ms": 41.28,
+  "rows_returned": 31459
+}

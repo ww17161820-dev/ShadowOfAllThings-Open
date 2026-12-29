@@ -1,0 +1,105 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round7Test > spatial_renderer_pipeline_and_animation_audit STANDARD_OUT
+    A210R7|GL_PIPELINE|glReal={setEGLContextClientVersion(3)=true, #version 300 es=true, GLES30.glGenVertexArrays=true, GLES30.glBindVertexArray=true, GLES30.glBufferData=true, GLES30.glDrawElements=true, GLES30.glCreateShader=true, GLES30.glUseProgram=true, RENDERMODE_CONTINUOUSLY=true} pendingRebuildVolatile=true rebuildFixedClock=true setMoodRebuilds=false bladesHasTimeArg=false hitTestInView=0 rendererUsesHitTest=false
+
+Audit210Round7Test > discipline_labs_24_probe_routing_honesty STANDARD_OUT
+    A210R7|LAB_META|count=24 uniqueIds=24 indexes1to24=true categories={SCIENCE=7, LIFE_LAW=5, PROGRAMMING=4, SECURITY=2, GAME=2, TROUBLESHOOTING=2, WORK=2}
+    A210R7|LAB_ROUTE|total=24 fails=[16.hardware_embedded->physics_sim]
+    A210R7|LAB_ROUTE_MISSOLVE|engine=physics_sim ok=true harness=Rhino-JS out=【可信度：真实沙箱计算】位移 s = 2002.000 m；末速度 v = 2001.000 m/s；欧姆定律 I = 3.000 A，功率 P = 36.000 W err=
+    A210R7|LAB_SOLVE|total=24 fails=[] harnesses={Rhino-JS=23, CAS-Kotlin=1} trusts={规则推演=8, 真实沙箱计算=16} totalMs=974
+    A210R7|LAB_1|math_symbolic ok=true harness=CAS-Kotlin trust=真实沙箱计算 ms=1 out=【可信度：真实沙箱计算】d/dx(x^3) = (3 * (x ^ 2))；在 x=2.0 处导数值 = 12.0000
+    A210R7|LAB_2|physics_sim ok=true harness=Rhino-JS trust=真实沙箱计算 ms=8 out=【可信度：真实沙箱计算】位移 s = 39.000 m；末速度 v = 16.000 m/s；欧姆定律 I = 3.000 A，功率 P = 36.000 W
+    A210R7|LAB_3|chem_balance ok=true harness=Rhino-JS trust=真实沙箱计算 ms=80 out=【可信度：真实沙箱计算】配平结果：2H2 + O2 = 2H2O；H2O 摩尔质量 = 18.02 g/mol
+    A210R7|LAB_4|bio_genetics ok=true harness=Rhino-JS trust=真实沙箱计算 ms=9 out=【可信度：真实沙箱计算】DNA ATGGCCTAA 翻译：M-A-*；GC 含量=44.4%；孟德尔：Aa×Aa：显性 75%，隐性 25%，基因型比 1AA:2Aa:1aa；作物周期按积温 1200℃·d 估算约 90
+    A210R7|LAB_5|astro_geo ok=true harness=Rhino-JS trust=真实沙箱计算 ms=12 out=【可信度：真实沙箱计算】大圆距离 = 1071.29 km；经度差时区约 0 小时；地球轨道周期(开普勒)=1.0000 年；太阳高度角需结合日期纬度进一步计算
+    A210R7|LAB_6|history_language ok=true harness=Rhino-JS trust=规则推演 ms=12 out=【可信度：规则推演】历史时间轴：1840 → 1949(+109年) → 2024(+75年)；文本长度 35 字；高频词/字：4×3 9×2 1×2 2×2 0×2；句数约 1
+    A210R7|LAB_7|philosophy_logic ok=true harness=Rhino-JS trust=规则推演 ms=3 out=【可信度：规则推演】三段论有效性：有效（Barbara 式：所有M是P，S是M，所以S是P）；命题 (P→Q)∧P→Q 真值表检验：恒真（重言式）
+    A210R7|LAB_8|law_contract ok=true harness=Rhino-JS trust=规则推演 ms=11 out=【可信度：规则推演】霸王/高风险条款命中 2 条：最终解释权、概不退款；违约金 10000 元 / 实际损失 3000 元 = 333.3%，超过损失 130% 上限，司法可调减至约 3900.00 元；普通诉讼时效 3
+    A210R7|LAB_9|econ_finance ok=true harness=Rhino-JS trust=真实沙箱计算 ms=3 out=【可信度：真实沙箱计算】复利终值 = 16288.95，利息 = 6288.95，年化 CAGR = 5.00%；示例贷款 10 万/5%/20 年等额本息月供 = 659.96，总还款 = 158389.38，总利息 
+    A210R7|LAB_10|medical_health ok=true harness=Rhino-JS trust=真实沙箱计算 ms=7 out=【可信度：真实沙箱计算】体征评估：血压偏高（参考 <120/80，≥140/90 为高血压临界）；空腹血糖偏高（参考 3.9~6.1 mmol/L）；心率偏快（参考 60~100 次/分）；用药风险：抗凝/抗血小板联用出
+    A210R7|LAB_11|psych_behavior ok=true harness=Rhino-JS trust=规则推演 ms=4 out=【可信度：规则推演】识别偏差：沉没成本偏误；机制：区分已投入与未来收益，设置退出条件避免继续追加投入；沟通策略：用“我观察到…我感受…我希望…”非暴力沟通句式，先共情再给可执行选项
+    A210R7|LAB_12|social_policy ok=true harness=Rhino-JS trust=规则推演 ms=18 out=【可信度：规则推演】月薪 10000：养老 800.00，医疗 200.00，失业 50.00，公积金 700.00，五险一金合计 1750.00；应纳税所得额 3250.00，个税约 115.00，到手约 8135.0
+    A210R7|LAB_13|algo_complexity ok=true harness=Rhino-JS trust=真实沙箱计算 ms=3 out=【可信度：真实沙箱计算】循环层数 2，n=1024 → 时间复杂度 O(n^2)，估算操作数 1.049e+6；对比 O(n log n) ≈ 1.024e+4；空间复杂度按原地算法为 O(1)
+    A210R7|LAB_14|software_engineering ok=true harness=Rhino-JS trust=规则推演 ms=18 out=【可信度：规则推演】工程骨架：图书管理系统，生成 12 个文件/58 行，校验(主入口/核心/测试)=true；长程分块计划：业务模块 20 个 + 测试模块 10 个，预估交付 9658 行；模块清单：app/main
+    A210R7|LAB_15|db_sql_diag ok=true harness=Rhino-JS trust=真实沙箱计算 ms=12 out=【可信度：真实沙箱计算】SQL 诊断：发现问题 2 项：SELECT * 回表与网络传输开销；缺少 LIMIT 可能拉取过多行；建议：显式列出所需字段；CREATE INDEX idx_users_age_id ON u
+    A210R7|LAB_16|hardware_embedded ok=true harness=Rhino-JS trust=真实沙箱计算 ms=5 out=【可信度：真实沙箱计算】电阻分压 Vout = 3.3333 V（R1=1000Ω, R2=2000Ω, Vin=5V）；RC 截止频率 fc = 159.15 Hz；PWM 周期 1.000 ms，占空 0.5 → 高
+    A210R7|LAB_17|crypto_encoding ok=true harness=Rhino-JS trust=真实沙箱计算 ms=16 out=【可信度：真实沙箱计算】Base64 解码：“aGVsbG8=” → “hello”；密钥强度：长度 12，字符池 94，熵约 78.7 bit → 强；未检测到 JWT；Hex 解码需输入 0x 前缀字节串
+    A210R7|LAB_18|security_audit ok=true harness=Rhino-JS trust=真实沙箱计算 ms=8 out=【可信度：真实沙箱计算】本地代码/流量安全审计：命中 3 项敏感特征：删库/破坏文件命令；远程脚本管道执行；IP 直连登录页钓鱼特征；风险评分 90/100（高危）；建议：静态排毒后再执行，钓鱼链接不点击并核对证书与域名
+    A210R7|LAB_19|game_theory ok=true harness=Rhino-JS trust=真实沙箱计算 ms=112 out=【可信度：真实沙箱计算】博弈分析：囚徒困境纳什均衡 = （背叛，背叛）（严格占优策略）；蒙特卡洛重复博弈 2000 轮，合作收益覆盖率约 44.1%；建议：设置可置信承诺与惩罚机制提高合作率
+    A210R7|LAB_20|game_numeric ok=true harness=Rhino-JS trust=真实沙箱计算 ms=13 out=【可信度：真实沙箱计算】期望单次伤害 = 200.00（基础 100，暴击率 0.5，暴击伤害倍率 2）；30 秒内可释放 4 次，技能时间轴：0.0s → 8.0s → 16.0s → 24.0s；总期望伤害 = 80
+    A210R7|LAB_21|fta_root_cause ok=true harness=Rhino-JS trust=真实沙箱计算 ms=7 out=【可信度：真实沙箱计算】故障树 FTA：顶事件概率 ≈ 31.60%；根因概率排序：光猫故障(20.0%) > 路由故障(10.0%) > DNS故障(5.0%)；优先排查：光猫故障；最小割集为单点故障，建议先替换/重启
+    A210R7|LAB_22|log_diagnosis ok=true harness=Rhino-JS trust=真实沙箱计算 ms=15 out=【可信度：真实沙箱计算】日志诊断：文件/目录权限不足；风险级别：低；修复/排查脚本：sudo chown -R $USER:$USER /data/app && chmod -R u+rwX /data/app/conf
+    A210R7|LAB_23|business_finance ok=true harness=Rhino-JS trust=规则推演 ms=10 out=【可信度：规则推演】财务透视：收入 100000.00，成本 60000.00，费用 15000.00，利润 25000.00，净利率 25.00%；分类透视：产品A=30000(60.0%)，产品B=20000(40.
+    A210R7|LAB_24|project_management ok=true harness=Rhino-JS trust=规则推演 ms=21 out=【可信度：规则推演】CPM 排期：总工期 12 天；关键路径 A→B→D；甘特数据 A[0-3] B[3-8] C[3-5] D[8-12]；自动办公流：1.立项任务书 2.每日站会 3.里程碑评审 4.风险台账 5.复
+    A210R7|LAB_PROBE_ALL|ok=true detail=24/24 学科引擎均在端侧沙箱真实运算通过（333ms），示例：数学符号推导引擎 → 【可信度：真实沙箱计算】d/dx(x^3) = (3 * (x ^ 2))；在 x=2.0 处导数值 = 12.0000
+    A210R7|LAB_BOUNDARY|engines=[medical_health, law_contract, econ_finance, business_finance] missing=[]
+    A210R7|LAB_MISSING|ok=false harness=param err=缺少参数：本金/利率/年数数值。请补充后再算，我不会用示例默认值糊弄你。 【能力边界】本结果仅为数理测算，不构成投资、理财或借贷建议；市场有风险，决策需独立判断。
+    A210R7|LAB_DERIV|noPoint(ok=false,harness=param,err=缺少参数：求导点或数值。请补充后再算，我不会用示例默认值糊弄你。,out=) withPoint(ok=true,out=【可信度：真实沙箱计算】d/dx(x^3) = (3 * (x ^ 2))；在 x=2.0 处导数值 = 12.0000)
+    A210R7|LAB_SESSION|first(ok=true,out=【可信度：真实沙箱计算】d/dx(x^3) = (3 * (x ^ 2))；在 x=2.0 处导数值 = 12.0000) second(ok=true,out=【可信度：真实沙箱计算】d/dx(x^3) = (3 * (x ^ 2))；在 x=2.0 处导数值 = 12.0000) mergedEngine=math_symbolic
+
+Audit210Round7Test > discipline_labs_24_probe_routing_honesty FAILED
+    java.lang.AssertionError at Audit210Round7Test.kt:95
+
+2 tests completed, 1 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///workspace/repo/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 1m 43s
+29 actionable tasks: 3 executed, 26 up-to-date

@@ -1,0 +1,18 @@
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Shadow of All Things, OU=Shadow, O=Shadow, L=Earth, ST=World, C=CN
+Signer #1 certificate SHA-256 digest: 93c8e832d6669f052a9779248a7a91b6202da1d73be99b8dcacbfc4f4420eff8
+Signer #1 certificate SHA-1 digest: 6a00435ed163e49b749afab4710de4373d7fd30f
+Signer #1 certificate MD5 digest: 7d6c58f7efb8f83613f460779a607b52
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 51d42eeb23be7298d35104015003c0146e09f6393b83091ce6f2ce25842ac20f
+Signer #1 public key SHA-1 digest: 4f7202a7fcc65f23dfbbffd824a0d9589f15720f
+Signer #1 public key MD5 digest: 263ecb57c8d322aee58bd0130580ad56

@@ -1,0 +1,78 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round30Test > dialogue_state_machine_slots STANDARD_OUT
+    A210R30|NLU|8:30=UNKNOWN/0.3/{} cn=UNKNOWN/0.3/{} daily=SCHEDULE/0.85/{time=08:30} script=SCRIPT/0.75/{runtime=js} open=OPEN_APP/0.9/{app=微信, command=打开微信}
+    A210R30|BARE|nlu=8:30 -> SCHEDULE/0.92/{daily=true, time=8:30} pendingAfter=false
+    A210R30|CN|nlu=晚上九点半 -> UNKNOWN/0.35/{clarify=格式没看懂，请重新补充执行时间（例如 8:30 或直接给出内容）} pendingAfter=true
+    A210R30|DAILY|nlu=每天 8:30 -> SCHEDULE/0.92/{daily=true, time=8:30} pendingAfter=false
+    A210R30|SAME|8:30 -> SCHEDULE/0.92/{daily=true, time=8:30} pendingAfter=false
+    A210R30|CHINESE|晚上九点半 -> UNKNOWN/0.35/{clarify=格式没看懂，请重新补充执行时间（例如 8:30 或直接给出内容）}; 八点半 -> UNKNOWN/0.35/{clarify=格式没看懂，请重新补充执行时间（例如 8:30 或直接给出内容）}
+    A210R30|INVALID|25:99 -> SCHEDULE/0.92/{daily=true, time=25:99}; 8点99分 -> SCHEDULE/0.92/{daily=true, time=8点99分}; 99：99 -> SCHEDULE/0.92/{daily=true, time=99:99}
+    A210R30|FORMAT|8点30 -> SCHEDULE/0.92/{daily=true, time=8点30}; 08:30 -> SCHEDULE/0.92/{daily=true, time=08:30}
+    A210R30|LOCALTIME|parse={8:30=DateTimeParseException, 8点30=DateTimeParseException, 08:30=OK, 25:99=DateTimeParseException}
+    A210R30|REPEAT|写个脚本 -> SCRIPT/0.92/{runtime=python, code=写个脚本} pendingAfter=false
+    A210R30|PASTE|print(1) -> SCRIPT/0.92/{code=print(1)}
+    A210R30|CANCEL|取消=CHITCHAT/0.95/{cancelled=true} 算了，不弄了=WORKFLOW/0.92/{goal=算了，不弄了} 不用了！=WORKFLOW/0.92/{goal=不用了！} 取消订单=CHITCHAT/0.95/{cancelled=true} 我不要取消=WORKFLOW/0.92/{goal=我不要取消} 算了=CHITCHAT/0.95/{cancelled=true}
+    A210R30|FLOW|open=OPEN_APP/0.9/{app=微信, command=打开微信} pendingAfter=false; hi=GREETING/0.85/{} pending=true; blank=UNKNOWN/0.85/{} pending=true; cancel=CHITCHAT/0.95/{cancelled=true} pending=false
+    A210R30|TTL|within=SCHEDULE/0.92/{time=8:30} past=SCHEDULE/0.85/{} pendingAfterExpired=false clockBack=SCHEDULE/0.92/{time=8:30}
+
+Audit210Round30Test > skill_tournament_scoring STANDARD_OUT
+    A210R30|RECORD|s1=3/0/3/3000/1000/1.0; s2=3/1/4/5000/1250/0.75
+    A210R30|WEAK|s2Stat=1/3 weakIds=[2] weakNames=[乙技能] rank=[戊技能, 丙技能, 甲技能, 己技能, 丁技能, 乙技能]
+    A210R30|BLANK|s3=丙技能/2/15; s4=丁技能/0/0
+    A210R30|OVERFLOW|s5=2/0/2/-2/-1 score=0.4423736195840642
+    A210R30|SCORE|zero=0.20654329147389294 neg=0.3065449581683378 pos=0.25654329147389293
+    A210R30|COLLISION|collision=true idAa=2112 idBB=2112 merged=BB/1/1/30
+    A210R30|SUMMARY|empty=战绩库暂无样本 emptyRank=0 summary=战绩 6 项；榜首 戊技能；建议降权/淘汰 1 项（乙技能）
+    A210R30|WILSON|{00=0.0, 30=0.4384939195509822, 03=0.0, 11=0.09452865480086611, 100100=0.4313596220903452, neg10=1.0, neg01=1.3519144144144144, neg11=1.222151674396769}
+    A210R30|GUARD|off=null on=1/100
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 57s
+29 actionable tasks: 3 executed, 26 up-to-date

@@ -1,0 +1,75 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+Checking the license for package NDK (Side by side) 27.0.12077973 in /opt/android-sdk/licenses
+License for package NDK (Side by side) 27.0.12077973 accepted.
+Preparing "Install NDK (Side by side) 27.0.12077973 v.27.0.12077973".
+"Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" ready.
+Installing NDK (Side by side) 27.0.12077973 in /opt/android-sdk/ndk/27.0.12077973
+"Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" complete.
+"Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" finished.
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages
+> Task :app:installDebugPythonRequirements
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:compileDebugKotlin
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/automation/UnknownUiNavigator.kt:239:32 Condition is always 'true'.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/CapabilityProbe.kt:334:114 Condition is always 'true'.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/CapabilityProbe.kt:335:116 Condition is always 'true'.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/CloudAiWebRunner.kt:103:30 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:55:22 'static field TRIM_MEMORY_COMPLETE: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:55:55 'static field TRIM_MEMORY_RUNNING_CRITICAL: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:57:22 'static field TRIM_MEMORY_MODERATE: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/core/ShadowApp.kt:57:55 'static field TRIM_MEMORY_RUNNING_LOW: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/link/MdnsDiscovery.kt:121:116 'var host: InetAddress!' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/link/MdnsDiscovery.kt:128:89 'fun resolveService(p0: NsdServiceInfo!, p1: NsdManager.ResolveListener!): Unit' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/search/WebViewSearchProvider.kt:50:26 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/security/HatExecutor.kt:81:67 'field protectionLevel: Int' is deprecated. Deprecated in Java.
+w: file:///workspace/repo/app/src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt:449:38 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:javaPreCompileDebug
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 12m 18s
+29 actionable tasks: 28 executed, 1 from cache
+GRADLE_EXIT=0

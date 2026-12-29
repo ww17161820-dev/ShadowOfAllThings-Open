@@ -1,0 +1,271 @@
+{
+  "generated_at": "2026-12-25T12:00:00",
+  "taxonomy": {
+    "troubleshooting": {
+      "label": "排障体系",
+      "oecd": "工程与技术 + 实践应用"
+    },
+    "game": {
+      "label": "游戏策略",
+      "oecd": "应用实践（游戏机制 / 应用策略 / 现实事务推演）"
+    },
+    "reality": {
+      "label": "生活法规",
+      "oecd": "社会科学 + 医药科学"
+    },
+    "encyclopedia": {
+      "label": "科学人文",
+      "oecd": "自然科学 + 农林科学 + 人文"
+    },
+    "programming": {
+      "label": "编程架构",
+      "oecd": "工程与技术（多语言 / 框架架构 / 自动化脚本）"
+    },
+    "security": {
+      "label": "网络安全",
+      "oecd": "工程与技术（安全原理 / 五客攻防 / 合规审计）"
+    },
+    "work": {
+      "label": "工作实操",
+      "oecd": "实践应用（SOP / 行业实操 / 办公效率）"
+    }
+  },
+  "libraries": {
+    "troubleshooting": {
+      "label": "排障体系",
+      "oecd": "工程与技术 + 实践应用",
+      "total": 1492,
+      "tiers": {
+        "1": 279,
+        "2": 666,
+        "3": 457,
+        "4": 90
+      },
+      "sub_tags": {
+        "数据恢复": 787,
+        "系统异常": 326,
+        "性能卡顿": 213,
+        "网络连接": 66,
+        "安装权限": 50,
+        "闪退崩溃": 50
+      },
+      "trusted": 1491,
+      "pending_authority": 1,
+      "verified": 222
+    },
+    "game": {
+      "label": "游戏策略",
+      "oecd": "应用实践（游戏机制 / 应用策略 / 现实事务推演）",
+      "total": 4965,
+      "tiers": {
+        "1": 376,
+        "2": 1058,
+        "3": 2951,
+        "4": 580
+      },
+      "sub_tags": {
+        "阵容搭配": 1685,
+        "游戏机制": 1396,
+        "资源规划": 1216,
+        "对局策略": 627,
+        "现实推演": 41
+      },
+      "trusted": 4931,
+      "pending_authority": 34,
+      "verified": 2992
+    },
+    "reality": {
+      "label": "生活法规",
+      "oecd": "社会科学 + 医药科学",
+      "total": 98208,
+      "tiers": {
+        "1": 9959,
+        "2": 46761,
+        "3": 19598,
+        "4": 21890
+      },
+      "sub_tags": {
+        "临床医疗": 55799,
+        "心理情绪": 16233,
+        "法律法规": 10321,
+        "经济理财": 6084,
+        "办事流程": 3709,
+        "职场发展": 3038,
+        "生活事务": 3024
+      },
+      "trusted": 52843,
+      "pending_authority": 45365,
+      "verified": 10787
+    },
+    "encyclopedia": {
+      "label": "科学人文",
+      "oecd": "自然科学 + 农林科学 + 人文",
+      "total": 465381,
+      "tiers": {
+        "1": 19255,
+        "2": 92990,
+        "3": 252652,
+        "4": 100484
+      },
+      "sub_tags": {
+        "通识问答": 276422,
+        "历史": 48333,
+        "天文地理": 42358,
+        "文学艺术": 42114,
+        "生命科学": 24110,
+        "物理化学": 19364,
+        "数学": 7309,
+        "农林农业": 3045,
+        "哲学": 2326
+      },
+      "trusted": 456763,
+      "pending_authority": 8618,
+      "verified": 391619
+    },
+    "programming": {
+      "label": "编程架构",
+      "oecd": "工程与技术（多语言 / 框架架构 / 自动化脚本）",
+      "total": 8758,
+      "tiers": {
+        "1": 435,
+        "2": 3519,
+        "3": 3913,
+        "4": 891
+      },
+      "sub_tags": {
+        "调试测试": 2433,
+        "前端后端": 2043,
+        "编程语言": 1711,
+        "数据库": 1093,
+        "框架架构": 599,
+        "算法数据结构": 576,
+        "自动化脚本": 303
+      },
+      "trusted": 8754,
+      "pending_authority": 4,
+      "verified": 4901
+    },
+    "security": {
+      "label": "网络安全",
+      "oecd": "工程与技术（安全原理 / 五客攻防 / 合规审计）",
+      "total": 644,
+      "tiers": {
+        "1": 93,
+        "2": 225,
+        "3": 258,
+        "4": 68
+      },
+      "sub_tags": {
+        "安全原理": 317,
+        "威胁溯源": 205,
+        "漏洞挖掘": 53,
+        "攻防演练": 32,
+        "逆向研究": 17,
+        "隐私保护": 13,
+        "代码审计": 7
+      },
+      "trusted": 633,
+      "pending_authority": 11,
+      "verified": 239
+    },
+    "work": {
+      "label": "工作实操",
+      "oecd": "实践应用（SOP / 行业实操 / 办公效率）",
+      "total": 8990,
+      "tiers": {
+        "1": 42,
+        "2": 3676,
+        "3": 2266,
+        "4": 3006
+      },
+      "sub_tags": {
+        "销售营销": 1174,
+        "财务法务实务": 5017,
+        "项目管理": 773,
+        "团队管理": 1223,
+        "办公效率": 88,
+        "求职面试": 114,
+        "行业实战": 601
+      },
+      "trusted": 247,
+      "pending_authority": 8743,
+      "verified": 1008
+    }
+  },
+  "total": 588438,
+  "volumes": [
+    {
+      "file": "core_part_01.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_02.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_03.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_04.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_05.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_06.pack",
+      "count": 79448
+    },
+    {
+      "file": "work_sop.pack",
+      "count": 8990
+    }
+  ],
+  "duplicates_skipped": 1203,
+  "sources": {
+    "curated": "人工整理：游戏六大核心系统 / 9 类操作系统 / 万能连接模板",
+    "coig": "COIG-CQIA 全量专业子集",
+    "wiki": "wikimedia/wikipedia 20231101.zh（过滤消歧义与空短页）",
+    "chatbook": "firefly-train-1.1M + alpaca-zh（兜底）",
+    "skills": "全网开源技能目录"
+  },
+  "authority_hosts": [
+    "gov.cn",
+    "gov",
+    "who.int",
+    "nih.gov",
+    "cdc.gov",
+    "nhc.gov.cn",
+    "nmpa.gov.cn",
+    "edu.cn",
+    "edu",
+    "ac.cn",
+    "wikipedia.org",
+    "who.int",
+    "msdmanuals.cn",
+    "court.gov.cn",
+    "npc.gov.cn",
+    "moj.gov.cn",
+    "mohrss.gov.cn"
+  ],
+  "sync_note": "v2.1.1：verified/tiers 保持镜像真值；trusted/pending_authority 已扣除非权威语料高敏条目（reality 2846、security 11），与运行时 AuthorityPolicy 读取层完全一致。",
+  "authority_policy": {
+    "policy": "2.1.1 P0-4 高敏子标签必须 verified=1 且 authority_checked=1 且 source 属于官方白名单；COIG-CQIA 等通用语料强制降级",
+    "non_authoritative_corpus": [
+      "COIG-CQIA",
+      "COIG",
+      "CQIA",
+      "百度百科",
+      "知乎",
+      "CSDN"
+    ],
+    "downgraded": {
+      "reality": 2846,
+      "security": 11,
+      "total": 2857
+    },
+    "note": "镜像只读不可改写，运行时读取层（SystemMirror.rowsToKnowledge / KnowledgeRepository.toEntry）按同一策略实时清零"
+  }
+}

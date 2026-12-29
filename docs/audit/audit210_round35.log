@@ -1,0 +1,71 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round35Test > handeye_loop_edges STANDARD_OUT
+    A210R35|CORRECT|[Point2(x=105, y=108), Point2(x=115, y=95), Point2(x=100, y=107), Point2(x=113, y=100), Point2(x=105, y=100), Point2(x=101, y=100)]
+    A210R35|OVERFLOW_CORRECT|minObs=Point2(x=-2147483648, y=0) maxMin=Point2(x=2147483647, y=0) zeroMax=Point2(x=1073741824, y=0)
+    A210R35|CLAMP|[Point2(x=150, y=0), Point2(x=0, y=2399), Point2(x=0, y=0), Point2(x=1079, y=0), Point2(x=0, y=0)]
+    A210R35|PLANRETRY|det=true:Point2(x=501, y=497) jitterOk=true a0=Point2(x=499, y=502) aNeg=Point2(x=498, y=502) far=Point2(x=548, y=498) near=Point2(x=503, y=503) edge=[Point2(x=0, y=1), Point2(x=0, y=1), Point2(x=0, y=0)] xsMax=[0, 1079] xsMin=[0, 1079]
+    A210R35|BURST|empty=[] neg=[] default=[54, 51, 52, 51, 54] low=[54, 51, 52, 51, 54] noJitter=[60, 60, 60, 60, 60] negJitter=[60, 60, 60, 60, 60] max=[9223372036854775807, 9223372036854775807, 9223372036854775807] wrapSeed=2 wrap=[50] jitterOverflow=IllegalArgumentException bigJitter=[987, 666, 289, 50, 183] minInterval=[50, 50, 50]
+    A210R35|ROUTE|normalSize=7 normalHits=0 first=Point2(x=10, y=100) last=Point2(x=190, y=100) topHits=0 fullHeightHits=1 full=[Point2(x=10, y=100), Point2(x=39, y=50), Point2(x=68, y=0), Point2(x=68, y=99), Point2(x=68, y=199), Point2(x=129, y=149), Point2(x=190, y=100)]
+    A210R35|ROUTE2|thinSize=8 thinHits=1 thinEqualsDirect=true thin=[Point2(x=0, y=0), Point2(x=14, y=0), Point2(x=28, y=0), Point2(x=42, y=0), Point2(x=57, y=0), Point2(x=71, y=0), Point2(x=85, y=0), Point2(x=100, y=0)] samePoint=[Point2(x=100, y=100), Point2(x=100, y=100), Point2(x=100, y=100), Point2(x=100, y=100)] steps0=2 steps100=64
+    A210R35|ROUTE3|zeroScreen=[Point2(x=10, y=100), Point2(x=39, y=84), Point2(x=68, y=68), Point2(x=33, y=68), Point2(x=-1, y=68), Point2(x=94, y=84), Point2(x=190, y=100)] zeroHeight=[Point2(x=10, y=100), Point2(x=39, y=50), Point2(x=68, y=0), Point2(x=68, y=0), Point2(x=68, y=-1), Point2(x=129, y=49), Point2(x=190, y=100)]
+    A210R35|RUN|res1 ok=true final=Point2(x=115, y=100) attempts=2 trace=[Point2(x=100, y=100), Point2(x=115, y=100)] deltas=[1:30,0:corr=false:ok=false, 2:5,0:corr=true:ok=true] reason=闭环成功：第 2 次命中，偏差 (5,0) elapsed=138
+    A210R35|RUN2|res2 ok=false verifyCalls=0 attempts=1 note=点击注入失败 elapsed=50
+    A210R35|RUN3|res3 ok=false attempts=0 final=null reason=闭环未确认：已执行 0 次尝试并记录偏差 | res4 ok=false attempts=1 final=Point2(x=10, y=20) reason=闭环未确认：已执行 1 次尝试并记录偏差
+    A210R35|RUN5|res5 ok=false attempts=1 final=Point2(x=7, y=8) note=点击注入失败 elapsed=64
+
+Audit210Round35Test > speech_fixups_edges STANDARD_OUT
+    A210R35|MAP|size=27 allFixed=true wrong=[]
+    A210R35|CASCADE|{回桌棉=回桌面, 回卓面=回桌面, 连写=微信微信微信, 重复=桌面桌面, emoji=😀微信😀, 空=, 空白=   , 带空格=微 信 威 信, 正确项=微信支付宝抖音设置截屏通知栏}
+    A210R35|LEGIT|{威信扫地=微信扫地, 维信科技=微信科技, 违信行为=微信行为, 安全限速=安权限速, 上化肥=上滑肥, 以下化工=以下滑工, 技能够强=技能卡强, 截频次=截屏次, 桌免费=桌面费, 设制定=设置定}
+    A210R35|IDEM|idempotent=true longIn=20000 longOut=20000 longPrefix=微信微信微信
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 6s
+29 actionable tasks: 3 executed, 26 up-to-date

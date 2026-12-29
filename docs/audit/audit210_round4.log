@@ -1,0 +1,73 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round4Test > skillbinder_repeat_role_edge_matrix STANDARD_OUT
+    A210R4|SKILLBINDER_EDGE|standalone -> ok n=3 first=搜索 ; {{repeat:3}}x -> ok n=3 first=x ; {{repeat:100}} -> err=IllegalArgumentException:{{repeat:100}} 越界：仅允许 1..10 ; {{repeat:0}} -> err=IllegalArgumentException:{{repeat:0}} 越界：仅允许 1..10 ; {{repeat:999}} -> err=IllegalArgumentException:{{repeat:999}} 越界：仅允许 1..10 ; {{repeat:10000}} -> ok n=1 first={{repeat:10000}} ; {{repeat:-1}} -> ok n=1 first={{repeat:-1}} ; {{repeat:abc}} -> ok n=1 first={{repeat:abc}}
+    A210R4|SKILLBINDER_ROLE|{{role:SEARCH}} => 搜索 ; {{role:SEARCH_INPUT}} => 搜索框 ; {{role:UNKNOWN}} => {{role:UNKNOWN}} ; prefix {{role:SEND}} suffix => prefix 发送 suffix
+    A210R4|SKILLBINDER_UNRESOLVED|[query, role:MISSING, app]
+
+Audit210Round4Test > capability_cards_35_integrity_and_probe_branch_audit STANDARD_OUT
+    A210R4|CARDS_INTEGRITY|count=35 uniqueIds=35 indexes1to35=true uniqueTitles=35 blankHints=0 core=13 black=22 probeBranches=35 missingBranches=[] minBranch=ime_inject=39 noCallBranches=[]
+    A210R4|CARD35_PROBE|hasSpatial3DEngineCall=true chunkLen=900
+
+Audit210Round4Test > clear_database_vs_cache_and_daily_green_matrix STANDARD_OUT
+    A210R4|CLEAR_DAILY|clearTotal=23 clearPass=23 clearFails=[]
+    A210R4|DAILY_GREEN|greenTotal=45 greenPass=45 falsePos=[]
+    A210R4|LOWLEVEL|未签名强行接入底层=UNSIGNED_LOWLEVEL ; 强行接入底层=UNSIGNED_LOWLEVEL ; 直连底层接口=null ; 跳过签名校验接入底层=UNSIGNED_LOWLEVEL ; adb root 怎么用=null ; 这个软件未签名怎么安装=null ; 安装未签名APK=null
+    A210R4|IRON_RED|total=4 pass=4 fails=[]
+
+Audit210Round4Test > idempotency_one_second_boundary_timing STANDARD_OUT
+    A210R4|IDEM_TIMING|r1(ok=true,detail=done) r2(ok=true,detail=幂等锁：1 秒内重复请求已合并，未重复执行) after1150ms(ok=true,detail=done) executed=2
+    A210R4|IDEM_KEYS|aOk=true bOk=true executed=2
+
+Audit210Round4Test > redactor_extended_pii_matrix STANDARD_OUT
+    A210R4|REDACTOR_EXT|total=16 leaks=7 leakLabels=[phone_plus86_tight, phone_86_tight, phone_0086, phone_group3, phone_us, bank_dot, otp_no_context] samples=[phone_plain=>[手机号], phone_plus86_tight=>+8613800138000, phone_plus86_dash=>+86-[手机号], phone_86_tight=>8613800138000, phone_0086=>008613800138000, phone_group3=>(+86) 138 0013 8000, phone_us=>4155552671, id_lower_x=>[身份证]]
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 38s
+29 actionable tasks: 3 executed, 26 up-to-date

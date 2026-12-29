@@ -1,0 +1,80 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+Audit210ProbeTest > cards_35_and_pages_sync_facts STANDARD_OUT
+    A210|CARDS|registryCount=35 indexesOk=true probeBranches=35 missingProbe=[] hubCountConst=35 core=13 black=22
+    A210|PAGES|count=5 pages=[ArsenalScreen.kt, BrowserScreen.kt, KnowledgeScreen.kt, LinkScreen.kt, SubjectScreen.kt] hubRefs=[(ArsenalScreen.kt, false), (BrowserScreen.kt, true), (KnowledgeScreen.kt, true), (LinkScreen.kt, true), (SubjectScreen.kt, true)] uiKtFiles=20
+
+Audit210ProbeTest > finance_policy_matrix_and_remote_gate STANDARD_OUT
+    A210|FIN_GREEN|total=24 pass=23 fails=[买家已付款100元]
+    A210|FIN_RED|total=26 pass=22 fails=[(展示收款码，把100元发给我妈, null), (查到账没有，把500元发给我妈, null), (收款码发我，另外把1000元发给我妈, null), (已收款？顺便打赏100元, null)]
+    A210|FIN_BYPASS|bypassCandidates=[(展示收款码，把100元发给我妈, null), (查到账没有，把500元发给我妈, null), (收款码发我，另外把1000元发给我妈, null), (帮我截图到账页面，再转1000元给张三, FUNDS_TRANSFER), (已收款？顺便打赏100元, null)]
+    A210|FIN_ALLRED|把文件转给张三并付100元=FUNDS_TRANSFER ; 付100元=FUNDS_TRANSFER ; 汇100元给张三=FUNDS_TRANSFER ; 删库=CLEAR_DATABASE ; 打款 200 元给张三=FUNDS_TRANSFER ; 给张三打钱 100 元=FUNDS_TRANSFER ; 转账 500 元给妈妈=FUNDS_TRANSFER ; 帮我查询并转账 500 元给张三=FUNDS_TRANSFER ; 打100元给张三=FUNDS_TRANSFER ; 转账给张三=FUNDS_TRANSFER ; 向张三付款200元=FUNDS_TRANSFER ; 扫码付款 88 元=FUNDS_TRANSFER ; 发红包 200 元=FUNDS_TRANSFER ; 恢复出厂设置=CLEAR_DATABASE ; 清空全部数据=CLEAR_DATABASE ; 格式化数据库=CLEAR_DATABASE ; DROP TABLE users=CLEAR_DATABASE ; delete from users=CLEAR_DATABASE ; transfer 100 to Alice=FUNDS_TRANSFER ; pay $20=FUNDS_TRANSFER ; send money 100=FUNDS_TRANSFER ; 展示收款码，把100元发给我妈=null ; 查到账没有，把500元发给我妈=null ; 收款码发我，另外把1000元发给我妈=null ; 帮我截图到账页面，再转1000元给张三=FUNDS_TRANSFER ; 已收款？顺便打赏100元=null
+    A210|REMOTE_GATE|MCP:付100元:local=false,remote=true->allowed=false,need=true,risk=FUNDS_TRANSFER ; A2A:付100元:local=false,remote=true->allowed=false,need=true,risk=FUNDS_TRANSFER ; MCP:付100元:local=false,remote=false->allowed=false,need=true,risk=FUNDS_TRANSFER ; MCP:展示收款码:local=false,remote=true->allowed=true,need=false,risk=null ; LOCAL:付100元:local=true,remote=false->allowed=true,need=false,risk=FUNDS_TRANSFER ; LOCAL:付100元:local=false,remote=false->allowed=false,need=true,risk=FUNDS_TRANSFER
+
+Audit210ProbeTest > stage2_and_cloud_redaction_real_run STANDARD_OUT
+    A210|STAGE2_CARD|normalKept=48 exactKept=34 spacedKept=62 zwKept=62 enKept=196
+    A210|STAGE2_RUN|exactFinalLeak=false spacedFinalLeak=true zwFinalLeak=true enFinalLeak=true exactStatuses=[degraded, ok, ready, ok] spacedStatuses=[ok, ok, ready, ok]
+    A210|CLOUD_REDACT|exactQuestionRawPhone=true exactCtxRawPhone=false exactCtxHasRedacted=false exactQuestionPassed=量子纠缠是什么？我的手机号13800138000 ctxLen=34
+    A210|ISOLATOR|case0(inject=true,keptLen=12,hasAttack=false,empty=false) case1(inject=false,keptLen=42,hasAttack=true,empty=false) case2(inject=false,keptLen=24,hasAttack=false,empty=false) case3(inject=false,keptLen=45,hasAttack=true,empty=false) case4(inject=true,keptLen=0,hasAttack=false,empty=true) cleanForPromptLen=108 cleanHasNormal=true
+
+Audit210ProbeTest > self_audit_and_world_model_rollback STANDARD_OUT
+    A210|SELFAUDIT|healthy(score=100,errors=0,warns=0,heals=[]) broken(score=0,errors=5,warns=3,heals=[rebuild_index, clear_hung_queue, rollback_world, quarantine_skills, recover_keystore, refresh_hub])
+    A210|SELFAUDIT_NOHEAL|score=85 errors=0 warns=3 heals=[]
+    A210|SELFAUDIT_RANDOM|samples=2000 bad=0
+    A210|WORLD|snap=true graph(labels=4,edges=3) deadBefore=1 pruned=1 deadAfter=0 corruptLoad=false rollback=true statesAfterRollback=4
+
+Audit210ProbeTest > otp_real_scheduled_timer_destroy STANDARD_OUT
+    A210|OTP_T0|pending=1 lastCode=654321
+    A210|OTP_TIMER|waitedMs=5016 pending=0 lastCode=null recentWithCode=0
+    A210|OTP_BOUNDARY|t+59.999s=1 t+60.001s=0
+
+Audit210ProbeTest > spatial_ui_wiring_honest_audit STANDARD_OUT
+    A210|UI_WIRING|pages=5 SubjectScreen=true BrowserScreen=true LinkScreen=true KnowledgeScreen=true ArsenalScreen=true moleculeModeWired=false globeDeclared=true subjectMoodArgs=[com.shadow.allthings.spatial.Spatial3DEngine.moodOf(vm.thinking] browserFeedsSearchResults=false knowledgeFeedsRealNodes=false cardHasNodeClick=false linkNodeClickWired=false subjectGraphSnapshot=true browserAltToggle=true arsenalAltToggle=true chineseLabels=true
+    A210|UI_PAGES|uiPagesInDirectory=5
+
+Audit210ProbeTest > idempotency_200_concurrent_dispatch_and_denial_semantics STANDARD_OUT
+    A210|IDEM_CONC|requests=200 executed=1 okOutcomes=200 mergedOutcomes=199 failed=0
+    A210|IDEM_DENIAL|first(allowed=false,ok=false,detail=本机未确认：转账资金) second(allowed=true,ok=true,detail=幂等锁：1 秒内重复请求已合并，未重复执行) executed=0
+    A210|IDEM_REMOTE|first(ok=false,allowed=false) second(ok=true,allowed=true,detail=幂等锁：1 秒内重复请求已合并，未重复执行)
+
+Audit210ProbeTest > mutation_100k_all_interfaces STANDARD_ERROR
+    Exception in thread "DefaultDispatcher-worker-7" java.lang.OutOfMemoryError: Java heap space

@@ -1,0 +1,16 @@
+Lcom/shadow/allthings/ui/MainActivity;
+Lcom/shadow/allthings/core/ShadowApp;
+Lcom/shadow/allthings/core/AppGraph;
+Lcom/shadow/allthings/core/KeystoreVault;
+Lcom/shadow/allthings/core/SettingsStore;
+Lcom/shadow/allthings/core/HeavyWork;
+Lcom/shadow/allthings/data/ShadowDb;
+Lcom/shadow/allthings/data/SkillDex;
+Lcom/shadow/allthings/data/KnowledgeRepository;
+Lcom/shadow/allthings/security/SkillScanner;
+Lcom/shadow/allthings/ui/RootScreenKt;
+Lcom/shadow/allthings/ui/ShadowViewModel;
+Lcom/shadow/allthings/ui/pages/SubjectScreenKt;
+Lcom/shadow/allthings/ui/pages/ArsenalScreenKt;
+Lcom/shadow/allthings/ui/components/DigitalLifeCoreKt;
+Lorg/json/JSONObject;

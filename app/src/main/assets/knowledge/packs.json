@@ -1,0 +1,86 @@
+{
+  "version": 1150,
+  "total": 588438,
+  "volume_size": 100000,
+  "volumes": [
+    {
+      "file": "core_part_01.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_02.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_03.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_04.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_05.pack",
+      "count": 100000
+    },
+    {
+      "file": "dlc_part_06.pack",
+      "count": 79448
+    },
+    {
+      "file": "work_sop.pack",
+      "count": 8990
+    }
+  ],
+  "libraries": {
+    "encyclopedia": 465381,
+    "reality": 98208,
+    "work": 8990,
+    "programming": 8758,
+    "game": 4965,
+    "troubleshooting": 1492,
+    "security": 644
+  },
+  "generated_at": "2026-12-25T12:00:00",
+  "verified_libraries": {
+    "encyclopedia": 391619,
+    "reality": 10787,
+    "work": 1008,
+    "programming": 4901,
+    "game": 2992,
+    "troubleshooting": 222,
+    "security": 239
+  },
+  "evidence_levels": {
+    "verified": 411768,
+    "authority_checked": 117756,
+    "unverified": 58914
+  },
+  "gold_version": "2.3.2-gold-knowledge",
+  "career_layers": [
+    {
+      "layer": "A",
+      "kind": "official_cert",
+      "label": "官方证书精编实战卡",
+      "count": 38
+    },
+    {
+      "layer": "B",
+      "kind": "skeleton",
+      "label": "职业分类骨架卡（待专家复核）",
+      "count": 5362
+    },
+    {
+      "layer": "C",
+      "kind": "old",
+      "label": "历史精编卡",
+      "count": 799
+    },
+    {
+      "layer": "D",
+      "kind": "work",
+      "label": "开源语料参考/实战参考",
+      "count": 8441
+    }
+  ]
+}

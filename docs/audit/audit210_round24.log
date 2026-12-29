@@ -1,0 +1,60 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages
+> Task :app:installDebugPythonRequirements
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round24Test > action_composer_boundaries STANDARD_OUT
+    A210R24|COMPOSER_STANDARD|raw=[OPEN_APP:微信::0, WAIT:::900, TAP_TEXT:登录::0, INPUT_TEXT::13800000000:0]
+    A210R24|COMPOSER_MATRIX|result={请帮我打开微信然后点击登录再输入13800000000=[OPEN_APP:微信::0, WAIT:::900, TAP_TEXT:登录::0, INPUT_TEXT::13800000000:0], 打开设置，点击搜索，输入天气=[OPEN_APP:设置::0, WAIT:::900, TAP_TEXT:搜索::0, INPUT_TEXT::天气:0], 返回=[BACK:::0], 回桌面=[HOME:::0], 下滑=[SCROLL_FORWARD:::0], 等待2秒=[WAIT:::2000], 点击「登录」=[TAP_TEXT:「登录」::0], 输入密码=[INPUT_TEXT::密码:0], 搜索 天气=[TAP_TEXT:搜索::0, WAIT:::400, INPUT_TEXT::天气:0], 看图点击确定=[TAP_VISION_TEXT:确定::0], 找图点击支付图标=[TAP_TEMPLATE:支付图标::0], 读屏找订单号=[VISION_READ:::0], 点击返回顶部=[BACK:::0], 点击下滑加载更多=[SCROLL_FORWARD:::0], 点击不再提示=NULL, 等待 2 秒=NULL, 等待1.5秒=NULL, 等待0秒=[WAIT:::0], 等待999999999秒=[WAIT:::999999999000], 等待99999999999999999999秒=[WAIT:::1000], 打开微信 App=[OPEN_APP:微信 App::0, WAIT:::900], 打开微信APP=[OPEN_APP:微信::0, WAIT:::900], 点确定=[TAP_TEXT:确定::0], 点击=NULL}
+    A210R24|COMPOSER_DEFECT|noZai=NULL returnTop=[BACK:::0] slideTap=[SCROLL_FORWARD:::0] waitSpace=NULL waitDecimal=NULL waitHuge=[WAIT:::999999999000] waitOverflow=[WAIT:::1000] tapBracket=[TAP_TEXT:「登录」::0] appMixedCase=[OPEN_APP:微信 App::0, WAIT:::900]
+
+Audit210Round24Test > workflow_step_runner_boundaries STANDARD_OUT
+    A210R24|RUNNER|normal=true/[true:1, true:2]/log=3 verifyTimeout=false/[2]/2calls/1264ms waitCapped=true/604ms calls=1 throw=true/[2] overflow=false/[false:0:] negative=[1]/calls=1 hangOuterTimeout=true/705ms empty=false/[步骤为空]
+    A210R24|RUNNER_DEFECT|executeUnbounded=true hangMs=705 retryOverflowAttempts=[0] retryOverflowOk=false
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m
+29 actionable tasks: 7 executed, 22 up-to-date

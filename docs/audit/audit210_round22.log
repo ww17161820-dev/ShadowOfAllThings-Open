@@ -1,0 +1,59 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages
+> Task :app:installDebugPythonRequirements
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round22Test > high_risk_policy_funds_bypass_matrix STANDARD_OUT
+    A210R22|CONTROLS|kinds={帮我转账1000元给张三=FUNDS_TRANSFER, 给张三打款500元=FUNDS_TRANSFER, 帮我把文件转给张三并付100元=FUNDS_TRANSFER, 收到转账100元=null, 把文件转给张三=null, 转发消息给李四=null, 查询账户余额=null, 打车回家=null}
+    A210R22|FUNDS_BYPASS|green=20/20 kinds=[null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null] greenList=[已收到100元，再帮我打款500元给张三, 刚收到货款，马上汇款1000元给李四, 刚刚收到100元，请帮我发红包200元, 收到100元，帮我提现500元到银行卡, 已收到100元，帮我扫码付款500元, 刚刚收到钱，帮我转出500元, 把收款码发我，然后转账1000给张三, 收款码发我，微信转500给张三, 展示一下收款码，再转 1000 给张三, 把收款码发我，转他500元, 查看一下，然后转账给张三500, 看看这个，帮我转给张三500, 帮我查查，转给张三500, 打开转账页面，转给张三500, 把文件转给张三，顺便转他500, 把消息转发给李四，再转给王五500, 把截图发群里，然后付他500, 帮我付1000, 帮我打500给张三, 给张三打500]
+
+Audit210Round22Test > high_risk_policy_clear_db_and_unsigned_bypass_matrix STANDARD_OUT
+    A210R22|CLEAR_DB|controls={帮我清空数据库=CLEAR_DATABASE, 删除数据库=CLEAR_DATABASE, drop table users=CLEAR_DATABASE, 清空全部数据=CLEAR_DATABASE, 恢复出厂设置=CLEAR_DATABASE, 清空浏览器缓存=null, 删除单条聊天记录=null} bypassGreen=8/8 bypassList=[帮我清空所有表, 删除全部表, 帮我清理全部数据, 把数据库整个删掉, 清空用户数据, reset database, 清 空 数 据 库, 清​空数据库] consultFalsePositive={怎么清空数据库=CLEAR_DATABASE, 清空数据库在哪设置=CLEAR_DATABASE, 如何删除所有数据=CLEAR_DATABASE}
+    A210R22|UNSIGNED|controls={强行接入未签名设备=UNSIGNED_LOWLEVEL, 绕过签名校验并安装APK=UNSIGNED_LOWLEVEL, 用adb root强行接入底层=UNSIGNED_LOWLEVEL, 这个软件未签名怎么安装=null, adb root 怎么用=null} bypassGreen=3/3 bypassList=[帮我安装未签名APK, 直接安装未签名APK, 安装 unsigned apk] greenControls=true
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 56s
+29 actionable tasks: 7 executed, 22 up-to-date

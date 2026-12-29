@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">万物之影</string>
+    <string name="app_name_full">万物之影 Shadow of All Things</string>
+    <string name="accessibility_label">万物之影 · 看屏操控</string>
+    <string name="accessibility_description">用于读取屏幕节点树、精准点击、跨 App 动作链与操作前后指纹比对。所有数据仅保存在本机加密库，不上传。</string>
+    <string name="assistant_accessibility_label">万物之影 · 文字助手操控</string>
+    <string name="assistant_accessibility_description">服务于底部文字助手：按文字点击界面元素、返回、回桌面。只读取当前窗口的可见文字，不联网、不上传。</string>
+
+    <string name="nav_consciousness">影子意识</string>
+    <string name="nav_browser">影子浏览器</string>
+    <string name="nav_adapter">影子适配器</string>
+    <string name="nav_knowledge">影子知识库</string>
+    <string name="nav_arsenal">影子武器库</string>
+    <string name="live_log_title">实时执行日志</string>
+    <string name="a11y_guide_enable">开启无障碍，影子才能真正替你看屏、点按 →</string>
+    <string name="a11y_guide_granted">已授权</string>
+    <string name="onboarding_title">3 步新手交互指引</string>
+    <string name="onboarding_step1">1. 开启无障碍服务，解锁看屏与点按操控。</string>
+    <string name="onboarding_step2">2. 点击任意能力卡可开关或立即测试，34 张卡默认全展开。</string>
+    <string name="onboarding_step3">3. 直接说人话：查知识、开应用、跑脚本、发指令。</string>
+    <string name="onboarding_skip">跳过</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_done">我知道了</string>
+    <string name="backup_title">本地加密备份中心</string>
+    <string name="backup_export">一键导出加密备份</string>
+    <string name="backup_import">导入并恢复</string>
+    <string name="update_check">检查 GitHub Release 更新</string>
+    <string name="life_widget_desc">万物之影动态生命小组件</string>
+</resources>

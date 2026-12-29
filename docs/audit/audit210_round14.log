@@ -1,0 +1,57 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages
+> Task :app:installDebugPythonRequirements
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round14Test > taxonomy_priority_tier_and_trust_matrix STANDARD_OUT
+    A210R14|ROUTING|collisionMissed=8/8 collisions={劳动合同纠纷怎么维权=→work/财务法务实务 needAuth=false, 合同法律条款咨询=→work/财务法务实务 needAuth=false, 合同纠纷起诉=→work/财务法务实务 needAuth=false, 医院报销比例=→work/财务法务实务 needAuth=false, 医保报销流程=→work/财务法务实务 needAuth=false, 体检费用报销=→work/财务法务实务 needAuth=false, 药品发票维权=→work/财务法务实务 needAuth=false, 社保报销办理=→work/财务法务实务 needAuth=false} controlMissed=0/6 controls={劳动仲裁怎么申请=→reality/法律法规 needAuth=true, 医疗纠纷怎么起诉=→reality/法律法规 needAuth=true, 高血压的症状和用药=→reality/临床医疗 needAuth=true, 社保办理流程=→reality/办事流程 needAuth=true, 公积金办理证明=→reality/办事流程 needAuth=true, 交通事故赔偿标准=→reality/法律法规 needAuth=true} expanderLegal=WORK authSources={COIG-CQIA=false, wiki=true, lookalike=true}
+    A210R14|TIER|keyword={前沿突破=L4, 系统架构=L3, 基本原理=L2, 前沿+架构=L4, 架构+原理=L3, L4overL3=L4} lengthRows=[50:K=L1/Py=L1, 89:K=L1/Py=L1, 90:K=L2/Py=L2, 219:K=L2/Py=L2, 220:K=L2/Py=L3(DIFF), 419:K=L2/Py=L3(DIFF), 420:K=L2/Py=L4(DIFF), 1000:K=L2/Py=L4(DIFF)] tierDiffVsPy=4/8
+    A210R14|TRUST_STRUCT|trustOk=true trustMap={reality_medical_v1_a0=trusted=false,pending=true, reality_medical_v1_a1=trusted=true,pending=false, reality_legal_v1_a1=trusted=true,pending=false, reality_affairs_v1_a1=trusted=true,pending=false, reality_finance_v1_a0=trusted=true,pending=false, work_finance_v1_a1=trusted=true,pending=false, work_finance_v1_a0=trusted=true,pending=false, reality_medical_v0_a1=trusted=false,pending=false} structuralFails=[] subTagsWithoutRule=[] authSubsPresent=true rules=49 subTagLists=7 edgeClassify={empty=null, blank=null, english_noise=null, what_is=(ENCYCLOPEDIA, 通识问答)} answerOnly=REALITY
+    A210R14|DEFECT|authorityPriorityMissed=8/8 tierInconsistentVsPacker=4/8 expanderLegal=WORK/财务法务实务
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 52s
+29 actionable tasks: 7 executed, 22 up-to-date

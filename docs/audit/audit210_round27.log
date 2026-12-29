@@ -1,0 +1,63 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round27Test > smart_crop_policy_boundaries STANDARD_OUT
+    A210R27|SENSITIVE|cases={passwordFlag=true, editablePassword=true, editableBankCard=true, editablePayAmount=true, editableAmountOnly=false, editableTail=true, editableEnglishPassword=false, editablePin=false, editableOtp=false, editableCvvUpper=true, editableCardNumber=false, staticOtpLine=true, staticOtpColon=true, staticOtpSplit=false, staticDynamicPassword=false, staticOtpEn=false, staticVerifyEn=false, staticTradOtp=false, staticTail=false, staticCvv=false, staticPasswordWord=false}
+    A210R27|MASK|boxes=[CropBox(left=4, top=4, right=46, bottom=46), CropBox(left=0, top=244, right=200, bottom=300)] zero=[] negSizeError=IllegalArgumentException clampOut=CropBox(left=0, top=0, right=200, bottom=300) inverted=CropBox(left=100, top=100, right=50, bottom=50)/w=0/h=0/empty=true
+    A210R27|CROP_AROUND|around=CropBox(left=52, top=52, right=198, bottom=198) negPad=CropBox(left=110, top=110, right=140, bottom=140) overPad=CropBox(left=0, top=0, right=0, bottom=0) overPadEmpty=true negSizeError=IllegalArgumentException
+    A210R27|SCALE|small=2.0 639=2.0 640=1.0 1280=1.0 1281=0.99921936 2560=0.5 empty=1.0 max0=0.0 maxNeg=-1.0 max1=0.01 max100_49=2.0 max100_50=1.0 max100_101=0.990099
+
+Audit210Round27Test > game_math_boundaries STANDARD_OUT
+    A210R27|FRAME|f1=16.666666666666668 zeroFps=0.0 negFrames=0.0 c1=200.0 cNegTol=166.66666666666666 cZeroActive=16.666666666666668 cOverflowActive=0.0 cOverflowTol=0.0
+    A210R27|DAMAGE|normal=360.0 negAll=0.19999999999999987 zeroBase=0.0 zeroSkill=0.0 baseNaN=NaN critNaN=NaN defInf=NaN baseInf=Infinity
+    A210R27|MITIGATION|m0=0.0 m500=0.3333333333333333 m1000=0.5 mHuge=0.95 mInf=NaN mNaN=NaN mKInf=0.0 mKNaN=NaN mNegK=0.5 ehpHuge=19999.99999999998 ehpInf=NaN ehpZero=0.0 ehpNaN=NaN
+    A210R27|GACHA|pulls006=166.66666666666666 p0=Infinity pNeg=Infinity p1=1.0 p1_5=0.6666666666666666 pNaN=NaN pInf=0.0 costNormal=20.0 cost0_0=Infinity costNeg=0.0 costNaN=NaN worst90=90 w0=1 wMin=1 wMax=2147483647
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 56s
+29 actionable tasks: 3 executed, 26 up-to-date

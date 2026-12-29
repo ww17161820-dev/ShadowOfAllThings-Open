@@ -1,0 +1,59 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round18Test > search_router_blocking_timeout_isolation STANDARD_OUT
+    A210R18|TIMEOUT|single(ms=807,partial=false,providers=[Block],failed=[],results=1) multi(ms=607,partial=false,providers=[Block],failed=[],results=1) mixed(partial=true,providers=[Good],failed=[Boom],results=1)
+    A210R18|TIMEOUT_DEFECT|singleExceeded=true singleGotResult=true multiRespected=false multiFailed=[]
+
+Audit210Round18Test > search_router_authority_dedupe_and_scheme_matrix STANDARD_OUT
+    A210R18|AUTHORITY_DEDUPE|authMap={https://wikipedia.org.evil.com/wiki/A=0.9, https://evilwikipedia.org/wiki/B=0.9, https://notwikipedia.org/wiki/C=0.9, https://github.com.evil.com/x=0.85, https://evilgithub.com/x=0.85, https://example.com/normal=0.55, https://Example.com/Path=0.55, https://example.com/path=0.55, https://example.com/a#frag1=0.55, https://example.com/a#frag2=0.55, https://example.com/q?x=1=0.55, https://example.com/q?x=2=0.55, javascript:alert(1)=0.3, data:text/html,<script>alert(1)</script>=0.3} raw=14 ranked=13 reduced=1 rankedUrls=[https://wikipedia.org.evil.com/wiki/A, https://evilwikipedia.org/wiki/B, https://notwikipedia.org/wiki/C, https://github.com.evil.com/x, https://evilgithub.com/x, https://example.com/normal, https://Example.com/Path, https://example.com/a#frag1, https://example.com/a#frag2, https://example.com/q?x=1, https://example.com/q?x=2, javascript:alert(1), data:text/html,<script>alert(1)</script>] dedupeNeg=IllegalArgumentException limit0=0 captureProviderSaw=[我的手机[手机号] 怎么查话费] responseQuery=我的手机13800138000 怎么查话费 javascriptRetained=true respUrls=[https://example.com/ok, javascript:alert(1)]
+    A210R18|DEDUPE_DIRECT|count=5 urls=[https://example.com/q?x=1, https://example.com/Case, https://example.com/a#1, https://example.com/a#2, https://example.com/q?x=2]
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 49s
+29 actionable tasks: 3 executed, 26 up-to-date

@@ -1,0 +1,38 @@
+# Gradle / Android 构建产物
+.gradle/
+.kotlin/
+build/
+app/build/
+*/build/
+
+# 本机环境（SDK 路径各人不同，不入库）
+local.properties
+app/shadow-release.jks
+*.jks
+.idea/
+*.iml
+.cxx/
+
+# 技能库上游缓存（CI 每次重新拉取，体积数百 MB）
+.skill-cache/
+
+# 1.16 GB 预编译只读系统镜像：超过 Git 单文件 100MB 限制，不进入 Git 历史。
+# 构建前从发布 APK / 私有归档注入 app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
+app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
+app/src/main/jniLibs/**/libshadow_system_ro.so
+
+# 专属大脑权重：806MB，由 Shadow Brain Forge 产出后按 SHA-256 校验注入，不入 Git
+app/src/main/assets/models/*.gguf
+app/src/main/assets/models/*.bin
+
+# 发布安装包（通过 GitHub Release Assets 分发）
+*.apk
+*.aab
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Python bytecode
+__pycache__/
+*.pyc

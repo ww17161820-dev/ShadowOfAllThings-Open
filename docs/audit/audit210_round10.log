@@ -1,0 +1,60 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round10Test > protocol_frames_vectors_and_50k_fuzz STANDARD_OUT
+    A210R10|FRAME_VECTORS|modbusReq=000100000006010300000004 parse=[I@7e9131d5 malformedNull=5/5 adbMagic=0x4e584e43 adbLen=8 expectLen=8 cmd=CNXN bannerFail=[]
+    A210R10|FRAME_FUZZ|iterations=50000 bad=0 elapsedMs=91
+
+Audit210Round10Test > real_socket_probes_and_winrm_redirect_policy STANDARD_OUT
+    A210R10|TCP_PROBES|ssh(ok=true,detail=SSH 握手正常：SSH-2.0-OpenSSH_9.6) sshBad(ok=false) adb(ok=true,detail=ADB 响应 AUTH（需配对密钥）,out=AUTH) modbus(ok=true,detail=从站 1 寄存器 0-1：10,20) tcp(ok=true) winrm401(ok=true,detail=WinRM /wsman 返回 HTTP 401（需凭据，通道本身是通的）) seen401=[HEAD /wsman HTTP/1.1, POST /wsman HTTP/1.1] winrm302(ok=false,detail=已拦截公网明文地址（仅允许局域网私有 IP / 回环；请改用 HTTPS）：http://example.com/evi) seen302=[HEAD /wsman HTTP/1.1]
+    A210R10|TCP_POLICY_AUDIT|winrm=true ssh=false adb=false modbus=false tcpOnly=false matter=false
+    A210R10|TCP_POLICY_GAP|unchecked=5/5
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 45s
+29 actionable tasks: 3 executed, 26 up-to-date

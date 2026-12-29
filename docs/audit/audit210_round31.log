@@ -1,0 +1,71 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages
+> Task :app:installDebugPythonRequirements
+> Task :app:mergeDebugPythonSources
+> Task :app:generateDebugPythonProxies
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round31Test > knowledge_distiller_edges STANDARD_OUT
+    A210R31|POISON|planned=2 collected=2 deduped=1 prechecked=0 verified=0 stored=0 verifierCalls=0 rejected=[劳动法：预检未通过（正文过短，疑似残页）, 劳动合同：重复条目（已跳过）]
+    A210R31|PREFIX|content dedup=2/1/1/1/1 stored=[标题甲]; title48 dedup=2/1/1/1/1 stored=[劳动甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲A]
+    A210R31|UPGRADE|first: verified=0 stored=1 summary=规划 1 · 采集 1 · 去重 0 · 预检 1 · 复核通过 0 · 入库 1 tags=[法律法规, 未复核] flag=false; retry: collected=1 deduped=1 verified=0 stored=0 sinkStored=1 sinkFlag=false
+    A210R31|MAXCONTENT|neg=IllegalArgumentException:Requested character count -1 is less than zero.; zero=0/0 rejected=[劳动法：预检未通过（正文过短，疑似残页）]; short59=0/0; exact60=1/1
+    A210R31|VERIFIER_EX|verified=0 stored=1 flag=false tags=[法律法规, 未复核] rejected=[劳动法：NOT_VERIFIED（复核异常：lab down）] audits=[ShadowLab 复核｜劳动法 → NOT_VERIFIED（复核异常：lab down）, 蒸馏闭环｜完成：2 条处理，可信 0，未复核 1]
+    A210R31|COLLECTOR_EX|collected=0 rejected=[劳动法：【暂无记录】] lines=[规划：生活法规 · 第二阶 · 本科实战进阶 · 1 个公开主题, ✗ 劳动法：【暂无记录】] audits=[采集异常｜劳动法 → IllegalStateException: dns fail, 采集失败｜劳动法 → 【暂无记录】（入口保留）]
+    A210R31|TITLE|blank=劳动法 longLen=100 longTail=TTTTT
+    A210R31|DUPT|asked=[劳动法, 劳动法] collected=2 deduped=1 verified=1 stored=1
+    A210R31|SPACED|prechecked=0 rejected=[劳动法：预检未通过（正文与主题不匹配）]
+    A210R31|DANGER|prechecked=0 rejected=[劳动法：预检未通过（正文包含高危操作）]
+
+Audit210Round31Test > swarm_dag_runner_edges STANDARD_OUT
+    A210R31|RUNNING|direct calls=[] t2=SKIPPED/跑到一半 summary=SKIPPED/未能调度（依赖未满足） ok=false resumed=true skipped=2
+    A210R31|CHECKPOINT|calls=[t2] t2=DONE/续跑-t2 summary=完成 2/2 个分身 ok=true resumed=true
+    A210R31|EXCEPTION|ex t1=FAILED/分身出错：boom-t1 t2=SKIPPED ok=false; ceCaught=true ceNode=FAILED/分身出错：用户取消-t1 ceOk=false
+    A210R31|PARALLEL|max2=2 ok2=true nodes2=5; max0=1 ok0=true
+    A210R31|EMPTY|calls=0 nodes=0 ok=true skipped=0 done=0 elapsed=0
+    A210R31|SKIP|calls=[] t2=SKIPPED/旧跳过 summary=SKIPPED/上游 t2 未成功，跳过 ok=false
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 8s
+29 actionable tasks: 7 executed, 22 up-to-date

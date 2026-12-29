@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Shadow of All Things</string>
+    <string name="app_name_full">万物之影 Shadow of All Things</string>
+    <string name="accessibility_label">Shadow of All Things · Screen Control</string>
+    <string name="accessibility_description">Reads the on-screen node tree for precise tapping, cross-app action chains and pre/post fingerprint verification. All data stays in the on-device encrypted database and is never uploaded.</string>
+    <string name="assistant_accessibility_label">Shadow of All Things · Text Assistant</string>
+    <string name="assistant_accessibility_description">Serves the bottom text assistant: taps elements by text, goes back or returns home. Only reads visible text in the current window; offline only.</string>
+
+    <string name="nav_consciousness">Consciousness</string>
+    <string name="nav_browser">Browser</string>
+    <string name="nav_adapter">Adapter</string>
+    <string name="nav_knowledge">Knowledge</string>
+    <string name="nav_arsenal">Arsenal</string>
+    <string name="live_log_title">Live Execution Log</string>
+    <string name="a11y_guide_enable">Enable accessibility so Shadow can see the screen and tap for you →</string>
+    <string name="a11y_guide_granted">Accessibility granted</string>
+    <string name="onboarding_title">3-step quick start</string>
+    <string name="onboarding_step1">1. Grant accessibility to unlock screen reading and tapping.</string>
+    <string name="onboarding_step2">2. Tap any capability card to toggle it or run an instant test.</string>
+    <string name="onboarding_step3">3. Ask in plain language: search knowledge, open apps, run scripts.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_done">Got it</string>
+    <string name="backup_title">Encrypted local backup</string>
+    <string name="backup_export">Export encrypted backup</string>
+    <string name="backup_import">Import and restore</string>
+    <string name="update_check">Check GitHub Release</string>
+</resources>

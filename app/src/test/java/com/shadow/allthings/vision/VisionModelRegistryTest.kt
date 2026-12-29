@@ -1,0 +1,35 @@
+package com.shadow.allthings.vision
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** v2.3.5：ONNX 推理入口与外部模型登记表已彻底下线，视觉仅保留纯手写传统像素算法。 */
+class VisionModelRegistryTest {
+
+    @Test
+    fun `ONNX 推理入口与模型登记表已物理删除`() {
+        val roots = listOf(File("src/main/java"), File("app/src/main/java"))
+        assertFalse(roots.any { File(it, "com/shadow/allthings/vision/OnnxModelRunner.kt").exists() })
+        val build = listOf(File("build.gradle.kts"), File("app/build.gradle.kts"))
+            .first { it.isFile }.readText()
+        assertFalse(build.contains("mlkit"))
+        assertFalse(build.contains("onnx"))
+        assertFalse(build.contains("tflite"))
+        assertFalse(build.contains("gguf"))
+        assertTrue(build.contains("opencv:4.12.0"))
+    }
+
+    @Test
+    fun `视觉引擎为纯手写传统算法且无外部权重`() {
+        val src = listOf(
+            File("src/main/java/com/shadow/allthings/vision/FastScreenVisionEngine.kt"),
+            File("app/src/main/java/com/shadow/allthings/vision/FastScreenVisionEngine.kt")
+        ).first { it.isFile }.readText()
+        assertTrue(src.contains("Sobel") || src.contains("sobel"))
+        assertFalse(src.contains("onnx", ignoreCase = true))
+        assertFalse(src.contains("mlkit", ignoreCase = true))
+        assertFalse(src.contains("http://") || src.contains("https://"))
+    }
+}

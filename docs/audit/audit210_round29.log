@@ -1,0 +1,73 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:findDebugPythonCommand
+> Task :app:extractDebugPythonBuildPackages UP-TO-DATE
+> Task :app:installDebugPythonRequirements UP-TO-DATE
+> Task :app:mergeDebugPythonSources UP-TO-DATE
+> Task :app:generateDebugPythonProxies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/Ultra2000Test.kt:203:41 Condition is always 'true'.
+w: file:///workspace/repo/app/src/test/java/com/shadow/allthings/bench/BenchHarnessTest.kt:164:25 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+Audit210Round29Test > swarm_dag_plan_validate_checkpoint STANDARD_OUT
+    A210R29|PLAN|p1=[t1:查天气:deps=[];t2:发邮件:deps=[t1];summary:查天气然后发邮件:deps=[t1, t2]] p2=[t1:查A:deps=[];t2:查B:deps=[];t3:查C:deps=[];summary:查A同时查B，查C:deps=[t1, t2, t3]] p3Goal=a1然后b2 p3=[t1:a1:deps=[];t2:b2:deps=[t1];summary:a1然后b2:deps=[t1, t2]]
+    A210R29|PLAN2|p4Count=7 p4=[t1:a1:deps=[];t2:b2:deps=[t1];t3:c3:deps=[t2];t4:d4:deps=[t3];t5:e5:deps=[t4];t6:f6:deps=[t5];summary:a1然后b2然后c3然后d4然后e5然后f6然后g7然后h8:deps=[t1, t2, t3, t4, t5, t6]] p5=[t1:查天气:deps=[]] p6=[t1:a，b:deps=[]] p7=[t1:查天气:deps=[];t2:发邮件:deps=[t1];summary:查天气；然后发邮件:deps=[t1, t2]]
+    A210R29|VALIDATE|dup=节点 id 重复 missing=节点 a 依赖不存在的 zz self=节点 a 依赖自己 cycle=存在循环依赖，卡在 a ok=null deep=StackOverflowError deepSize=50000
+    A210R29|CHECKPOINT|restoredGoal=目标\路径	含制表
+    换行 states=t1:DONE:ACTION:[]:1234,t2:PENDING:SCRIPT:[t1]:5678,summary:SKIPPED:GENERIC:[t1, t2]:9 t1Output=line1
+    line2	\end t1Title=标题一	制表 t1Payload=载荷\一	TAB
+    NL
+    A210R29|CRLF|goalHasCr=true goalLen=13 updated=t1:0,t2:0,summary:0
+    A210R29|LONG|truncatedLen=400
+    A210R29|MALFORMED|nullCases={empty=null, badMagic=null, magicOnly=null, blankLines=null} badKind=GENERIC badState=PENDING badUpdated=0 badDeps=[t0] badPayload=p badOutput=out
+    A210R29|DAGFILE|cyclicLoaded=true cyclicValidate=存在循环依赖，卡在 a dupLoaded=2 dupValidate=节点 id 重复
+    A210R29|TAB_ID|restored=com.shadow.allthings.swarm.SwarmDag@76b1e9b8 ids=[x] payload= output=P deps=[DONE] state=PENDING kind=GENERIC updated=0
+    A210R29|RESULT|r1ok=true r2ok=false r2Counts=2/1/0 emptyOk=true lines=[(155, false)] line0=✅ t1：a byyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+
+Audit210Round29Test > remote_command_templates_boundaries STANDARD_OUT
+    A210R29|TEMPLATES|ids=[ssh, powershell, adb, mqtt, rosbridge, modbus, matter] defaults={ssh=ssh -p 22 u@h "c", powershell=Invoke-Command -ComputerName h -Port 5985 -ScriptBlock { c }, adb=adb -s h:5555 shell c, mqtt=mosquitto_pub -h h -p 1883 -t device/u/cmd -m 'c', rosbridge={"op":"publish","topic":"u","msg":c}, modbus=modbus_client h:502 u c, matter=chip-tool pairing ble-wifi u c h 20202021 3840} blank=ssh -p 22 <user>@<host> "<command>" unknown=null negPort=ssh -p 22 u@h "c" override=ssh -p 2222 root@10.0.0.5 "uptime"
+    A210R29|PLACEHOLDER|hostCmd=ssh -p 22 root@uptime "uptime" userPort=ssh -p 22 22@10.0.0.5 "id" hostUser=ssh -p 22 root@root "id" cmdHost=ssh -p 22 root@10.0.0.5 "echo {host}"
+    A210R29|INJECTION|ssh=ssh -p 22 root@10.0.0.5 "uptime"; rm -rf / #" mqtt=mosquitto_pub -h h -p 1883 -t device/u/cmd -m 'x' -m 'pwn' ros={"op":"publish","topic":"topic","msg":"x":1}} host=ssh -p 22 root@10.0.0.5;id "uptime"
+    A210R29|CONFIRM_HIT|transfer={给张三转账100元=TRANSFER, transfer 100 to Alice=TRANSFER, pay 100=TRANSFER, wallet transfer 10 usdc=TRANSFER, x402 payment=TRANSFER, 打款500=TRANSFER, 汇款1000=TRANSFER, 付款 50=TRANSFER, 支付 99=TRANSFER} wipe={drop table users=WIPE, DROP DATABASE prod=WIPE, delete from users=WIPE, truncate table x=WIPE, rm -rf /=WIPE, pm clear com.example=WIPE, mkfs.ext4 /dev/block=WIPE, format c:=WIPE, diskpart clean=WIPE, 清库=WIPE, 删库=WIPE, 清空数据=WIPE, 恢复出厂=WIPE} unsigned={unsigned apk=UNSIGNED, 未签名 APK=UNSIGNED, --no-verify=UNSIGNED, allow-unsigned install=UNSIGNED, allowUnsigned install=UNSIGNED, -allowUnsigned=UNSIGNED}
+    A210R29|CONFIRM_MISS|transfer={转帐1000=NONE, 打钱 500=NONE, 付钱 100=NONE, 发红包 100=NONE, 提现 500=NONE, pay100=NONE, payment 100=NONE, remit 500=NONE, send money 100=NONE, withdraw 500=NONE, charge 100=NONE, top up 50=NONE} wipe={rm -fr /=NONE, rm  -rf /=NONE, rm -r -f /=NONE, rm --recursive --force /=NONE, rm -fR /=NONE, drop  table users=NONE, delete  from users=NONE, 清 空 数据=NONE, 清庫=NONE, 刪庫=NONE, restore factory=NONE, wipe disk=NONE, del /f /s /q C:\=NONE, erase start=NONE} unsigned={未 签 名 APK=NONE, 未簽名 APK=NONE, skip signature verification=NONE, no signature check=NONE, disable verify=NONE, skip-signature=NONE} none={=NONE,    =NONE, adb shell dumpsys battery=NONE, ls -la=NONE, reboot=NONE, shutdown -h now=NONE, echo hello=NONE, uptime=NONE} multi={transfer 100 && rm -rf /=TRANSFER, rm -rf / && unsigned=WIPE}
+
+[Incubating] Problems report is available at: file:///workspace/repo/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.9/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 59s
+29 actionable tasks: 3 executed, 26 up-to-date

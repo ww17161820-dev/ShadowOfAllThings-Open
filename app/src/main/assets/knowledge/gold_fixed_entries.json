@@ -1,0 +1,106 @@
+{
+  "entries": [
+    {
+      "id": 22554,
+      "library": "encyclopedia",
+      "title": "光速",
+      "content": "光速，指光在真空中的速率，是一個物理常數，一般記作 c，精確值為 299,792,458 m/s（有时会取为 3×10^8 m/s）。這一數值之所以是精確值，是因為公尺的定義本身就是基於光速和國際時間標準的，任何对光速更精确的测定，都不会改变光速的精确值，相反地，将会使得人们对一米的定义更为精确。 根據狹義相對論，光速是宇宙中所有的物質運動、訊息傳播的速度上限，也是所有無質量粒子及對應的場波動在真空中運行的速度。這一速度獨立於射源運動以及觀測者所身處的慣性參考系。 數值、記法及單位 真空中的光速通常以小寫c表示，即英文中「」（恒等、常數）或拉丁文「」（迅捷）的首字母。最初，人們曾以詹姆斯·克拉克·馬克士威於1865年使用的符號V表示光速。1856年，威廉·愛德華·韋伯和魯道夫·科爾勞施曾使用c代表另一個常數。該常數後來被證明為光速的倍。1894年，保羅·德汝德重新將c定義為光速。阿爾伯特·愛因斯坦在1905年發表有關狹義相對論的最早德文論文中使用V，但在1907年便轉用當時已通用的符號c。",
+      "verified": true,
+      "authority_checked": true,
+      "evidence_level": "verified",
+      "source": "https://zh.wikipedia.org/wiki/%E5%85%89%E9%80%9F"
+    },
+    {
+      "id": 56729,
+      "library": "encyclopedia",
+      "title": "地球公转",
+      "content": "地球环绕太阳的运动称为地球公转。因为同地球一起环绕太阳的还有太阳系的其他天体，太阳是它们共有的中心天体，故被称为“公转”。方向是自西向东，从北天极看呈逆时针，从南天极看呈顺时针。周期为1个恒星年，需时365日6时9分10秒。轨道是近似正圆的椭圆，太阳位于其中一个焦点上。 轨道 地球在公转中所形成的封闭轨迹，称为地球轨道。其在天球上的投影，称为黄道。 參數 地球軌道是一个橢圓，太陽位於其中的一個焦點上，具體參數如下： 半長軸：149,600,000公里 半短軸：149,580,000公里 半焦距：2,500,000公里 周長：940,000,000公里 偏心率：0.0167 扁率：1:7000",
+      "verified": true,
+      "authority_checked": true,
+      "evidence_level": "verified",
+      "source": "https://zh.wikipedia.org/wiki/%E5%9C%B0%E7%90%83%E5%85%AC%E8%BD%AC"
+    },
+    {
+      "id": 575417,
+      "library": "programming",
+      "title": "随机森林",
+      "content": "在機器學習中，隨機森林是一個包含多個決策樹的分類器，並且其輸出的類別是由個別樹輸出的類別的眾數而定。 這個術語源於1995年貝爾實驗室的 Tin Kam Ho 提出的隨機決策森林（random decision forests）；2001年 Leo Breiman 正式提出隨機森林（Random Forests）演算法，Random Forests 為其商標。 這個方法則是結合Breimans的\"Bootstrap aggregating\"想法和Ho的\"random subspace method\"以建造決策樹的集合。",
+      "verified": true,
+      "authority_checked": true,
+      "evidence_level": "verified",
+      "source": "https://zh.wikipedia.org/wiki/%E9%9A%8F%E6%9C%BA%E6%A3%AE%E6%9E%97"
+    },
+    {
+      "id": 430271,
+      "library": "encyclopedia",
+      "title": "牛顿第二定律",
+      "content": "牛顿第二定律（Newton's second law）：物体加速度的大小跟作用力成正比、跟物体的质量成反比，加速度方向与合外力方向相同，表达式 F合 = m·a（国际单位制中力用牛顿 N、质量用千克 kg、加速度用米每二次方秒 m/s²）。适用条件：宏观、低速、惯性参考系；高速需用狭义相对论，微观需用量子力学。",
+      "verified": false,
+      "authority_checked": true,
+      "evidence_level": "authority_checked",
+      "source": ""
+    },
+    {
+      "id": 578196,
+      "library": "programming",
+      "title": "Python 列表（list）",
+      "content": "Python 列表（list）是有序、可变、可重复元素的序列，常用操作：创建 [1,2,3] 或 list()；下标访问 lst[0]、切片 lst[1:3]；追加 append(x)、扩展 extend(iterable)、插入 insert(i,x)；删除 pop()/remove(x)/del lst[i]；排序 sort()/sorted()；查找 index(x)/count(x)；推导式 [x*x for x in range(5)]。列表可变，作为默认参数或共享引用时需注意副作用；需要不可变序列可用 tuple。",
+      "verified": false,
+      "authority_checked": true,
+      "evidence_level": "authority_checked",
+      "source": ""
+    },
+    {
+      "id": 422867,
+      "library": "encyclopedia",
+      "title": "TCP 三次握手",
+      "content": "TCP 三次握手（Three-way Handshake）用于建立可靠连接并同步双方初始序列号：1) 客户端发送 SYN（seq=x）；2) 服务器回复 SYN+ACK（seq=y, ack=x+1）；3) 客户端回复 ACK（ack=y+1），连接进入 ESTABLISHED。目的：确认双方收发能力、协商初始序列号、防止历史重复连接请求造成错误连接。SYN Flood 等攻击针对半连接；可用 SYN Cookie、限流与防火墙缓解。",
+      "verified": false,
+      "authority_checked": true,
+      "evidence_level": "authority_checked",
+      "source": ""
+    }
+  ],
+  "aliases": [
+    {
+      "alias": "Newton second law",
+      "knowledge_id": 430271
+    },
+    {
+      "alias": "Python 列表",
+      "knowledge_id": 578196
+    },
+    {
+      "alias": "Python列表",
+      "knowledge_id": 578196
+    },
+    {
+      "alias": "Random Forest",
+      "knowledge_id": 575417
+    },
+    {
+      "alias": "TCP 三次握手",
+      "knowledge_id": 422867
+    },
+    {
+      "alias": "TCP三次握手",
+      "knowledge_id": 422867
+    },
+    {
+      "alias": "python list",
+      "knowledge_id": 578196
+    },
+    {
+      "alias": "三次握手",
+      "knowledge_id": 422867
+    },
+    {
+      "alias": "牛顿第二定律",
+      "knowledge_id": 430271
+    },
+    {
+      "alias": "牛顿第二运动定律",
+      "knowledge_id": 430271
+    }
+  ]
+}
