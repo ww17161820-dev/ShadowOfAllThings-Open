@@ -129,7 +129,8 @@ class VoiceIo(private val context: Context) {
             return
         }
         if (!canRecognize()) {
-            onError?.invoke("系统语音服务不可用，已切换内置端侧中文识别引擎")
+            // 如实报：原本文案写「已切换内置引擎」但实际没有回落，属于假成功，改为真实原因
+            onError?.invoke("系统语音服务不可用：请在系统设置里启用「语音服务/Jovi 语音」，或安装中文离线识别包")
             return
         }
         stopSpeaking()
@@ -144,7 +145,9 @@ class VoiceIo(private val context: Context) {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.SIMPLIFIED_CHINESE.toLanguageTag())
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                // 不强制离线：vivo 在线中文识别明显强于端侧离线包，「听不到→你好，听得到吗？」
+                // 这类纠错多出在离线模型上；联网时让系统走在线识别，断网再由系统自身回落。
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("VoiceIo") {
@@ -195,10 +198,17 @@ class VoiceIo(private val context: Context) {
 
         override fun onResults(results: Bundle?) {
             isListening = false
-            val text = results
+            val list = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull()
                 .orEmpty()
+            val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+            // 多候选取置信度最高的一条：识别服务常把「常用短语」排第一，
+            // 直接取 first 会把「听不到」纠成「你好，听得到吗？」——语义都反了。
+            val text = if (!scores.isNullOrEmpty() && scores.size == list.size && list.isNotEmpty()) {
+                list.indices.maxByOrNull { scores[it] }?.let { list[it] } ?: list.first()
+            } else {
+                list.firstOrNull().orEmpty()
+            }
             if (text.isNotBlank()) onFinal?.invoke(text)
         }
 

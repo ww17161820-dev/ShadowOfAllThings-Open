@@ -1988,6 +1988,27 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             recentUserQueries.add(text)
             if (recentUserQueries.size > 6) recentUserQueries.removeAt(0)
         }
+        // v5.2.4 P0：动作句先过「执行路由」——能真动手就直接执行，不再只回一句模板。
+        // 真机复现：主聊天只走 LocalBrain 规则 NLU，动作句被判成 GREETING/知识检索，
+        // 于是「叫他做事他不做」。这里把 OmniAssistantHub 的多步/器官/设备执行前移，
+        // 只在真正命中执行级（肌肉记忆/器官/系统/无障碍）时采用，知识级仍交回主链，避免抢答。
+        if (looksLikeActionCommand(text)) {
+            val hubReply = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                com.shadow.allthings.assistant.OmniAssistantHub.submit(
+                    text, com.shadow.allthings.assistant.OmniAssistantHub.Source.TEXT
+                )
+            }.getOrNull()
+            val executed = hubReply != null &&
+                hubReply.level != com.shadow.allthings.assistant.OmniAssistantHub.Level.DIALOGUE &&
+                hubReply.level != com.shadow.allthings.assistant.OmniAssistantHub.Level.KNOWLEDGE
+            if (executed) {
+                messages = messages + ChatMessage(0, ChatMessage.ROLE_SHADOW, hubReply.text, System.currentTimeMillis())
+                finishActiveKernel("执行路由：${hubReply.level.label}", true)
+                speakAsDigital(hubReply.text)
+                com.shadow.allthings.runtime.ConversationKernel.exit()
+                return
+            }
+        }
         // 明确的本地确定性指令（动作/知识库/定时/时间/问候）直接走唯一主脑链路，
         // 不进入学科引擎与联网异步路由，避免「打开设置」「现在几点了」被误判成学科/学术问题而超时或答非所问。
         if (isDeterministicLocalCommand(text)) {
@@ -2049,6 +2070,23 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 判定一句话是否属于确定性本地指令，必须由 LocalBrain 立即处理而非交给学科/联网异步路由。 */
+    /**
+     * 动作句判定：带明确动词或操作对象才算「要我动手」。
+     * 只放行到执行路由，避免把「协程怎么用」「游戏阵容怎么选」这类知识问题当成动作去乱点。
+     */
+    private fun looksLikeActionCommand(text: String): Boolean {
+        val t = text.trim()
+        if (t.length < 2) return false
+        if (t.contains("吗") || t.contains("怎么") || t.contains("为什么") || t.contains("是什么")) return false
+        val verbs = listOf(
+            "打开", "关闭", "点击", "点一下", "输入", "滑动", "上滑", "下滑", "左滑", "右滑",
+            "返回", "回桌面", "回到桌面", "截屏", "截图", "发送", "发到", "发给", "切到", "切页",
+            "运行", "执行", "自检", "清理", "静音", "音量", "亮度", "蓝牙", "WiFi", "wifi",
+            "飞行模式", "挂断", "拨号", "打电话", "定闹钟", "设闹钟", "提醒我"
+        )
+        return verbs.any { t.contains(it) }
+    }
+
     private fun isDeterministicLocalCommand(text: String): Boolean {
         // 显式全学科实验室/总引擎考题：必须交给 118 学科公式引擎，绝不能被 NluEngine 误判成技能/动作执行
         if (text.contains("全学科实验室") || text.contains("全学科总引擎")) return false
