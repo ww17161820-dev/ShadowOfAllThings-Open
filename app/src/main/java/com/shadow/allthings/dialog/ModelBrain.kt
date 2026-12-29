@@ -122,7 +122,20 @@ class ModelBrain(
             if (onDelta != null) runtime.stream(request, onDelta, { cancel.get() })
             else runtime.complete(request)
         } catch (t: Throwable) {
-            lastRouteText = "local:MODEL_ERROR(${t.javaClass.simpleName})"
+            // v5.2.4：异常原因不再只留类名——带消息摘要上屏，完整栈写进诊断，禁止“未知失败”。
+            val msg = (t.message ?: "").replace('\n', ' ').take(120)
+            lastRouteText = "local:MODEL_ERROR(${t.javaClass.simpleName}${if (msg.isBlank()) "" else ": $msg"})"
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ModelBrain") {
+                com.shadow.allthings.omni.IncidentResponse.report(
+                    kind = com.shadow.allthings.omni.IncidentKind.CRASH,
+                    title = "本地大脑推理异常：${t.javaClass.simpleName}",
+                    detail = buildString {
+                        appendLine("${t.javaClass.name}: $msg")
+                        t.stackTrace.take(6).forEach { appendLine("  at $it") }
+                    }.take(600),
+                    source = "model-brain"
+                )
+            }
             return local.reply(input)
         } finally {
             streaming = false

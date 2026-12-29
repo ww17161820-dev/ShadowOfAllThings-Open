@@ -615,7 +615,8 @@ class EphemeralRemoteDebugBridgeTest {
         assertTrue(vm.contains("revokeDebugChannel"))
         assertTrue(subject.contains("WorldLivingPanel"))
         assertTrue(functionCenter.contains("真机远程调试密钥"))
-        assertTrue(panel.contains("正在调试监控中"))
+        assertTrue(panel.contains("调试中"))
+        assertTrue(panel.contains("实时动作流水条"))
         assertTrue(panel.contains("立即吊销并断开"))
         assertTrue(panel.contains("复制全部"))
     }

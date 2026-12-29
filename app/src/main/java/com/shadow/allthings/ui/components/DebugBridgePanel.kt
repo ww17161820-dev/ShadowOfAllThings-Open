@@ -31,23 +31,33 @@ import com.shadow.allthings.ui.theme.ShadowViolet
 @Composable
 fun DebugBridgeMonitorBar(vm: ShadowViewModel, modifier: Modifier = Modifier) {
     if (!vm.debugActive) return
+    // v5.2.4：默认收起成一行细条，避免盖住顶部页签（真机远程接管时点不进「视觉」页）
+    val expanded = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val latest = vm.debugActivityText.lineSequence().lastOrNull().orEmpty().ifBlank { "· 等待远端体检动作" }
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(ShadowRed.copy(alpha = 0.18f))
-            .border(1.dp, ShadowRed.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 9.dp, vertical = 6.dp)
+            .border(1.dp, ShadowRed.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
+            .clickable { expanded.value = !expanded.value }
+            .padding(horizontal = 9.dp, vertical = 3.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("正在调试监控中 · 实时动作流水条", color = ShadowRed, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${vm.debugRemainingSec}s", color = ShadowAmber, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("调试中", color = ShadowRed, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (expanded.value) " · 实时动作流水条（点此收起）" else " · ${latest.take(28)}",
+                color = ShadowMuted, fontSize = 8.5.sp, maxLines = 1,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+            )
+            Text("${vm.debugRemainingSec}s", color = ShadowAmber, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
-        Text(latest.take(96), color = ShadowMuted, fontSize = 8.5.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-        Spacer(Modifier.padding(top = 3.dp))
-        DebugRedButton("立即吊销并断开") { vm.revokeDebugChannel() }
+        if (expanded.value) {
+            Text(latest.take(96), color = ShadowMuted, fontSize = 8.5.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.padding(top = 2.dp))
+            DebugRedButton("立即吊销并断开") { vm.revokeDebugChannel() }
+        }
     }
 }
 

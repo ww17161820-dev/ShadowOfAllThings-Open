@@ -64,7 +64,7 @@ object Reflector {
             append("【自评】").append(verdict.label)
             append("｜目标：").append(goal.take(30))
             append("｜卡在：").append(stepLabel.take(30))
-            append("｜原始：").append(detail.take(60))
+            append("｜原始：").append(detail.ifBlank { "执行器未返回原因（需查 logcat/诊断页）" }.take(60))
             if (screen.isNotEmpty()) append("｜屏幕：").append(screen)
             append("｜建议：").append(advice)
         }
@@ -72,9 +72,10 @@ object Reflector {
 
     fun verdictOf(detail: String): Verdict = when {
         detail.contains("无障碍") -> Verdict.NO_ACCESSIBILITY
-        detail.contains("假成功") || detail.contains("没有任何变化") -> Verdict.STILL_ON_SAME_PAGE
-        detail.contains("找不到") || detail.contains("未找到") || detail.contains("不存在") ->
-            Verdict.TARGET_MISSING
+        detail.contains("假成功") || detail.contains("没有任何变化") || detail.contains("未变化") ->
+            Verdict.STILL_ON_SAME_PAGE
+        detail.contains("找不到") || detail.contains("未找到") || detail.contains("不存在") ||
+            detail.contains("NO_TARGET") -> Verdict.TARGET_MISSING
         else -> Verdict.UNKNOWN
     }
 
