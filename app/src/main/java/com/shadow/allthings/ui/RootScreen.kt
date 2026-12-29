@@ -143,24 +143,52 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
             } else {
                 // v5.2 P3.1：五页统一装进「机甲战术座舱」HUD 外壳（磨砂玻璃 + 斜切霓虹装甲边框 + 扫描微光）
                 // v5.2.1 全设备自适应：手机全宽；平板/电脑/车机宽屏居中限宽，横竖屏都不拉伸。
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val wide = maxWidth >= 720.dp
-                    com.shadow.allthings.ui.components.HudCockpit(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxHeight()
-                            .width(if (wide) minOf(maxWidth, 1080.dp) else maxWidth)
-                            .padding(horizontal = if (wide) 24.dp else 6.dp)
+                // v5.2.4 五页统一骨架：顶部真实遥测条 + 统一过场 + 机甲座舱外壳
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                    val meta = when (vm.page) {
+                        Page.SUBJECT -> com.shadow.allthings.ui.design.PageMeta(1, 5, "影子意识", "对话 · 器官 · 任务")
+                        Page.BROWSER -> com.shadow.allthings.ui.design.PageMeta(2, 5, "浏览器", "浏览 · 提纯 · 入库")
+                        Page.LINK -> com.shadow.allthings.ui.design.PageMeta(3, 5, "适配器", "连接 · 体检 · 授权")
+                        Page.KNOWLEDGE -> com.shadow.allthings.ui.design.PageMeta(4, 5, "知识库", "检索 · 引用 · 溯源")
+                        Page.ARSENAL -> com.shadow.allthings.ui.design.PageMeta(5, 5, "武器库", "工具 · 技能 · 职业卡")
+                    }
+                    val a11yReady = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("RootScreen") {
+                        com.shadow.allthings.automation.AccessibilityBridge.isReady()
+                    }.getOrDefault(false)
+                    com.shadow.allthings.ui.design.PageHeaderStrip(
+                        meta = meta,
+                        telemetry = listOf(
+                            "手脚" to if (a11yReady) "在手" else "未接",
+                            "语音" to if (vm.handsFreeOn) "免提" else "待命",
+                            "大脑" to if (vm.thinking) "思考" else "待机"
+                        )
+                    )
+                    androidx.compose.foundation.layout.BoxWithConstraints(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
                     ) {
-                        when (vm.page) {
-                            Page.SUBJECT -> SubjectScreen(vm)
-                            Page.BROWSER -> BrowserScreen(vm)
-                            Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
-                                SecureGate.authenticate(activity, title, subtitle, callback)
-                            }
-                            Page.KNOWLEDGE -> KnowledgeScreen(vm)
-                            Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
-                                SecureGate.authenticate(activity, title, subtitle, callback)
+                        val wide = maxWidth >= 720.dp
+                        com.shadow.allthings.ui.components.HudCockpit(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxHeight()
+                                .width(if (wide) minOf(maxWidth, 1080.dp) else maxWidth)
+                                .padding(horizontal = if (wide) 24.dp else 6.dp)
+                        ) {
+                            // 统一过场：切页淡入 + 轻微上移，200ms；不改变任何页面内部状态
+                            androidx.compose.animation.AnimatedContent(targetState = vm.page) { current ->
+                                when (current) {
+                                    Page.SUBJECT -> SubjectScreen(vm)
+                                    Page.BROWSER -> BrowserScreen(vm)
+                                    Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
+                                        SecureGate.authenticate(activity, title, subtitle, callback)
+                                    }
+                                    Page.KNOWLEDGE -> KnowledgeScreen(vm)
+                                    Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
+                                        SecureGate.authenticate(activity, title, subtitle, callback)
+                                    }
+                                }
                             }
                         }
                     }
