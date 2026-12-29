@@ -37,12 +37,22 @@ object ShizukuBridge {
         if (!available()) return false to "Shizuku 未运行"
         if (!hasPermission()) return false to "Shizuku 未授权：请在 Shizuku 里允许《万物之影》"
         return runCatching {
-            // Shizuku 13 起 Shizuku.newProcess 为 private，公开入口是 rikka.shizuku.Shell
-            val process = rikka.shizuku.Shell.newProcess(arrayOf("sh", "-c", command), null, null)
-            val out = process.inputStream.bufferedReader().use { it.readText() }.trim()
+            // 对标 Shizuku 13.x 官方 API：Shizuku.newProcess 已 private，
+            // 必须走服务端 Binder 上的 IShizukuService.newProcess（依赖 dev.rikka.shizuku:aidl）
+            val binder = rikka.shizuku.Shizuku.getBinder()
+                ?: return@runCatching false to "Shizuku binder 不可用（服务可能刚重启）"
+            val service = moe.shizuku.server.IShizukuService.Stub.asInterface(binder)
+            val process = service.newProcess(arrayOf("sh", "-c", command), null, null)
+            val out = android.os.ParcelFileDescriptor.AutoCloseInputStream(process.inputStream)
+                .bufferedReader().use { it.readText() }.trim()
             val code = process.waitFor()
+            val err = runCatching {
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(process.errorStream)
+                    .bufferedReader().use { it.readText() }.trim()
+            }.getOrDefault("")
+            runCatching { process.destroy() }
             if (code == 0) true to (out.ifBlank { "rc=0" }).take(200)
-            else false to "rc=$code ${out.take(120)}"
+            else false to "rc=$code ${(err.ifBlank { out }).take(120)}"
         }.getOrElse { false to "${it.javaClass.simpleName}: ${it.message}" }
     }
 

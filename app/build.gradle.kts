@@ -157,8 +157,11 @@ dependencies {
     // v5.2.4 第 1 节：真眼睛——ML Kit 中文文字识别（GMS 动态下发模型，权重不进 APK，符合 0 模型铁律）
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     // v5.2.4 第 2 节：真手——Shizuku 系统级免 Root 注入（打通自绘游戏弹窗与系统确认框）
+    // aidl 提供 moe.shizuku.server.IShizukuService.newProcess：13.x 起 Shizuku.newProcess 已 private，
+    // 这是官方唯一可用的 shell 通道，缺它编译期直接 Unresolved reference。
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation("dev.rikka.shizuku:aidl:13.1.5")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
@@ -185,8 +188,6 @@ dependencies {
     implementation("org.opencv:opencv:4.12.0")
 
     // 特权通道：Shizuku（免 Root）；Root 走系统 su，不引入第三方库
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("androidx.camera:camera-core:1.4.1")
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")
