@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +55,8 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
         FullAnatomyCheck.brainQuick(context)
     }
     val report = vm.anatomyReport
+    // 默认收起明细：第 3 页顶部保持紧凑，不遮挡下方 3D 数字孪生与设备列表
+    var expanded by androidx.compose.runtime.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -93,8 +97,6 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
                 )
             }
         }
-        Spacer(Modifier.height(3.dp))
-        Text(brain.detail, color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp)
         Spacer(Modifier.height(8.dp))
 
         // 主按钮：一键全维度解剖体检
@@ -115,7 +117,7 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
                     RoundedCornerShape(12.dp)
                 )
                 .clickable(enabled = !vm.anatomyRunning) { vm.runFullAnatomyCheck() }
-                .padding(vertical = 13.dp),
+                .padding(vertical = 11.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -125,33 +127,62 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
             )
         }
         if (vm.anatomyNote.isNotBlank()) {
-            Spacer(Modifier.height(5.dp))
-            Text(vm.anatomyNote, color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                vm.anatomyNote, color = ShadowMuted, fontSize = 9.sp, lineHeight = 12.sp,
+                maxLines = 2
+            )
         }
         if (report != null) {
-            Spacer(Modifier.height(8.dp))
-            AnatomySummary(report)
-            val fixes = report.failed
-                .filter { it.fixStepId != null }
-                .distinctBy { it.fixStepId }
-                .take(6)
-            if (fixes.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                Text("待修复（点一下直接跳系统授权页）", color = ShadowAmber, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                fixes.forEach { item -> FixRow(item) { id -> vm.openAnatomyFix(id) } }
+            Spacer(Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (report.allGreen) ShadowGreen.copy(alpha = 0.18f) else ShadowAmber.copy(alpha = 0.18f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        if (report.allGreen) "全绿 ${report.green}/${report.total}"
+                        else "绿灯 ${report.green}/${report.total} · 待修复 ${report.failed.size}",
+                        color = if (report.allGreen) ShadowGreen else ShadowAmber,
+                        fontSize = 9.sp, fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                Text("${report.elapsedMs}ms · ${report.timeLabel()}", color = ShadowMuted, fontSize = 9.sp)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if (expanded) "收起明细 ▲" else "展开明细 ▼",
+                    color = ShadowCyan, fontSize = 9.sp,
+                    modifier = Modifier.clickable { expanded = !expanded }
+                )
             }
-            Spacer(Modifier.height(7.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SmallPill("一键修权限", ShadowAmber) { vm.startPermissionQueue() }
-                SmallPill("重跑体检", ShadowCyan) { vm.runFullAnatomyCheck() }
-                SmallPill("语音听报告", ShadowViolet) { vm.speakAnatomyReport() }
+            if (expanded) {
+                Spacer(Modifier.height(6.dp))
+                AnatomySummary(report)
+                val fixes = report.failed
+                    .filter { it.fixStepId != null }
+                    .distinctBy { it.fixStepId }
+                    .take(6)
+                if (fixes.isNotEmpty()) {
+                    Spacer(Modifier.height(5.dp))
+                    Text("待修复（点一下直接跳系统授权页）", color = ShadowAmber, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(3.dp))
+                    fixes.forEach { item -> FixRow(item) { id -> vm.openAnatomyFix(id) } }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallPill("一键修权限", ShadowAmber) { vm.startPermissionQueue() }
+                    SmallPill("重跑体检", ShadowCyan) { vm.runFullAnatomyCheck() }
+                    SmallPill("语音听报告", ShadowViolet) { vm.speakAnatomyReport() }
+                }
             }
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(5.dp))
         Text(
-            "语音说「开始全面解剖体检」即可启动 · 支持手机/平板/车机/电视/电脑模拟器横竖屏 · 无线远程入口默认关闭（安全）",
-            color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp
+            "语音说「开始全面解剖体检」启动 · 手机/平板/车机/电视/电脑通用 · 无线远程入口默认关闭（安全）",
+            color = ShadowMuted, fontSize = 8.5.sp, maxLines = 1, lineHeight = 11.sp
         )
     }
 }

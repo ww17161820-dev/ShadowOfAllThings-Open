@@ -183,14 +183,16 @@ def swipe(x1: int, y1: int, x2: int, y2: int, ms: int = 300) -> None:
 
 
 def scroll_down(times: int = 1) -> None:
+    # v5.2.1：第 3 页顶部新增解剖体检卡后，80% 起点可能落在 3D 孪生画布（GLSurfaceView 会吞掉滑动）；
+    # 起点下移到 90%（仍在底部导航之上），保证滑动从普通列表区域开始，任何页面都能真实滚动。
     for _ in range(times):
-        swipe(SCREEN_W // 2, int(SCREEN_H * 0.80), SCREEN_W // 2, int(SCREEN_H * 0.30), 300)
+        swipe(SCREEN_W // 2, int(SCREEN_H * 0.90), SCREEN_W // 2, int(SCREEN_H * 0.35), 300)
         time.sleep(0.5)
 
 
 def scroll_up(times: int = 1) -> None:
     for _ in range(times):
-        swipe(SCREEN_W // 2, int(SCREEN_H * 0.30), SCREEN_W // 2, int(SCREEN_H * 0.80), 300)
+        swipe(SCREEN_W // 2, int(SCREEN_H * 0.35), SCREEN_W // 2, int(SCREEN_H * 0.90), 300)
         time.sleep(0.5)
 
 
