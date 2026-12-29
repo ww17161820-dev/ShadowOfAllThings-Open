@@ -81,6 +81,16 @@ jobs:
           mkdir -p app/src/main/jniLibs/arm64-v8a
           # 尽量带上 1.22GB 只读系统镜像（全库 58.8 万知识/42 万百科/9,581 技能/1.46 万职业卡）
           if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
+            # 公开仓库：直接从 data-assets Release 取 1.22GB 只读镜像（公开免费通道）
+            mkdir -p /tmp/prev
+            gh release download data-assets --repo "${{ github.repository }}" \
+              --pattern "libshadow_system_ro.so" --dir /tmp/prev --clobber || true
+            if [ -f /tmp/prev/libshadow_system_ro.so ]; then
+              cp -f /tmp/prev/libshadow_system_ro.so app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
+            fi
+            rm -rf /tmp/prev
+          fi
+          if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
             PREV_TAG="$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
               "https://api.github.com/repos/${{ github.repository }}/releases/latest" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("tag_name",""))')"
             if [ -n "$PREV_TAG" ]; then

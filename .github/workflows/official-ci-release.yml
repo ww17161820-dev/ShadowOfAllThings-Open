@@ -115,6 +115,15 @@ jobs:
           fi
           mkdir -p app/src/main/jniLibs/arm64-v8a /tmp/omni-release
           if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
+            # 公开仓库：1.22GB 只读镜像作为数据资产放在 data-assets Release（不占 Git 历史与 LFS 配额）
+            gh release download data-assets --repo "${{ github.repository }}" \
+              --pattern "libshadow_system_ro.so" --dir /tmp/omni-release --clobber || true
+            if [ -f /tmp/omni-release/libshadow_system_ro.so ]; then
+              cp -f /tmp/omni-release/libshadow_system_ro.so app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
+              rm -rf /tmp/omni-release
+            fi
+          fi
+          if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
             gh release download "$PREVIOUS_RELEASE_TAG" \
               --repo "${{ github.repository }}" \
               --pattern "ShadowOfAllThings-$PREVIOUS_RELEASE_NAME-arm64.apk" \
@@ -128,13 +137,16 @@ jobs:
           test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1227329536"
           df -h
 
-      - name: Decode signing keystore from encrypted secret
+      - name: Prepare signing keystore (secret or in-repo open-source key)
         env:
           SHADOW_KEYSTORE_BASE64: ${{ secrets.SHADOW_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          test -n "$SHADOW_KEYSTORE_BASE64"
-          printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > app/shadow-release.jks
+          if [ -n "${SHADOW_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > app/shadow-release.jks
+            echo "SHADOW_STORE_PASSWORD=${SHADOW_STORE_PASSWORD_SECRET}" >> "$GITHUB_ENV"
+          fi
+          test -s app/shadow-release.jks
           chmod 600 app/shadow-release.jks
 
       - name: Embed forged shadow brain weights (optional)
@@ -182,8 +194,8 @@ jobs:
 
       - name: Official signed release build
         env:
-          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
-          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD }}
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD || 'shadowlocal' }}
+          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD || 'shadowlocal' }}
         run: |
           set -euo pipefail
           ./gradlew :app:assembleRelease --console=plain --no-daemon --no-build-cache
@@ -197,7 +209,7 @@ jobs:
           BT="${ANDROID_HOME}/build-tools/35.0.0"
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apksigner.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apksigner.txt
-          grep -q "93c8e832d6669f052a9779248a7a91b6202da1d73be99b8dcacbfc4f4420eff8" /tmp/apksigner.txt
+          grep -q "495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43" /tmp/apksigner.txt
           "$BT/zipalign" -c 4 "$APK"
           BADGING="$("$BT/aapt" dump badging "$APK")"
           echo "$BADGING" | grep -q "name='com.shadow.allthings'"
@@ -216,8 +228,8 @@ jobs:
 
       - name: Build same-source x86_64 APK for real emulator E2E
         env:
-          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
-          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD }}
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD || 'shadowlocal' }}
+          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD || 'shadowlocal' }}
         run: |
           set -euo pipefail
           # 云端模拟器是 x86_64：arm64 安装包只能走 ndk_translation，加载 arm64 libpython3/libquickjs
