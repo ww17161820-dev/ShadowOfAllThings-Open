@@ -176,7 +176,14 @@ object AccessibilityBridge {
         } else {
             service.tap(el.centerX.toFloat(), el.centerY.toFloat())
         }
-        return ok to if (ok) "已按坐标点击 [$index] ${el.label}" else "点击 [$index] ${el.label} 失败"
+        if (ok) return true to "已按坐标点击 [$index] ${el.label}"
+        // v5.2.4 第 2 节：无障碍注入失败 → 回落 Shizuku 系统级注入（自绘游戏/系统确认框）
+        val viaShizuku = ShizukuBridge.tap(el.centerX, el.centerY)
+        return if (viaShizuku.first) {
+            true to "Shizuku 注入点击 [$index] ${el.label}"
+        } else {
+            false to "点击 [$index] ${el.label} 失败：无障碍与 Shizuku 均未生效（${viaShizuku.second.take(80)}）"
+        }
     }
 
     /**

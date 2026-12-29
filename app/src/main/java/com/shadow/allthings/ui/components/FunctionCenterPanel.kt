@@ -488,6 +488,11 @@ private fun SecurityCategory(vm: ShadowViewModel, onClose: () -> Unit) {
             ActionItem(if (vm.isDefaultHome()) "默认桌面 ✓" else "默认桌面挂载", ShadowCyan) { vm.requestDefaultHome() },
             ActionItem("退出默认桌面", ShadowMuted) { vm.exitDefaultHome() },
             ActionItem("权限总控台", ShadowGreen) { onClose(); vm.openPermissionCenter() },
+            // v5.2.4 第 2 节：真手 Shizuku 入口——点一次即请求系统级注入授权，结果立刻回显
+            ActionItem("Shizuku 系统级注入（真手）", ShadowCyan) {
+                val r = com.shadow.allthings.automation.ShizukuBridge.requestPermission()
+                vm.showVoiceHint("${r.second} · ${com.shadow.allthings.automation.ShizukuBridge.statusText()}")
+            },
             ActionItem("应用设置", ShadowViolet) { onClose(); vm.openSettings() }
         )
     )
