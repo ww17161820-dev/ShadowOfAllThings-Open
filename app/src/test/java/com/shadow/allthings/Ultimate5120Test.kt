@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * v5.1.2（50103）· 能力真实性 / 命令转译 / 三元组安全 / 证据排序 四项纯 JVM 回归。
+ * v5.1.2（50200）· 能力真实性 / 命令转译 / 三元组安全 / 证据排序 四项纯 JVM 回归。
  *
  * 这四条都是“界面说了什么，就必须真做什么”的兑现检查：
  * 徽章不许写死、技能卡不许点了没反应、高危不许绕过确认、检索不许让弱来源冒充主版本。
@@ -212,8 +212,8 @@ class Ultimate5120Test {
             .firstOrNull { it.isFile }
         assertTrue("找不到 app/build.gradle.kts", gradleFile != null)
         val text = gradleFile!!.readText()
-        assertTrue(text.contains("versionCode = 50103"))
-        assertTrue(text.contains("versionName = \"5.1.3-wanbo-oek\""))
+        assertTrue(text.contains("versionCode = 50200"))
+        assertTrue(text.contains("versionName = \"5.2.0-wanbo-oek\""))
         assertTrue(java.io.File("src/main/assets/kb/work.json").isFile)
     }
 }

@@ -136,6 +136,12 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
     private var heightPx = 1
     private var lastFrameNs = 0L
     private var clockStartNs = 0L
+    /** v5.2 P3：三档渲染节流——上一次真正出帧的时间。 */
+    private var lastRenderAtMs = 0L
+    /** v5.2 P3：运镜阻尼用的上一次姿态时间。 */
+    private var lastPoseMs = 0L
+    /** 用户手动转视角 / 缩放后 2.5 秒内不抢镜头。 */
+    private var lastTouchMs = 0L
     private var parts: List<GpuPart> = emptyList()
 
     /** P2-17：浮游刃动画重建间隔（约 20fps，兼顾流畅与 GPU 开销）。 */
@@ -176,10 +182,12 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
     }
 
     fun onRotate(dx: Float, dy: Float) {
+        lastTouchMs = System.currentTimeMillis()
         camera = camera.rotated(dx * 0.0065f, dy * 0.0055f)
     }
 
     fun onZoom(factor: Float) {
+        lastTouchMs = System.currentTimeMillis()
         camera = camera.zoomed(factor)
     }
 
@@ -204,6 +212,11 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(gl: GL10?) {
+        // v5.2 P3：待机 30fps / 交互 60fps / 反射态直接休眠，反射时一帧都不画
+        val nowWallMs = System.currentTimeMillis()
+        RenderGovernor.tick(nowWallMs)
+        if (!RenderGovernor.shouldRender(nowWallMs - lastRenderAtMs)) return
+        lastRenderAtMs = nowWallMs
         val now = System.nanoTime()
         if (lastFrameNs != 0L) {
             val dt = (now - lastFrameNs) / 1_000_000_000f
@@ -229,8 +242,17 @@ class Spatial3DRenderer : GLSurfaceView.Renderer {
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         if (program == 0) return
 
-        // 缓慢自转，让静止画面也有「全息悬浮」的呼吸感
-        camera = camera.rotated(0.0016f, 0f)
+        // v5.2 P3：五页全景运镜 —— 目标镜头 + 指数阻尼逼近，切页是滑过去而不是硬切
+        if (nowWallMs - lastTouchMs > 2_500L) {
+            val dt = (nowWallMs - lastPoseMs).coerceIn(1L, 64L)
+            val pose = RenderGovernor.poseAt(
+                RigPose(camera.rotY, camera.rotX, camera.zoom),
+                dt,
+                nowWallMs
+            )
+            camera = camera.copy(rotY = pose.rotY, rotX = pose.rotX, zoom = pose.zoom)
+        }
+        lastPoseMs = nowWallMs
         val aspect = widthPx.toFloat() / heightPx.toFloat()
         val mvp = camera.mvp(aspect)
 

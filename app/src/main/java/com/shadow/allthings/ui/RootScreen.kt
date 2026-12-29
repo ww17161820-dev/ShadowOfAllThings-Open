@@ -80,6 +80,15 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
             com.shadow.allthings.workflow.ShadowForegroundService.release(diagnosticsContext)
         }
     }
+    // v5.2 P3：五页全景运镜 + 三档渲染节流统一由 RenderGovernor 调度（待机 30fps / 交互 60fps / 反射休眠）
+    LaunchedEffect(vm.page) {
+        com.shadow.allthings.spatial.RenderGovernor.onPage(
+            com.shadow.allthings.spatial.PanoramaPage.of(vm.page.name)
+        )
+    }
+    LaunchedEffect(vm.busyLabel) {
+        com.shadow.allthings.spatial.RenderGovernor.onBusy(vm.busyLabel != null)
+    }
     LaunchedEffect(vm.diagnosticsFile) {
         val file = vm.diagnosticsFile ?: return@LaunchedEffect
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("RootScreen") {

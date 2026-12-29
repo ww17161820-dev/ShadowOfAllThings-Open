@@ -24,7 +24,7 @@ import org.junit.Test
 import java.nio.file.Files
 
 /**
- * v5.1.3（50103）纯 JVM 回归：
+ * v5.1.3（50200）纯 JVM 回归：
  * 本地虚拟 Linux 工作区真实执行 / 多引擎执行计划 / 记忆 TTL 真实写入 / 断点续跑账本。
  * 全部不依赖 Android 运行时，可在任何 JDK 17 上直接跑。
  */

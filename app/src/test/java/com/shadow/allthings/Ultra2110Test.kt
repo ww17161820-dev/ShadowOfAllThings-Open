@@ -541,8 +541,8 @@ class Ultra2110Test {
     @Test
     fun `version bumped to 20101 and three confirm rules intact`() {
         val gradle = locate("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50103"))
-        assertTrue(gradle.contains("versionName = \"5.1.3-wanbo-oek\""))
+        assertTrue(gradle.contains("versionCode = 50200"))
+        assertTrue(gradle.contains("versionName = \"5.2.0-wanbo-oek\""))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
         assertTrue(locate("shadow-release.jks").isFile)

@@ -196,6 +196,10 @@ object AppGraph {
     lateinit var knowledge: KnowledgeRepository
     lateinit var memory: AutomationMemoryRepository
     lateinit var memoryFlow: com.shadow.allthings.memory.MemoryFlow
+    /** v5.2 P2：三级记忆进化中心（知识永久去重合并 / 习惯加密可删 / 新闻 24h 焚毁）。 */
+    lateinit var memoryEvolution: com.shadow.allthings.memory.MemoryEvolutionCenter
+    /** v5.2 P1：单入口唯一总指挥——界面、语音、通知、外部设备只准走它。 */
+    lateinit var orchestrator: com.shadow.allthings.omni.ShadowOrchestrator
     lateinit var tasks: TaskRepository
     lateinit var workflows: WorkflowRepository
     lateinit var chats: ChatRepository
@@ -688,6 +692,15 @@ object AppGraph {
         }
         step("CrossAppMemoryGraph") {
             crossAppMemory = com.shadow.allthings.memory.CrossAppMemoryGraph(db)
+        }
+        step("MemoryEvolution") {
+            memoryEvolution = com.shadow.allthings.memory.MemoryEvolutionRuntime.attach(db)
+            com.shadow.allthings.memory.MemoryEvolutionRuntime.sweepOnBoot(db)
+            com.shadow.allthings.memory.MemoryNewsScheduler.sync(appContext)
+        }
+        step("Orchestrator") {
+            com.shadow.allthings.spatial.FrameBudgetMonitorBridge.attach(com.shadow.allthings.core.RuntimeCore.frames)
+            orchestrator = com.shadow.allthings.omni.OrchestratorWiring.build(appContext)
         }
         step("SkillTournament") {
             tournament = com.shadow.allthings.skill.SkillTournament()

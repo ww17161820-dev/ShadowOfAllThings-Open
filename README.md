@@ -1,9 +1,9 @@
 # 万物之影 · Shadow of All Things
 
 > 应用创始人：**李鸿**
-> 版本：**v5.1.3-wanbo-oek**（versionCode **50103**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
+> 版本：**v5.2.0-wanbo-oek**（versionCode **50200**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
 > 仓库：https://github.com/ww17161820-dev/ShadowOfAllThings-Open
-> Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.1.3-wanbo-oek
+> Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.2.0-wanbo-oek
 
 自有原生、端侧优先的 Android 智能体。v2.0.0-ultra 在 v1.16.9-ultra 之上完成【理智真人级逻辑中枢 + 零模型全场景自主】升级：移除 GGUF/llama/ggml 大模型下载，`local_llm` 重构为【零模型符号推理与四阶云脑中枢】；新增 `UiWorldModel` 全机应用扫描/状态图/动作价值分、`SymbolicPlanner`（HTN + A*/MCTS + CSP + 任务级 postcondition + 逆序补偿回滚）、`SkillForge` 轨迹 Diff 程序合成/跨 App 骨架迁移/夜间回放锦标赛、真符号计算 `CasEngine` + 随包 Algebrite（MIT）+ BM25/同义本体、`SearchRouter`（SearXNG/Brave/Tavily/Serper/Google CSE/权威免 Key/影子浏览器 WebView 真实渲染/HTML 兜底）、`KnowledgePromotion` 候选池多源与真机实操验真晋升、A2A 真实执行接线（高危远程仍回本机确认）、局域网私有网段 `LanOnlyPolicy`、密码静默脱敏、16KB 页对齐原生库（Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0）；执行网关仍只拦 3 类高危，其余全绿灯，保持 `isMinifyEnabled=false`、`isShrinkResources=false` 全套完整打包与原装签名证书。
 
