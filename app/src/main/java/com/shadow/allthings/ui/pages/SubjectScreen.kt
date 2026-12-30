@@ -317,80 +317,87 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     )
                 }
 
-                // 3) 底部极简交互栏：＋全部功能 / 输入框 / 免提连续对话
-                Row(
+                // 3) 底部主入口：一个大输入框 + 一个「干」按钮；其余入口收成一行小号辅助条
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = 10.dp, end = 10.dp, bottom = 8.dp, top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(start = 10.dp, end = 10.dp, bottom = 8.dp, top = 2.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(ShadowViolet.copy(alpha = 0.14f))
-                            .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(50))
-                            .clickable {
-                                universeCategory = null
-                                universePanel = true
-                            }
-                            .padding(horizontal = 10.dp, vertical = 9.dp)
-                    ) {
-                        Text("＋ 全部功能", color = ShadowViolet, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    }
-                    Spacer(Modifier.width(7.dp))
-                    OutlinedTextField(
-                        value = vm.input,
-                        onValueChange = { vm.input = it },
-                        modifier = Modifier.weight(1f),
-                        placeholder = { Text("对博士说…", fontSize = 13.sp) },
-                        trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(ShadowViolet.copy(alpha = 0.12f))
+                                .border(1.dp, ShadowViolet.copy(alpha = 0.38f), RoundedCornerShape(50))
+                                .clickable {
+                                    universeCategory = null
+                                    universePanel = true
+                                }
+                                .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Text("＋ 全部功能", color = ShadowViolet, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background((if (vm.handsFreeOn) ShadowGreen else ShadowCyan).copy(alpha = 0.12f))
+                                .border(
+                                    1.dp,
+                                    (if (vm.handsFreeOn) ShadowGreen else ShadowCyan).copy(alpha = 0.38f),
+                                    RoundedCornerShape(50)
+                                )
+                                .clickable { vm.toggleHandsFree() }
+                                .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
                             Text(
-                                "发送",
-                                color = ShadowCyan,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { vm.send() }
-                                    .padding(horizontal = 6.dp, vertical = 8.dp)
+                                if (vm.handsFreeOn) "免提·开" else "免提",
+                                color = if (vm.handsFreeOn) ShadowGreen else ShadowCyan,
+                                fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1
                             )
-                        },
-                        textStyle = MaterialTheme.typography.bodyLarge,
-                        maxLines = 3,
-                        shape = RoundedCornerShape(20.dp),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            imeAction = androidx.compose.ui.text.input.ImeAction.Send
-                        ),
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                            onSend = { vm.send() }
-                        ),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowSurfaceHigh,
-                            unfocusedContainerColor = ShadowSurfaceHigh,
-                            focusedIndicatorColor = ShadowViolet.copy(alpha = 0.5f),
-                            unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = ShadowCyan
-                        )
-                    )
-                    Spacer(Modifier.width(7.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background((if (vm.handsFreeOn) ShadowGreen else ShadowCyan).copy(alpha = 0.14f))
-                            .border(
-                                1.dp,
-                                (if (vm.handsFreeOn) ShadowGreen else ShadowCyan).copy(alpha = 0.45f),
-                                RoundedCornerShape(50)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = vm.input,
+                            onValueChange = { vm.input = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("说一句话，我直接去做…", fontSize = 14.sp) },
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                            maxLines = 3,
+                            shape = RoundedCornerShape(24.dp),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                imeAction = androidx.compose.ui.text.input.ImeAction.Send
+                            ),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                                onSend = { vm.send() }
+                            ),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = ShadowSurfaceHigh,
+                                unfocusedContainerColor = ShadowSurfaceHigh,
+                                focusedIndicatorColor = ShadowCyan.copy(alpha = 0.55f),
+                                unfocusedIndicatorColor = Color.Transparent,
+                                cursorColor = ShadowCyan
                             )
-                            .clickable { vm.toggleHandsFree() }
-                            .padding(horizontal = 10.dp, vertical = 9.dp)
-                    ) {
-                        Text(
-                            if (vm.handsFreeOn) "免提·开" else "免提",
-                            color = if (vm.handsFreeOn) ShadowGreen else ShadowCyan,
-                            fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1
                         )
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(listOf(ShadowCyan, ShadowViolet.copy(alpha = 0.85f)))
+                                )
+                                .clickable { vm.send() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("干", color = Color(0xFF04060C), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("发送", color = Color(0xFF04060C), fontSize = 7.5.sp, fontWeight = FontWeight.Medium)
+                            }
+                        }
                     }
                 }
                 if (vm.voiceHint != null) {
