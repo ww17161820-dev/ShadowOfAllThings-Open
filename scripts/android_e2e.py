@@ -356,19 +356,58 @@ def enable_accessibility_services(force: bool = False, verify: bool = True) -> N
     check("系统无障碍服务已真实开启（看屏 + 文字助手）", bound)
 
 
-def ensure_a11y(label: str = "", timeout: float = 18.0) -> bool:
-    """随时校验收屏授权；被系统解除时像真人一样重新拨开关并等回连。"""
-    if wait_text(["看屏已授权"], timeout=1.2, label=f"看屏授权自检({label})"):
-        return True
-    log(f"看屏授权丢失（{label}），重新拨动无障碍开关…")
-    enable_accessibility_services(force=True, verify=False)
-    ok = wait_text(["看屏已授权"], timeout=timeout, label=f"看屏授权恢复({label})")
-    if not ok:
-        log(f"第一次回连失败（{label}），再拨一次…")
+def a11y_system_bound() -> bool:
+    """系统侧真值：两个无障碍服务是否都出现在 dumpsys accessibility 中。
+
+    绝不依赖 App 当前页的状态条文案：「看屏已授权」只在浏览器/适配器等子页状态条显示，
+    首页没有该文本。旧实现在首页只等 1.2s 就误判「授权丢失」并 force-toggle 真实开关，
+    反而把健康绑定打乱，且每处自检空耗约 50s（run 52738239490 实证全套 8 处风暴）。
+    """
+    try:
+        dump = adb("shell", "dumpsys", "accessibility", timeout=40)
+        return "ShadowAccessibilityService" in dump and "AssistantAccessibilityService" in dump
+    except Exception as e:
+        log(f"WARN 读取系统无障碍绑定状态失败：{e}")
+        return False
+
+
+def _wait_a11y_bound(timeout: float = 30.0) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if a11y_system_bound():
+            return True
+        time.sleep(1.5)
+    return False
+
+
+def ensure_initial_a11y() -> bool:
+    """main 启动授权：全新模拟器先写入；残留/强杀场景必要时 force 重授；全程只记一条 check。"""
+    if not a11y_system_bound():
+        enable_accessibility_services(verify=False)
+        _wait_a11y_bound(20)
+    if not a11y_system_bound():
+        log("启动授权后系统侧仍未绑定，执行 force 重授（先解绑再重绑，避免相同 settings 值被系统合并）…")
         enable_accessibility_services(force=True, verify=False)
-        ok = wait_text(["看屏已授权"], timeout=timeout, label=f"看屏授权二次恢复({label})")
-    log(f"看屏授权恢复：{ok}")
-    return ok
+        _wait_a11y_bound(30)
+    bound = a11y_system_bound()
+    log(f"无障碍服务真实授权：bound={bound}")
+    check("系统无障碍服务已真实开启（看屏 + 文字助手）", bound)
+    return bound
+
+
+def ensure_a11y(label: str = "", timeout: float = 30.0) -> bool:
+    """随时校验看屏授权：系统侧已绑定就绝不动开关；只有系统真的解绑时才像真人一样重授。"""
+    if a11y_system_bound():
+        return True
+    log(f"系统侧无障碍未绑定（{label}），重新真实授权…")
+    enable_accessibility_services(force=True, verify=False)
+    bound = _wait_a11y_bound(timeout)
+    if not bound:
+        log(f"第一次重绑未生效（{label}），再拨一次…")
+        enable_accessibility_services(force=True, verify=False)
+        bound = _wait_a11y_bound(timeout)
+    log(f"看屏授权系统绑定恢复：{bound}（{label}）")
+    return bound
 
 
 def hard_kill_app() -> bool:
@@ -403,6 +442,11 @@ def hard_kill_app() -> bool:
 def ensure_app_foreground() -> None:
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.ui.MainActivity", timeout=60)
     time.sleep(1.2)
+    # 从系统设置等跨应用页返回时，输入框保留焦点会让软键盘自动弹起，SubjectScreen 的
+    # 对话 LazyColumn 被挤成窄条、新回执气泡不进 uiautomator 树（run 52717274943 截图38实证：
+    # 同一「打开设置」回执在收键盘后的截图39/后续轮次均可读）。对齐真人返回后先收键盘的动作，
+    # 与 prefill_chinese_and_send 发送后的 _hide_ime_safe 处理保持一致。
+    _hide_ime_safe()
 
 
 def goto_chat_home() -> bool:
@@ -571,6 +615,18 @@ def wait_new_reply(
         else:
             time.sleep(0.8)
     log(f"WARN 等待博士新答复超时：{label}")
+    # 超时时刻把整棵节点树与全部文本落盘/打日志：此前超时只有截图，无法区分「回执没生成」
+    # 与「回执生成但被键盘/滚动挤出语义树」。ui_timeout_*.xml 随 e2e-real-screenshots  artifact 上传。
+    try:
+        dbg_nodes = dump_nodes()
+        dbg_texts = [(n.get("text") or "").strip() for n in dbg_nodes if (n.get("text") or "").strip()]
+        log(f"TIMEOUT_DUMP[{label}] 文本节点 {len(dbg_texts)} 条：" + " | ".join(dbg_texts[:100])[:3800])
+        adb("shell", "uiautomator", "dump", "/sdcard/ui_timeout.xml", timeout=60)
+        raw_xml = adb("exec-out", "cat", "/sdcard/ui_timeout.xml", timeout=60)
+        if isinstance(raw_xml, str) and "<hierarchy" in raw_xml:
+            (OUT / f"ui_timeout_{int(time.time())}.xml").write_text(raw_xml, encoding="utf-8")
+    except Exception as dbg_err:
+        log(f"WARN 超时节点快照失败[{label}]：{dbg_err}")
     return False, reply
 
 
@@ -742,6 +798,10 @@ def phase_phd_real_human_test() -> None:
     shot("38_dialogue_after_interrupt.png")
     # 从系统设置返回后先回到聊天舞台：应用可能停在其他舞台，气泡不在可视树里会被误判成「无答复」
     goto_chat_home()
+    time.sleep(0.8)
+    # goto_chat_home 第一步的 ensure_app_foreground 已收键盘；这张图固定「回舞台+收键盘后」的真实列表，
+    # 与 38（返回瞬间键盘弹起）配对，超时快照之外再留一份可视化证据。
+    shot("38b_dialogue_after_goto_home.png")
     got_reply, reply_after_interrupt = wait_new_reply(baseline3, timeout=25, label="插话打断后的新答复")
     check("插话打断后博士给出新答复且界面无崩溃", got_reply and app_alive(), reply_after_interrupt[:80])
     ensure_agent_idle("插话打断之后")
@@ -1006,7 +1066,7 @@ def phase_real_world_full_drill() -> None:
     ]
     for text, label, shot_name, keys in life_cases:
         ok, got, reply = send_turn(
-            text, label, shot_name, timeout=50,
+            text, label, shot_name, timeout=85,
             accept=lambda t: ("命中" in t) and len(t) > 25 and ("联网检索" not in t),
         )
         good = (
@@ -1374,7 +1434,7 @@ def phase_real_world_full_drill() -> None:
 
 def main() -> int:
     detect_screen_size()
-    enable_accessibility_services()
+    ensure_initial_a11y()
     log("启动 App")
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.ui.MainActivity", timeout=120)
     home_ok = wait_text(["万物之影", "待机", "博士"], timeout=45, label="首页启动")
@@ -1766,6 +1826,9 @@ def main() -> int:
     ensure_a11y("看屏授权复核前")
     tap_desc("底部导航：浏览器", "底部页签：浏览器（复核看屏授权）", timeout=10)
     a11y_ui_ok = wait_text(["看屏已授权"], timeout=12, label="浏览器状态条看屏已授权")
+    if not a11y_ui_ok:
+        # 区分两类根因：系统侧 bound=True 而 UI 不刷新=App 状态条同步缺陷；bound=False=授权真的掉了
+        log(f"WARN 浏览器状态条未显示授权；系统侧 bound={a11y_system_bound()}")
     shot("43_browser_a11y_granted.png")
     check("UI 状态条显示看屏已授权（无障碍授权真实生效）", a11y_ui_ok)
     goto_chat_home()

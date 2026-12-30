@@ -274,7 +274,7 @@ jobs:
           df -h
 
       - name: Start real Android emulator and run official APK E2E with screenshots
-        timeout-minutes: 180
+        timeout-minutes: 300
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -338,21 +338,32 @@ jobs:
           chmod +x scripts/android_e2e.py scripts/run_official_emulator_e2e.py
           echo "开始执行真实模拟器全链路 E2E 与截图..."
           # E2E 失败显性重跑 1 次：第一次失败先留存现场，再明确重跑，绝不让抖动直接判死
-          # 预算：步骤 120min − 装模拟器/启动/装包约 25min = 95min，故首轮 40min + 次轮 40min（实测单轮约 36min）
+          # 预算：步骤 300min；套件扩到 32 生活场景+97 行业卡全量后单轮约 55-70min，单轮 timeout 80min。
           E2E_RC=0
           set +e
-          timeout 3000 python3 -u scripts/run_official_emulator_e2e.py
+          timeout 4800 python3 -u scripts/run_official_emulator_e2e.py
           E2E_RC=$?
           set -e
           if [ "$E2E_RC" -ne 0 ]; then
             echo "=== E2E 第 1 次失败（rc=$E2E_RC），保留首轮截图后显性重跑 1 次 ==="
             mkdir -p e2e-screenshots/attempt1
             cp -f e2e-screenshots/*.png e2e-screenshots/attempt1/ 2>/dev/null || true
+            # 首轮被 timeout 强杀时 App/Compose 树与 uiautomator 可能残留僵死状态
+            #（run 52738239490 次轮首页节点全丢、多张截图字节恒定成连环假红）：
+            # 重跑前彻底冷停 App、重启 adb 并确认系统启动完成；脚本启动时会重新做无障碍真实授权。
+            adb shell input keyevent KEYCODE_WAKEUP || true
+            adb shell wm dismiss-keyguard || true
+            adb shell am force-stop com.shadow.allthings || true
+            adb shell input keyevent HOME || true
             adb kill-server || true
             adb start-server || true
             adb wait-for-device || true
+            for i in $(seq 1 60); do
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+              sleep 2
+            done
             set +e
-            timeout 3000 python3 -u scripts/run_official_emulator_e2e.py
+            timeout 4800 python3 -u scripts/run_official_emulator_e2e.py
             E2E_RC=$?
             set -e
             echo "=== E2E 第 2 次结果 rc=$E2E_RC ==="
