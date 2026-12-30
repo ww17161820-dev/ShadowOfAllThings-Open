@@ -68,8 +68,10 @@ object GlobalUiActions {
     /** 打开应用那一刻的握手读取：权限服务 + 本地加密库 + 1.16GB 只读镜像，三路并发结果一次落表。 */
     suspend fun handshake(context: Context): GlobalUiStateHub.State = withContext(Dispatchers.IO) {
         GlobalUiStateHub.reduce(GlobalUiStateHub.Action.Syncing)
-        val a11y = ErrorCenter.runCatching("GlobalUiActions") { AccessibilityBridge.isReady() }.getOrDefault(false)
         val counts = readCounts()
+        // 无障碍状态必须在耗时的三库读取「之后」再取：服务往往在冷启动这几秒内才连上，
+        // 先取会拿到 false，随后把 onServiceConnected 写进来的 true 覆盖掉（真机已复现）。
+        val a11y = ErrorCenter.runCatching("GlobalUiActions") { AccessibilityBridge.isReady() }.getOrDefault(false)
         GlobalUiStateHub.reduce(
             GlobalUiStateHub.Action.A11yChanged(
                 a11y,

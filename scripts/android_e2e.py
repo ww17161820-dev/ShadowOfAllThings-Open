@@ -374,9 +374,12 @@ def hard_kill_app() -> bool:
     """真正杀死进程但不用 force-stop：force-stop 会让系统解除无障碍绑定且无法自动重绑。
 
     优先 adb root + kill -9（系统会像对待崩溃一样自动重绑无障碍服务）；拿不到 root 才回退 force-stop。
+    注意：无障碍服务被系统绑定时，进程被杀后系统会立刻把服务进程拉起来，
+    所以「是否真的杀过」按 PID 变化判定，而不是看 2 秒后进程是否存在。
     """
     adb("shell", "input", "keyevent", "3")  # 先回桌面，避免前台进程被系统立刻重启
     time.sleep(1.2)
+    pid_before = adb("shell", "pidof", PKG, timeout=20).strip().split()
     try:
         adb("root", timeout=40)
         time.sleep(2.0)
@@ -386,11 +389,14 @@ def hard_kill_app() -> bool:
             raise RuntimeError("pidof 未拿到进程号")
         adb("shell", "kill", "-9", pid[0], timeout=20)
         log(f"已 root kill -9 强杀进程：pid={pid[0]}")
-        return True
     except Exception as e:
         log(f"root 强杀不可用（{e}），回退 force-stop")
         adb("shell", "am", "force-stop", PKG, timeout=30)
-        return False
+    time.sleep(2.0)
+    pid_after = adb("shell", "pidof", PKG, timeout=20).strip().split()
+    killed = (not pid_after) or (not pid_before) or (pid_after[0] != pid_before[0])
+    log(f"强杀判定：before={pid_before[:1]} after={pid_after[:1]} killed={killed}")
+    return killed
 
 
 def ensure_app_foreground() -> None:
@@ -1270,9 +1276,8 @@ def phase_real_world_full_drill() -> None:
     remember_ok = ok and got and "已记入情景记忆" in reply and "周明" in reply
     alarm_before = adb("shell", "dumpsys", "alarm", timeout=40)
     alarm_before_ok = (PKG in alarm_before) and ("AlarmReceiver" in alarm_before or "ALARM_WORKFLOW" in alarm_before)
-    hard_kill_app()
+    killed = hard_kill_app()
     time.sleep(2.0)
-    killed = not app_alive()
     log(f"强杀应用进程：killed={killed}")
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.ui.MainActivity", timeout=120)
     restart_home = wait_text(["万物之影", "待机", "博士"], timeout=45, label="强杀重启后首页")
@@ -1455,7 +1460,19 @@ def main() -> int:
     time.sleep(0.8)
 
     ensure_a11y("浏览器 UA 前")
-    if tap(["UA 手机"], "浏览器 UA 切换手机→桌面", timeout=8):
+    ua_node = find_node(["UA 手机"], timeout=2.5, by="text")
+    if ua_node is None:
+        # UA 行在页面下方时会滚出可视区，像真人一样先往上翻再点
+        scroll_up(3)
+        time.sleep(0.8)
+        ua_node = find_node(["UA 手机"], timeout=2.5, by="text")
+    ua_tapped = False
+    if ua_node is not None:
+        tap_node(ua_node, "浏览器 UA 切换手机→桌面")
+        ua_tapped = True
+    else:
+        log("WARN 滚动后仍未找到 UA 手机 节点")
+    if ua_tapped:
         # 切换 UA 会触发 WebView 整页重载，主线程可能短暂繁忙，给足等待时间
         ua_desktop = wait_text(["UA 桌面"], timeout=25, label="UA 桌面态")
         time.sleep(1.0)
