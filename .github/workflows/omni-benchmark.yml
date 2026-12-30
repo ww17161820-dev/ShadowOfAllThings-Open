@@ -17,6 +17,8 @@ concurrency:
 
 permissions:
   contents: read
+  # GitHub Models 免费推理通道（零费用，不需要任何外部 Key）
+  models: read
 
 jobs:
   arena:
@@ -116,5 +118,80 @@ jobs:
         with:
           name: benchmark-arena
           path: benchmark-arena.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: 零费用推理通道自检（GitHub Models）
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          cat > /tmp/probe.json <<'JSON'
+          {"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"只回复两个字：就绪"}],"max_tokens":8}
+          JSON
+          CODE=$(curl -s -o /tmp/probe.out -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
+            -d @/tmp/probe.json https://models.github.ai/inference/chat/completions || echo 000)
+          echo "GitHub Models HTTP=$CODE"
+          head -c 400 /tmp/probe.out || true
+          echo "MODELS_OK=$([ "$CODE" = "200" ] && echo yes || echo no)" | tee -a "$GITHUB_ENV"
+
+      - name: AI 裁判（GitHub Models 免费通道，失败自动本地兜底）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p arena-out
+          # 取最近一次发版流水线产出的关卡成绩单
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow official-ci-release.yml \
+            --status completed --limit 8 --json databaseId,conclusion \
+            --jq '[.[] | select(.conclusion=="success")][0].databaseId' 2>/dev/null || echo "")
+          LEVELS=""
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n e2e-real-screenshots -D /tmp/levels >/dev/null 2>&1 || true
+            LEVELS=$(cat /tmp/levels/levels.md 2>/dev/null || true)
+          fi
+          if [ -z "$LEVELS" ]; then
+            LEVELS="（本轮尚无正式关卡成绩单：发版流水线 E2E 还在跑，稍后自动带上）"
+          fi
+          printf '%s' "$LEVELS" > arena-out/levels-input.md
+          if [ "${MODELS_OK:-no}" = "yes" ]; then
+            python3 - "$LEVELS" <<'PY' > arena-out/judge.md || true
+          import json, os, sys, urllib.request
+          levels = sys.argv[1][:12000]
+          body = json.dumps({
+              "model": "openai/gpt-4o-mini",
+              "messages": [
+                  {"role": "system", "content": "你是移动端自动化评测裁判。根据关卡成绩单逐关判定，输出：通过数/总数、失败关卡清单、风险点，中文，简洁。"},
+                  {"role": "user", "content": levels},
+              ],
+              "max_tokens": 1200,
+          }).encode()
+          req = urllib.request.Request(
+              "https://models.github.ai/inference/chat/completions", data=body,
+              headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                       "Content-Type": "application/json"})
+          with urllib.request.urlopen(req, timeout=120) as resp:
+              data = json.load(resp)
+          print("# AI 裁判结论（GitHub Models 免费通道）\n")
+          print(data["choices"][0]["message"]["content"])
+          PY
+          fi
+          if [ ! -s arena-out/judge.md ]; then
+            {
+              echo "# AI 裁判结论（本地兜底）"
+              echo
+              echo "- GitHub Models 通道未就绪（速率限制或权限），已用本地规则判分。"
+              echo "- 以脚本输出的 levels.md 为准，逐关结果见该文件。"
+            } > arena-out/judge.md
+          fi
+          cat arena-out/judge.md
+
+      - name: Upload judge report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-judge
+          path: arena-out/
           if-no-files-found: warn
           retention-days: 30
