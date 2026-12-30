@@ -1905,8 +1905,17 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
         // 1.16.7 单飞互斥：上一条还在思考/执行时不允许并发 send 互相踩状态
         if (!com.shadow.allthings.runtime.ConversationKernel.tryEnter()) {
-            note("上一条还在处理中，请稍候；需要中断可先点停止或说“取消”。")
-            return
+            // v5.2.6 插话打断：真人改口必须立刻生效——抢占上一轮（释放单飞锁 + 清空旧待填槽 + 停掉模型流），
+            // 再让新指令进入；不再回一句「上一条还在处理中」把新指令吞掉。
+            com.shadow.allthings.runtime.ConversationKernel.preempt()
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                if (AppGraph.ready) AppGraph.brain.bargeIn()
+            }
+            thinking = false
+            if (!com.shadow.allthings.runtime.ConversationKernel.tryEnter()) {
+                note("上一条还在处理中，请稍候；需要中断可先点停止或说“取消”。")
+                return
+            }
         }
         input = ""
         partialText = ""

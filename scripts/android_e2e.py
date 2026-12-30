@@ -740,6 +740,8 @@ def phase_phd_real_human_test() -> None:
     ensure_app_foreground()
     time.sleep(2.0)
     shot("38_dialogue_after_interrupt.png")
+    # 从系统设置返回后先回到聊天舞台：应用可能停在其他舞台，气泡不在可视树里会被误判成「无答复」
+    goto_chat_home()
     got_reply, reply_after_interrupt = wait_new_reply(baseline3, timeout=25, label="插话打断后的新答复")
     check("插话打断后博士给出新答复且界面无崩溃", got_reply and app_alive(), reply_after_interrupt[:80])
     ensure_agent_idle("插话打断之后")
