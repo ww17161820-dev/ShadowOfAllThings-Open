@@ -965,6 +965,33 @@ def phase_real_world_full_drill() -> None:
             reply[:160],
         )
 
+    # ---- B2. 现实世界生活全场景矩阵：医/法/财/行/购/住/食/教 八域真实问答 ----
+    # 每条都必须真答（首行点题 + 正文完整），不许联网、不许只回几个字、不许空答。
+    life_cases = [
+        ("查知识库：家里老人突然胸痛怎么办", "生活全场景1：医疗急救-胸痛", "60_life_medical_chest.png", ("胸痛", "急救", "就医", "120", "心")),
+        ("查知识库：公司拖欠工资怎么维权", "生活全场景2：法律维权-拖欠工资", "61_life_legal_wage.png", ("工资", "仲裁", "劳动", "证据")),
+        ("查知识库：家庭年终奖怎么配置", "生活全场景3：金融理财-年终奖", "62_life_finance_bonus.png", ("理财", "配置", "基金", "存款", "风险")),
+        ("查知识库：自驾长途出行要注意什么", "生活全场景4：交通出行-长途自驾", "63_life_travel_drive.png", ("疲劳", "检查", "轮胎", "休息", "安全")),
+        ("查知识库：买到假货怎么退货维权", "生活全场景5：消费维权-假货", "64_life_shopping_fake.png", ("退", "投诉", "凭证", "平台", "维权")),
+        ("查知识库：家里水管漏水怎么应急", "生活全场景6：家居维修-水管漏水", "65_life_home_leak.png", ("关", "阀门", "总阀", "维修", "漏")),
+        ("查知识库：高血压饮食要注意什么", "生活全场景7：饮食营养-高血压", "66_life_diet_bp.png", ("盐", "饮食", "血压", "清淡", "运动")),
+        ("查知识库：孩子注意力不集中怎么办", "生活全场景8：教育学习-注意力", "67_life_edu_focus.png", ("专注", "作息", "习惯", "学习", "注意力")),
+    ]
+    for text, label, shot_name, keys in life_cases:
+        ok, got, reply = send_turn(
+            text, label, shot_name, timeout=50,
+            accept=lambda t: ("命中" in t) and len(t) > 60 and ("联网检索" not in t),
+        )
+        good = (
+            ok and got
+            and ("命中" in reply)
+            and len(reply) > 60
+            and ("联网检索" not in reply)
+            and (any(k in reply for k in keys) or "▍完整介绍" in reply)
+        )
+        check(f"{label}：本地库真实作答且正文完整（非几个字摘要）", good, reply[:180])
+        ensure_agent_idle(label + "之后", timeout=12)
+
     # ---- C. 理工农医 118 学科公式数值计算（现场推理 + 计算验证）----
     calc_cases = [
         (
