@@ -5128,6 +5128,13 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 "已切到「知识库」页；说「搜索 关键词」我直接在七大知识库里翻。"
             }
             core.registerSkill("自检", listOf("自检", "状态", "体检")) { assistantOrgans.selfCheck() }
+            // 「打开设置 / 系统设置」= 系统设置 App（用户说这句话的真实意图），
+            // 裸「设置 / 偏好 / 选项」才是本应用的设置面板。
+            // matchSkill 取最长关键字，故 4 字短语「打开设置」优先于 2 字「设置」，不会互相截胡。
+            core.registerSkill("打开系统设置", listOf("打开设置", "打开系统设置", "系统设置")) {
+                com.shadow.allthings.assistant.AssistantCore.openSystemPage("系统设置")
+                    ?: "没能打开系统设置：系统拒绝或不支持该入口。"
+            }
             core.registerSkill("设置", listOf("设置", "偏好", "选项")) {
                 openSettings()
                 "设置面板已打开。"
