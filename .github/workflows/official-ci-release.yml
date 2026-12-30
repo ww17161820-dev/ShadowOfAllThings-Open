@@ -68,19 +68,23 @@ jobs:
           cache: gradle
 
       - name: Prepare Robolectric offline runtime jars
+        # 只是「加速缓存」：预下载失败绝不能把整趟发布判死，Robolectric 会退回运行时自行拉取
+        continue-on-error: true
         run: |
-          set -euo pipefail
+          set -uo pipefail
           DIR=/tmp/robolectric-deps
           mkdir -p "$DIR"
-          # 两个 130MB+ 运行包并发下载，单镜像 240s 硬上限，最坏 3 镜像 ≈ 12 分钟（原串行 600s ≈ 30 分钟）
+          # 两个 130MB+ 运行包并发下载；单镜像 120s 硬上限、不做 curl 级重试（--retry 会把 120s 放大成数倍），
+          # 4 个镜像依次尝试：最坏 8 分钟；全部失败也不阻断构建。
           fetch() {
             COORD="$1"
             JAR="android-all-instrumented-$COORD.jar"
             for BASE in \
               https://repo1.maven.org/maven2 \
               https://maven.aliyun.com/repository/public \
-              https://repo.maven.apache.org/maven2; do
-              if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 240 \
+              https://repo.maven.apache.org/maven2 \
+              https://maven-central.storage-download.googleapis.com/maven2; do
+              if curl -fsSL --connect-timeout 8 --max-time 120 \
                 "$BASE/org/robolectric/android-all-instrumented/$COORD/$JAR" \
                 -o "$DIR/$JAR.part"; then
                 if [ "$(stat -c '%s' "$DIR/$JAR.part")" -gt 100000000 ]; then
@@ -90,17 +94,23 @@ jobs:
                 fi
               fi
               rm -f "$DIR/$JAR.part"
-              echo "镜像不可用，换下一个：$BASE ($JAR)"
+              echo "镜像不可用/超时，换下一个：$BASE ($JAR)"
             done
-            echo "Robolectric 离线运行包下载失败：$JAR"
+            echo "Robolectric 离线运行包预下载失败：$JAR（改由运行时自行拉取）"
             return 1
           }
           fetch 14-robolectric-10818077-i7 & P1=$!
           fetch 15-robolectric-12650502-i7 & P2=$!
-          wait $P1 || exit 1
-          wait $P2 || exit 1
-          echo "ROBOLECTRIC_DEPS_DIR=$DIR" >> "$GITHUB_ENV"
-          ls -lh "$DIR"
+          R1=0; R2=0
+          wait $P1 || R1=$?
+          wait $P2 || R2=$?
+          if [ "$R1" -eq 0 ] && [ "$R2" -eq 0 ]; then
+            echo "ROBOLECTRIC_DEPS_DIR=$DIR" >> "$GITHUB_ENV"
+            ls -lh "$DIR"
+          else
+            echo "预下载未全部成功：不设置 robolectric.offline，交由 Robolectric 运行期自行解析依赖"
+          fi
+          exit 0
 
       - name: Prepare Android SDK, Python and read-only system mirror
         env:
