@@ -28,7 +28,7 @@ jobs:
   arena:
     name: 真实场景靶场准备与关卡评测
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -153,6 +153,17 @@ jobs:
               --json headSha,displayTitle 2>/dev/null || echo "{}")
             RUN_SHA=$(printf '%s' "$RUN_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin).get('headSha',''))" 2>/dev/null || echo "")
             RUN_TITLE=$(printf '%s' "$RUN_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin).get('displayTitle',''))" 2>/dev/null || echo "")
+            # 被测 run 若仍在跑（例如软警告 E2E 阶段），靶场裁判在线等其成绩单 artifact，最多约 280 分钟；
+            # run 已结束但 artifact 缺失（被取消/上传失败）则不再空等，后续裁判会如实写“无可裁判成绩单”。
+            for w in $(seq 1 280); do
+              ART_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+                --jq '.artifacts[]|select(.name=="e2e-real-screenshots")|.id' 2>/dev/null | head -1 || true)
+              if [ -n "$ART_ID" ]; then echo "e2e artifact 已就绪 id=$ART_ID"; break; fi
+              RS=$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json status --jq '.status' 2>/dev/null || echo unknown)
+              echo "等待 run $RUN_ID 的 e2e-real-screenshots artifact：status=$RS，第 $w/280 次（60s 后重试）"
+              if [ "$RS" = "completed" ]; then sleep 20; break; fi
+              sleep 60
+            done
             rm -rf /tmp/levels
             gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n e2e-real-screenshots -D /tmp/levels >/tmp/levels-dl.log 2>&1 || true
             LEVELS=$(cat /tmp/levels/levels.md 2>/dev/null || true)
