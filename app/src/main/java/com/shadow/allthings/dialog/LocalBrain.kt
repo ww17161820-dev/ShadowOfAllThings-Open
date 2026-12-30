@@ -391,6 +391,8 @@ internal object KnowledgeAnswer {
 
     fun compose(main: KnowledgeEntry, related: List<KnowledgeEntry>): String = buildString {
         append("【").append(main.title).append("】")
+        // 一行出处台账：说明本地库真实命中条数，不写"好的/为您查到"这类寒暄。
+        append("\n本地知识库命中 ").append(related.size + 1).append(" 条｜首条按原文完整输出")
         append("\n\n▍完整介绍\n")
         append(cleanParagraphs(main.content).ifBlank { "（该条目暂无正文，来源：${main.library.label}）" })
         val steps = extractSteps(main.content)

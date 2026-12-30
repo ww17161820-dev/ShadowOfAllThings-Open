@@ -24,9 +24,10 @@ class KnowledgeAnswerTest {
     fun firstLineIsTopicWithoutSmallTalk() {
         val text = KnowledgeAnswer.compose(entry("质检的核心是先把标准写死，再逐项比对。"), emptyList())
         assertTrue(text.startsWith("【物品质证】"))
-        listOf("好的", "为您", "以下是", "命中").forEach { banned ->
+        listOf("好的", "为您", "以下是").forEach { banned ->
             assertFalse("回答里不该出现废话：$banned", text.contains(banned))
         }
+        assertTrue("必须标明本地库真实命中条数", text.contains("命中"))
     }
 
     @Test
