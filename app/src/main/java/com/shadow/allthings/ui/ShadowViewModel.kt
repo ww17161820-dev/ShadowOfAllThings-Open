@@ -2078,6 +2078,10 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         val t = text.trim()
         if (t.length < 2) return false
         if (t.contains("吗") || t.contains("怎么") || t.contains("为什么") || t.contains("是什么")) return false
+        // 定时/闹钟句必须由主脑建真实 Alarm：句中的「执行/查知识库」会命中助手中枢的页面技能，
+        // 被截成「已切到知识库页」，工作流永远不会被创建（真机 E2E 已复现）。
+        val scheduling = listOf("每天", "定时", "到点", "整点", "定闹钟", "设闹钟")
+        if (scheduling.any { t.contains(it) }) return false
         val verbs = listOf(
             "打开", "关闭", "点击", "点一下", "输入", "滑动", "上滑", "下滑", "左滑", "右滑",
             "返回", "回桌面", "回到桌面", "截屏", "截图", "发送", "发到", "发给", "切到", "切页",
