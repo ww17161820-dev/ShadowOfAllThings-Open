@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.shadow.allthings.ui.theme.ShadowTheme
@@ -49,11 +50,38 @@ class MainActivity : FragmentActivity() {
         /** v5.2.4：固定 16 位以内的 requestCode，绕开系统「lower 16 bits」校验。 */
         const val REQ_SCREEN_CAPTURE = 0x5053
         const val REQ_AUDIO = 0x5054
-        const val REQ_BATCH = 0x5055
+        /** 批量运行时权限：固定低位 1001，绝不动态递增（真机曾因超 16 位直接闪退）。 */
+        const val REQ_BATCH = 1001
         const val REQ_BLE = 0x5056
         const val REQ_OVERLAY = 0x5057
         const val REQ_HOME_ROLE = 0x5058
         const val REQ_NOTIFICATION = 0x5059
+
+        /**
+         * 权限申请安全罩：固定低位编号 + try-catch。
+         * 任何 ROM/系统抛 IllegalArgumentException（lower 16 bits）或 SecurityException，
+         * 都不许闪退——直接平滑跳到本应用详情页让用户手动授权。
+         */
+        internal fun requestPermissionsSafely(
+            activity: Activity,
+            requestCode: Int,
+            permissions: Array<String>
+        ): Boolean {
+            if (permissions.isEmpty()) return true
+            return try {
+                ActivityCompat.requestPermissions(activity, permissions, requestCode)
+                true
+            } catch (t: Throwable) {
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
+                    activity.startActivity(
+                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(android.net.Uri.parse("package:${activity.packageName}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+                false
+            }
+        }
     }
 
     private val vm: ShadowViewModel by viewModels()
@@ -81,9 +109,8 @@ class MainActivity : FragmentActivity() {
         vm.requestBlePermission = { requestBle() }
         vm.requestPermissionBatch = { perms ->
             if (perms.isNotEmpty()) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
-                    requestPermissions(perms, REQ_BATCH)
-                }.onFailure { vm.showVoiceHint("无法发起权限申请：${it.message}") }
+                val ok = requestPermissionsSafely(this, REQ_BATCH, perms)
+                if (!ok) vm.showVoiceHint("系统拒绝权限弹窗，已为你打开应用详情页，可手动授权。")
             }
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { requestNotificationPermission() }
@@ -242,7 +269,7 @@ class MainActivity : FragmentActivity() {
             PackageManager.PERMISSION_GRANTED
         ) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_AUDIO)
+            requestPermissionsSafely(this, REQ_AUDIO, arrayOf(Manifest.permission.RECORD_AUDIO))
         }
     }
 
@@ -258,7 +285,7 @@ class MainActivity : FragmentActivity() {
         }
         if (missing.isEmpty()) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
-            requestPermissions(missing.toTypedArray(), REQ_BLE)
+            requestPermissionsSafely(this, REQ_BLE, missing.toTypedArray())
         }
     }
 
@@ -267,7 +294,9 @@ class MainActivity : FragmentActivity() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         ) return
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATION) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") {
+            requestPermissionsSafely(this, REQ_NOTIFICATION, arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+        }
     }
 
     /** 传统回调：截屏授权、悬浮窗、默认桌面角色三件事都在这里结算。 */

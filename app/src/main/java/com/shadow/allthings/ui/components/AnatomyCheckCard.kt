@@ -173,7 +173,12 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SmallPill("一键修权限", ShadowAmber) { vm.startPermissionQueue() }
+                    SmallPill("一键修权限", ShadowAmber) {
+                        // 权限链路整段加安全罩：任何 ROM 异常都不许把体检卡点崩
+                        com.shadow.allthings.diagnostics.ErrorCenter
+                            .runCatching("AnatomyCheckCard") { vm.startPermissionQueue() }
+                            .onFailure { vm.showVoiceHint("权限引导启动失败：${it.message}") }
+                    }
                     SmallPill("重跑体检", ShadowCyan) { vm.runFullAnatomyCheck() }
                     SmallPill("语音听报告", ShadowViolet) { vm.speakAnatomyReport() }
                 }
