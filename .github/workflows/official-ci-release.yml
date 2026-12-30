@@ -247,7 +247,9 @@ jobs:
         # 不再被弱性能云端模拟器的环境性 E2E 断言阻塞；模拟器 E2E 在后续步骤以软警告方式运行并存证。
         if: github.ref_name == 'main'
         env:
-          GH_TOKEN: ${{ github.token }}
+          # 2026-12-30 run 52774538174：内置 GITHUB_TOKEN（Contents:write）POST /releases 仍被
+          # 403 "Resource not accessible by integration" 挡下；改用仓库 ADMIN PAT，secret 缺失时回退内置令牌。
+          GH_TOKEN: ${{ secrets.OMNI_RELEASE_PAT || github.token }}
         run: |
           set -euo pipefail
           APK=/tmp/official-release/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk
