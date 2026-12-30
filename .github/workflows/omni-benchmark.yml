@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       benchmark_ref:
-        description: "被测版本（留空=最新 main）"
+        description: "靶场仓库检出的脚本版本（留空=最新 main）"
+        required: false
+        default: ""
+      official_run_id:
+        description: "被测《万物之影》发版流水线 run id（必须是新包 run；留空=自动取最近成功的 official run）"
         required: false
         default: ""
 
@@ -137,55 +141,106 @@ jobs:
           head -c 400 /tmp/probe.out || true
           echo "MODELS_OK=$([ "$CODE" = "200" ] && echo yes || echo no)" | tee -a "$GITHUB_ENV"
 
-      - name: AI 裁判（GitHub Models 免费通道，失败自动本地兜底）
+      - name: AI 裁判（锁定新包 run + GitHub Models 免费通道，失败留证并本地兜底）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OFFICIAL_RUN_ID: ${{ inputs.official_run_id }}
         run: |
           set -uo pipefail
           mkdir -p arena-out
-          # 取最近一次发版流水线产出的关卡成绩单
-          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow official-ci-release.yml \
-            --status completed --limit 8 --json databaseId,conclusion \
-            --jq '[.[] | select(.conclusion=="success")][0].databaseId' 2>/dev/null || echo "")
+          # 版本锁定：优先手动指定的发版 run（新包）；留空才自动取最近 success 的 official run。
+          # 绝不允许在来源未知时把旧包/旧 run 的成绩单当作本次靶场结论。
+          RUN_ID="${OFFICIAL_RUN_ID:-}"
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow official-ci-release.yml \
+              --status completed --limit 8 --json databaseId,conclusion \
+              --jq '[.[] | select(.conclusion=="success")][0].databaseId' 2>/dev/null || echo "")
+          fi
+          RUN_SHA=""
+          RUN_TITLE=""
           LEVELS=""
           if [ -n "$RUN_ID" ]; then
-            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n e2e-real-screenshots -D /tmp/levels >/dev/null 2>&1 || true
+            RUN_JSON=$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+              --json headSha,displayTitle 2>/dev/null || echo "{}")
+            RUN_SHA=$(printf '%s' "$RUN_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin).get('headSha',''))" 2>/dev/null || echo "")
+            RUN_TITLE=$(printf '%s' "$RUN_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin).get('displayTitle',''))" 2>/dev/null || echo "")
+            rm -rf /tmp/levels
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n e2e-real-screenshots -D /tmp/levels >/tmp/levels-dl.log 2>&1 || true
             LEVELS=$(cat /tmp/levels/levels.md 2>/dev/null || true)
           fi
+          {
+            echo "# 被测来源（版本锁定，禁止混用旧包）"
+            echo
+            echo "- official_run_id: ${RUN_ID:-未找到}"
+            echo "- head_sha: ${RUN_SHA:-未知}"
+            echo "- run_title: ${RUN_TITLE:-未知}"
+            echo "- benchmark_checkout_ref: ${{ inputs.benchmark_ref != '' && inputs.benchmark_ref || github.sha }}"
+            echo "- 说明：本报告裁判的是上述新包 run 在云端 Android 模拟器同源构建包上产出的关卡成绩单；"
+            echo "  arm64 Release 资产供真机安装，云端 x86_64 真靶场原生任务 harness 另见 workflow 后续接入。"
+            echo
+          } > arena-out/provenance.md
           if [ -z "$LEVELS" ]; then
-            LEVELS="（本轮尚无正式关卡成绩单：发版流水线 E2E 还在跑，稍后自动带上）"
+            LEVELS="（指定/最近的发版 run 暂无可下载 levels.md：run 未完成或 e2e-real-screenshots artifact 未上传。本次裁判不引用任何旧包成绩。）"
           fi
           printf '%s' "$LEVELS" > arena-out/levels-input.md
           if [ "${MODELS_OK:-no}" = "yes" ]; then
-            python3 - "$LEVELS" <<'PY' > arena-out/judge.md || true
-          import json, os, sys, urllib.request
-          levels = sys.argv[1][:12000]
+            python3 - "$LEVELS" "$RUN_ID" "$RUN_SHA" <<'PY' > arena-out/judge.md
+          import json, os, sys, time, urllib.error, urllib.request
+
+          levels, run_id, run_sha = sys.argv[1][:12000], sys.argv[2], sys.argv[3]
           body = json.dumps({
               "model": "openai/gpt-4o-mini",
               "messages": [
-                  {"role": "system", "content": "你是移动端自动化评测裁判。根据关卡成绩单逐关判定，输出：通过数/总数、失败关卡清单、风险点，中文，简洁。"},
+                  {"role": "system", "content": "你是移动端自动化评测裁判。根据关卡成绩单逐关判定，输出：通过数/总数、失败关卡清单、风险点，中文，简洁。注意：标注为“软警告”的关卡是云端弱性能模拟器环境性断言，需与硬失败区分，但不得隐瞒。"},
                   {"role": "user", "content": levels},
               ],
               "max_tokens": 1200,
           }).encode()
           req = urllib.request.Request(
               "https://models.github.ai/inference/chat/completions", data=body,
-              headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
-                       "Content-Type": "application/json"})
-          with urllib.request.urlopen(req, timeout=120) as resp:
-              data = json.load(resp)
-          print("# AI 裁判结论（GitHub Models 免费通道）\n")
-          print(data["choices"][0]["message"]["content"])
+              headers={
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "Content-Type": "application/json",
+                  "Accept": "application/json",
+                  # 实测默认 Python-urllib UA 会得到空响应体导致 JSONDecodeError，显式给 UA
+                  "User-Agent": "omni-benchmark-ci/1.0",
+              })
+          data, err, raw = None, "", ""
+          for attempt in range(3):
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      raw = resp.read().decode("utf-8", "replace")
+                  data = json.loads(raw)
+                  break
+              except urllib.error.HTTPError as e:
+                  err = f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:500]}"
+              except Exception as e:  # 空响应/JSON 解析/超时等
+                  err = f"{type(e).__name__}: {e}; raw_head={raw[:300]!r}"
+              time.sleep(3 * (attempt + 1))
+          if data is not None:
+              print("# AI 裁判结论（GitHub Models 免费通道 · openai/gpt-4o-mini）\n")
+              print(f"- 被测 official run: {run_id or '自动'}；head_sha: `{run_sha or '未知'}`")
+              print("- 裁判依据：该 run 的 e2e-real-screenshots/levels.md（新包同源模拟器关卡单）\n")
+              print(data["choices"][0]["message"]["content"])
+          else:
+              pathlib = __import__("pathlib")
+              pathlib.Path("arena-out/judge-error.txt").write_text(err, encoding="utf-8")
+              print("# AI 裁判结论（本地兜底，考官调用失败已留证）\n")
+              print(f"- 被测 official run: {run_id or '自动'}；head_sha: `{run_sha or '未知'}`")
+              print("- GitHub Models 裁判调用失败，原始错误已写入 judge-error.txt。")
+              print("- 逐关结果以 levels.md / levels.json 为准（含软警告标记与 FAIL 证据）。")
+              print(f"- 错误摘要：{err[:300]}")
           PY
           fi
           if [ ! -s arena-out/judge.md ]; then
             {
               echo "# AI 裁判结论（本地兜底）"
               echo
-              echo "- GitHub Models 通道未就绪（速率限制或权限），已用本地规则判分。"
+              echo "- GitHub Models 探针未就绪（MODELS_OK!=yes），未发起裁判调用。"
               echo "- 以脚本输出的 levels.md 为准，逐关结果见该文件。"
             } > arena-out/judge.md
           fi
+          cat arena-out/provenance.md
           cat arena-out/judge.md
 
       - name: Upload judge report
