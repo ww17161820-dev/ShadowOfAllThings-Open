@@ -328,15 +328,26 @@ def fg_package() -> str:
     return m.group(1) if m else ""
 
 
-def enable_accessibility_services() -> None:
-    """像真人在系统设置里授权一样，真实打开《万物之影》两个无障碍服务并校验。"""
+def enable_accessibility_services(force: bool = False, verify: bool = True) -> None:
+    """像真人在系统设置里授权一样，真实打开《万物之影》两个无障碍服务并校验。
+
+    force=True：先关再开。Android 在 force-stop 之后不会自动重新绑定无障碍服务，
+    必须像真人拨一次开关，系统才会重新拉起服务进程（真机 E2E 已复现）。
+    """
     services = (
         f"{PKG}/.automation.ShadowAccessibilityService:"
         f"{PKG}/.assistant.AssistantAccessibilityService"
     )
+    if force:
+        adb("shell", "settings", "put", "secure", "enabled_accessibility_services", "")
+        adb("shell", "settings", "put", "secure", "accessibility_enabled", "0")
+        time.sleep(1.2)
     adb("shell", "settings", "put", "secure", "enabled_accessibility_services", services)
     adb("shell", "settings", "put", "secure", "accessibility_enabled", "1")
     time.sleep(2.0)
+    if not verify:
+        log("已重新拨动无障碍开关（force-stop 后系统不会自动重绑）")
+        return
     dump = adb("shell", "dumpsys", "accessibility", timeout=40)
     bound = "ShadowAccessibilityService" in dump and "AssistantAccessibilityService" in dump
     log(f"无障碍服务真实授权：bound={bound}")
@@ -1226,6 +1237,10 @@ def phase_real_world_full_drill() -> None:
     restart_home = wait_text(["万物之影", "待机", "博士"], timeout=45, label="强杀重启后首页")
     time.sleep(8.0)
     shot("67_after_restart_home.png")
+    # 强杀会解除无障碍绑定：像真人一样重新拨一次开关，恢复真实看屏/点击能力
+    enable_accessibility_services(force=True, verify=False)
+    a11y_back = wait_text(["看屏已授权"], timeout=25, label="强杀重启后无障碍回连")
+    log(f"强杀重启后无障碍回连：{a11y_back}")
     restart_strip = wait_text(["看屏已授权", "正常记忆", "全库"], timeout=15, label="重启后状态条还原")
     alarm_after_ok = False
     deadline = time.time() + 18

@@ -302,6 +302,11 @@ object OmniAssistantHub {
     }
 
     private fun executeSingleStep(step: String, o: HubOrgans): String? = when {
+        // 「打开设置 → 点击网络和互联网」这类跨应用两步：第一步真的拉起系统设置，
+        // 第二步等设置界面渲染出来后用文字助手真实点击，不再只给一句因果沙盘推演。
+        step.startsWith("打开设置") || step.startsWith("打开系统设置") || step == "系统设置" ->
+            AssistantCore.openSystemPage("系统设置") ?: "没能打开系统设置：系统拒绝或不支持该入口。"
+        step.startsWith("点击") || step.startsWith("点开") -> clickByTextStep(step)
         step.contains("自检") || step.contains("体检") || step.contains("状态") -> o.selfCheck()
         step.contains("清理") || step.contains("清缓存") -> o.cleanUp()
         step.contains("电量") || step.contains("体征") || step.contains("温度") -> o.vitals()
@@ -314,6 +319,32 @@ object OmniAssistantHub {
         step.startsWith("搜索") || step.startsWith("查") || step.startsWith("找") ->
             o.lookupKnowledge(step.removePrefix("搜索").removePrefix("查").removePrefix("找").trim())
         else -> null
+    }
+
+    /** 等目标界面渲染出来后真实点一次：设置页刚拉起时控件要 1~2 秒才出现。 */
+    private fun clickByTextStep(step: String): String {
+        val target = step.removePrefix("点击").removePrefix("点开").removePrefix("一下").trim()
+        if (target.isBlank()) return "请说明要点击的目标文字。"
+        // 系统设置页可能是中文也可能是英文 ROM：同一个入口给出等价候选，命中即点。
+        val candidates = buildList {
+            add(target)
+            if (target.contains("网络") || target.contains("互联网")) {
+                add("Network & internet")
+                add("Network and internet")
+            }
+        }.distinct()
+        val deadline = System.currentTimeMillis() + 3500
+        while (System.currentTimeMillis() < deadline) {
+            for (c in candidates) {
+                if (AssistantAccessibilityService.clickNodeByText(c)) return "已点击「$c」。"
+            }
+            try {
+                Thread.sleep(150)
+            } catch (_: InterruptedException) {
+                break
+            }
+        }
+        return "没点到「$target」：当前界面没有这段文字，或「文字助手操控」无障碍未开启。"
     }
 
     /**
