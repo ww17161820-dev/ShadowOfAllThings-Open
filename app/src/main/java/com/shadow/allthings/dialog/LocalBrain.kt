@@ -196,8 +196,8 @@ class LocalBrain(
     private fun buildSearchReply(parsed: NluResult): BrainReply {
         val query = parsed.slot("query") ?: parsed.raw
         val library = parsed.slot("library")?.let { KnowledgeLibrary.from(it) }
-        var hits = knowledge.search(query, library, limit = 3)
-        if (hits.isEmpty()) hits = knowledge.search(query, limit = 3)
+        var hits = knowledge.search(query, library, limit = 4)
+        if (hits.isEmpty()) hits = knowledge.search(query, limit = 4)
         if (hits.isEmpty()) {
             return BrainReply(
                 "七大知识库暂时没有直接命中「$query」。换个说法，或让我用脚本/屏幕操作去现场试。",
@@ -205,12 +205,9 @@ class LocalBrain(
                 suggestions = listOf("查知识库：应用闪退", "协程 结构化并发", "游戏 阵容 克制")
             )
         }
-        val head = if (library != null) "在「${library.label}」库命中 ${hits.size} 条：" else "七大知识库命中 ${hits.size} 条："
-        val body = hits.mapIndexed { index, entry ->
-            val excerpt = entry.content.replace("\n", " ").take(120)
-            "${index + 1}. ${entry.title}（${entry.library.label}·${entry.stage.label.substringBefore(' ')}）\n$excerpt…"
-        }.joinToString("\n")
-        return BrainReply("$head\n$body", parsed.intent, citations = hits)
+        val main = hits.first()
+        val text = KnowledgeAnswer.compose(main, hits.drop(1))
+        return BrainReply(text, parsed.intent, citations = hits)
     }
 
     private fun buildSkillReply(raw: String, parsed: NluResult): BrainReply {
@@ -382,5 +379,56 @@ class LocalBrain(
             source = "chatbook",
             suggestions = listOf("自检", "查知识库：排障", "扫描局域网")
         )
+    }
+}
+
+/**
+ * 知识回答拼装器（对应产品口径里的 KnowledgePresenter）：
+ * 第 1 行直接上主题，正文完整输出，工序只抽作者写明的步骤行。
+ * 纯函数、零 IO，可单测。
+ */
+internal object KnowledgeAnswer {
+
+    fun compose(main: KnowledgeEntry, related: List<KnowledgeEntry>): String = buildString {
+        append("【").append(main.title).append("】")
+        append("\n\n▍完整介绍\n")
+        append(cleanParagraphs(main.content).ifBlank { "（该条目暂无正文，来源：${main.library.label}）" })
+        val steps = extractSteps(main.content)
+        if (steps.isNotEmpty()) {
+            append("\n\n▍实操工序（SOP）\n")
+            steps.forEachIndexed { index, step ->
+                append(index + 1).append(". ").append(step).append('\n')
+            }
+        }
+        if (related.isNotEmpty()) {
+            append("\n▍相关条目\n")
+            related.forEach { entry ->
+                append("· ").append(entry.title).append("（").append(entry.library.label).append("）\n")
+            }
+        }
+    }.trim()
+
+    /** 正文按段落完整保留：只压掉多余空行，不摘要、不截断。 */
+    fun cleanParagraphs(content: String): String =
+        content.replace("\r\n", "\n")
+            .split(Regex("\n{2,}"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n\n")
+
+    /**
+     * 抽取作者写明的工序行（1. / 第一步 / 步骤N / • - *）。
+     * 抽不到就返回空，不显示 SOP 段——绝不把普通段落编成步骤。
+     */
+    fun extractSteps(content: String): List<String> {
+        val pattern = Regex(
+            "^\\s*(?:第?[0-9一二三四五六七八九十]+[步、)）.]|\\d+[.、)）]|步骤\\s*\\d*\\s*[:：]?|[•·\\-*])\\s*(.+)$"
+        )
+        return content.replace("\r\n", "\n")
+            .split("\n")
+            .mapNotNull { line -> pattern.find(line.trim())?.groupValues?.get(1)?.trim() }
+            .filter { it.length in 4..200 }
+            .distinct()
+            .take(20)
     }
 }

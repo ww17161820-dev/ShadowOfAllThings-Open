@@ -5205,9 +5205,8 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty()) return null
         val hits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.knowledge.search(q, limit = 3) }.getOrDefault(emptyList())
         if (hits.isNotEmpty()) {
-            return "七大知识库命中 ${hits.size} 条：\n" + hits.joinToString("\n") {
-                "· ${it.title}（${it.library.label}）：${it.content.replace("\n", " ").take(90)}…"
-            }
+            // 统一走 KnowledgeAnswer：首行点题 + 正文完整 + 作者写明的 SOP，不再只吐 90 字摘要。
+            return com.shadow.allthings.dialog.KnowledgeAnswer.compose(hits.first(), hits.drop(1))
         }
         if (!AppGraph.chatbook.ready) return null
         val talked = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.chatbook.ask(q, limit = 2) }.getOrDefault(emptyList())

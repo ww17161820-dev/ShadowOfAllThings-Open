@@ -91,15 +91,15 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
             val ok = probe.getOrDefault(false)
             // v5.2.4 第 6 节：镜像里 chatbook_fts/knowledge_fts 都在，false 只可能是“打开镜像的连接不支持 FTS5”。
             // 把真实异常留下来，禁止再出现“fts5=false 但不知道为什么”。
+            // v5.2.5：FTS5 缺失是「已兜底的能力降级」，不是事故。
+            // 之前上报 CRASH 事件会触发「暂停自动化运行时 + 打开自治熔断」，
+            // 结果定时任务到点被拒（真机通知栏实测：运行时已暂停：FTS5 不可用）。
+            // 这里只留痕，不登记事故，让二元组倒排兜底继续跑。
             probe.exceptionOrNull()?.let { e ->
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SystemMirror") {
-                    com.shadow.allthings.omni.IncidentResponse.report(
-                        kind = com.shadow.allthings.omni.IncidentKind.CRASH,
-                        title = "FTS5 不可用：${e.javaClass.simpleName}",
-                        detail = (e.message ?: "无消息").take(300),
-                        source = "system-mirror"
-                    )
-                }
+                com.shadow.allthings.diagnostics.TraceLog.add(
+                    "system-mirror",
+                    "FTS5 探测失败，已降级到二元组倒排：${e.javaClass.simpleName} ${(e.message ?: "").take(120)}"
+                )
             }
             fts5AvailableCache = ok
             return ok
