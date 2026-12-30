@@ -1,0 +1,79 @@
+name: Omni Real-World Benchmark
+
+# 独立评测流水线：不参与发版，不影响 official-ci-release 的出包速度。
+# 目标：把开源移动端真实场景靶场拉进云端，用「关卡（task → verification → evidence）」口径
+# 对《万物之影》做跨应用操作 / 信息检索 / 弹窗应对 / 自主探索的实战大考。
+on:
+  workflow_dispatch:
+    inputs:
+      benchmark_ref:
+        description: "被测版本（留空=最新 main）"
+        required: false
+        default: ""
+
+concurrency:
+  group: omni-benchmark
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  arena:
+    name: 真实场景靶场准备与关卡评测
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.benchmark_ref != '' && inputs.benchmark_ref || github.sha }}
+
+      - name: 拉取开源移动端靶场（android_world / MobileWorld / droidagent）
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/arena
+          clone() {
+            local url="$1" dir="$2"
+            if git clone --depth 1 "$url" "/tmp/arena/$dir" >/tmp/arena/$dir.log 2>&1; then
+              echo "OK $dir $(git -C /tmp/arena/$dir rev-parse --short HEAD)"
+            else
+              echo "SKIP $dir（网络或仓库不可达，不影响本流水线其他步骤）"
+            fi
+          }
+          clone https://github.com/google-research/android_world.git android_world
+          clone https://github.com/Tongyi-MAI/MobileWorld.git MobileWorld
+          clone https://github.com/coinse/droidagent.git droidagent
+          du -sh /tmp/arena/* 2>/dev/null | tee /tmp/arena/sizes.txt || true
+
+      - name: 生成靶场清单（关卡结构对齐）
+        run: |
+          set -euo pipefail
+          {
+            echo "# 云端真实场景靶场清单"
+            echo
+            echo "| 靶场 | 状态 | 提交 | 体积 |"
+            echo "| --- | --- | --- | --- |"
+            for d in android_world MobileWorld droidagent; do
+              if [ -d "/tmp/arena/$d/.git" ]; then
+                sha=$(git -C "/tmp/arena/$d" rev-parse --short HEAD)
+                size=$(du -sh "/tmp/arena/$d" | cut -f1)
+                echo "| $d | 已就绪 | $sha | $size |"
+              else
+                echo "| $d | 未拉取（网络限制） | - | - |"
+              fi
+            done
+            echo
+            echo "评测口径：每一关 = 真实目标 + 真执行 + 真证据（task → verification → evidence）。"
+            echo "关卡成绩单由 scripts/android_e2e.py 在真实模拟器上产出 levels.md / levels.json。"
+          } > benchmark-arena.md
+          cat benchmark-arena.md
+
+      - name: Upload arena manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-arena
+          path: benchmark-arena.md
+          if-no-files-found: warn
+          retention-days: 30
