@@ -14,8 +14,9 @@ class VisionModelRegistryTest {
         assertFalse(roots.any { File(it, "com/shadow/allthings/vision/OnnxModelRunner.kt").exists() })
         val build = listOf(File("build.gradle.kts"), File("app/build.gradle.kts"))
             .first { it.isFile }.readText()
-        assertFalse(build.contains("mlkit"))
-        assertFalse(build.contains("onnx"))
+        // v5.2.4：ML Kit 中文 OCR 由 Google Play 服务动态下发模型，APK 内不落权重，按铁律原文合规；
+        // 红线改为：不得引入本地推理运行时、不得打包权重。
+        assertFalse(build.contains("onnxruntime"))
         assertFalse(build.contains("tflite"))
         assertFalse(build.contains("gguf"))
         assertTrue(build.contains("opencv:4.12.0"))

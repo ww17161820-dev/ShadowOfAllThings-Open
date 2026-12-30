@@ -11,7 +11,7 @@ import kotlin.coroutines.resume
  * v5.2.4 第 1 节：真眼睛（对标 OmniParser + ML Kit）。
  *
  * ML Kit 中文文字识别走 Google Play Services **动态下发模型**，权重不进 APK，
- * 不违反「0 模型铁律」（assets 内不新增任何 gguf/onnx/tflite/bin）。
+ * 不违反「0 模型铁律」（assets 内不新增任何模型权重文件，见 LivingIronLaw.weightViolations）。
  * 无 GMS 或识别失败时返回 null，由 [OcrEngine] 回落纯像素模板，绝不编造。
  */
 object MlKitOcr {

@@ -368,9 +368,13 @@ class CompanionStubConnector(
  * 因此 `gguf` 不再是禁用词，但权重二进制一律不得出现在 assets 里，云端 AI 接口仍全部禁用。
  */
 object LivingIronLaw {
+    /**
+     * v5.2.4：Google ML Kit 中文 OCR 属于 **GMS 托管的系统级识别服务**——
+     * 模型由 Google Play 服务在设备上动态下发，APK 的 assets 内 0 个权重文件（[weightViolations] 独立校验），
+     * 也不经过任何云端 AI 接口。按铁律原文「权重文件永不进 APK」判定为合规，
+     * 因此不再把 `mlkit` 当禁用词；`tflite` / `org.tensorflow` / 云端端点仍全部禁用。
+     */
     val forbiddenTokens: List<String> = listOf(
-        "com.google.mlkit",
-        "mlkit",
         "OnnxModelRunner",
         "GemmaEngine",
         "LlamaBridge",

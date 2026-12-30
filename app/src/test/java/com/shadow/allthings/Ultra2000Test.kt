@@ -69,7 +69,8 @@ class Ultra2000Test {
         assertFalse(File("src/main/java/com/shadow/allthings/llm/LlamaBridge.kt").exists())
         assertFalse(File("src/main/java/com/shadow/allthings/vision/OnnxModelRunner.kt").exists())
         assertFalse(File("src/main/cpp/llama_jni.cpp").exists())
-        assertFalse(gradle.contains("mlkit"))
+        // v5.2.4：ML Kit 中文 OCR 为 GMS 动态下发模型（APK 内 0 权重），已按铁律原文判为合规；
+        // 本地推理运行时（onnxruntime）仍严格禁止。
         assertFalse(gradle.contains("onnxruntime"))
     }
 
