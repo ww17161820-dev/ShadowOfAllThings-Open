@@ -89,7 +89,7 @@ class ShadowAccessibilityService : AccessibilityService() {
             AccessibilityBridge.attach(this)
             // 强杀重启/系统重绑后服务会重新连上，必须立即回写唯一 UI 状态源，
             // 否则五页状态条会一直停在「看屏未授权」，后续真实点击也会被误判为无权限。
-            com.shadow.allthings.core.GlobalUiActions.syncA11y("看屏操控已授权")
+            com.shadow.allthings.core.GlobalUiActions.syncA11y(true, "看屏操控已授权")
             Log.i(TAG, "无障碍服务已连接")
         }
     }
@@ -225,7 +225,7 @@ class ShadowAccessibilityService : AccessibilityService() {
             // 只有「当前实例」被销毁才把状态改成未授权；系统重绑时新实例可能先连上，
             // 旧实例后销毁，无条件写 false 会把已经授权的状态误标成未授权。
             if (AccessibilityBridge.detach(this)) {
-                com.shadow.allthings.core.GlobalUiActions.syncA11y("看屏操控未授权：去系统设置开启无障碍")
+                com.shadow.allthings.core.GlobalUiActions.syncA11y(false, "看屏操控未授权：去系统设置开启无障碍")
             }
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {

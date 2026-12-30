@@ -133,6 +133,13 @@ object GlobalUiActions {
     }
 
     /**
+     * 显式授权回写：服务 onServiceConnected / onDestroy 里直接给出真值。
+     * 不再二次查 isReady()，避免「刚 attach 完立刻读还是 false」把已授权的状态写成未授权。
+     */
+    fun syncA11y(granted: Boolean, note: String = ""): GlobalUiStateHub.State =
+        GlobalUiStateHub.reduce(GlobalUiStateHub.Action.A11yChanged(granted, note))
+
+    /**
      * 4.0.0 数字身体快照统一写入口：页面/系统只上报原始读数，
      * 由 GlobalUiStateHub 归约出身体快照、生命节律相位、晨昏反思简报与一句话心声。
      * 充电状态或电量变化同时作为硬件事件源进入 AutomationEventBus。
