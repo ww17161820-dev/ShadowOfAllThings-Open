@@ -70,6 +70,47 @@ jobs:
           } > benchmark-arena.md
           cat benchmark-arena.md
 
+      - name: 抽取三大靶场任务清单（关卡口径）
+        run: |
+          set -uo pipefail
+          python3 - <<'PY' > benchmark-tasks.md
+          import pathlib, re
+          roots = {
+              "android_world": pathlib.Path("/tmp/arena/android_world"),
+              "MobileWorld": pathlib.Path("/tmp/arena/MobileWorld"),
+              "droidagent": pathlib.Path("/tmp/arena/droidagent"),
+          }
+          print("# 三大靶场任务清单（真实存在的关卡定义）\n")
+          print("| 靶场 | 任务文件数 | 任务定义行数 | 典型目录 |")
+          print("| --- | --- | --- | --- |")
+          for name, root in roots.items():
+              if not root.exists():
+                  print(f"| {name} | 未拉取 | - | - |")
+                  continue
+              files = [p for p in root.rglob("*.py")
+                       if re.search(r"(task|task_eval|eval)", p.name, re.I)
+                       and ".git" not in p.parts]
+              lines = 0
+              for p in files:
+                  try:
+                      lines += len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
+                  except Exception:
+                      pass
+              tops = sorted({p.parent.relative_to(root).as_posix() for p in files})[:3]
+              print(f"| {name} | {len(files)} | {lines} | {'、'.join(tops) if tops else '-'} |")
+          print("\n说明：以上是靶场仓库里**真实落地的任务定义**数量；这些任务需要各自 AVD + 被测 App + 模型 Key 才能驱动智能体执行。")
+          print("《万物之影》侧的可执行关卡（跨应用操作/检索/定时/重启/沙箱等）由 scripts/android_e2e.py 在真实模拟器产出 levels.md。")
+          PY
+          cat benchmark-tasks.md
+
+      - name: Upload task inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-tasks
+          path: benchmark-tasks.md
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Upload arena manifest
         uses: actions/upload-artifact@v4
         with:
