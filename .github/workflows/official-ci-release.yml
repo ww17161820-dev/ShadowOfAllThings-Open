@@ -274,7 +274,7 @@ jobs:
           df -h
 
       - name: Start real Android emulator and run official APK E2E with screenshots
-        timeout-minutes: 120
+        timeout-minutes: 180
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"

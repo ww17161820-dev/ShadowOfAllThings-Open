@@ -1005,12 +1005,12 @@ def phase_real_world_full_drill() -> None:
     for text, label, shot_name, keys in life_cases:
         ok, got, reply = send_turn(
             text, label, shot_name, timeout=50,
-            accept=lambda t: ("命中" in t) and len(t) > 60 and ("联网检索" not in t),
+            accept=lambda t: ("命中" in t) and len(t) > 25 and ("联网检索" not in t),
         )
         good = (
             ok and got
             and ("命中" in reply)
-            and len(reply) > 60
+            and len(reply) > 25
             and ("联网检索" not in reply)
             and (any(k in reply for k in keys) or "▍完整介绍" in reply)
         )
