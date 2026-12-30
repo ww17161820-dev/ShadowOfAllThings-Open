@@ -20,9 +20,8 @@ object AccessibilityBridge {
         serviceRef.set(service)
     }
 
-    fun detach(service: ShadowAccessibilityService) {
+    fun detach(service: ShadowAccessibilityService): Boolean =
         serviceRef.compareAndSet(service, null)
-    }
 
     fun service(): ShadowAccessibilityService? = serviceRef.get()
 

@@ -222,8 +222,11 @@ class ShadowAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
-            AccessibilityBridge.detach(this)
-            com.shadow.allthings.core.GlobalUiActions.syncA11y("看屏操控未授权：去系统设置开启无障碍")
+            // 只有「当前实例」被销毁才把状态改成未授权；系统重绑时新实例可能先连上，
+            // 旧实例后销毁，无条件写 false 会把已经授权的状态误标成未授权。
+            if (AccessibilityBridge.detach(this)) {
+                com.shadow.allthings.core.GlobalUiActions.syncA11y("看屏操控未授权：去系统设置开启无障碍")
+            }
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
             super.onDestroy()

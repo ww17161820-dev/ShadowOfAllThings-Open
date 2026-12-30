@@ -341,7 +341,8 @@ def enable_accessibility_services(force: bool = False, verify: bool = True) -> N
     if force:
         adb("shell", "settings", "put", "secure", "enabled_accessibility_services", "")
         adb("shell", "settings", "put", "secure", "accessibility_enabled", "0")
-        time.sleep(1.2)
+        # 关闭后必须给系统足够时间真正处理这次解绑，否则两次写入会被合并成「没变化」，不会重新绑定
+        time.sleep(3.5)
     adb("shell", "settings", "put", "secure", "enabled_accessibility_services", services)
     adb("shell", "settings", "put", "secure", "accessibility_enabled", "1")
     time.sleep(2.0)
@@ -352,6 +353,44 @@ def enable_accessibility_services(force: bool = False, verify: bool = True) -> N
     bound = "ShadowAccessibilityService" in dump and "AssistantAccessibilityService" in dump
     log(f"无障碍服务真实授权：bound={bound}")
     check("系统无障碍服务已真实开启（看屏 + 文字助手）", bound)
+
+
+def ensure_a11y(label: str = "", timeout: float = 18.0) -> bool:
+    """随时校验收屏授权；被系统解除时像真人一样重新拨开关并等回连。"""
+    if wait_text(["看屏已授权"], timeout=1.2, label=f"看屏授权自检({label})"):
+        return True
+    log(f"看屏授权丢失（{label}），重新拨动无障碍开关…")
+    enable_accessibility_services(force=True, verify=False)
+    ok = wait_text(["看屏已授权"], timeout=timeout, label=f"看屏授权恢复({label})")
+    if not ok:
+        log(f"第一次回连失败（{label}），再拨一次…")
+        enable_accessibility_services(force=True, verify=False)
+        ok = wait_text(["看屏已授权"], timeout=timeout, label=f"看屏授权二次恢复({label})")
+    log(f"看屏授权恢复：{ok}")
+    return ok
+
+
+def hard_kill_app() -> bool:
+    """真正杀死进程但不用 force-stop：force-stop 会让系统解除无障碍绑定且无法自动重绑。
+
+    优先 adb root + kill -9（系统会像对待崩溃一样自动重绑无障碍服务）；拿不到 root 才回退 force-stop。
+    """
+    adb("shell", "input", "keyevent", "3")  # 先回桌面，避免前台进程被系统立刻重启
+    time.sleep(1.2)
+    try:
+        adb("root", timeout=40)
+        time.sleep(2.0)
+        adb("wait-for-device", timeout=60)
+        pid = adb("shell", "pidof", PKG, timeout=20).strip().split()
+        if not pid:
+            raise RuntimeError("pidof 未拿到进程号")
+        adb("shell", "kill", "-9", pid[0], timeout=20)
+        log(f"已 root kill -9 强杀进程：pid={pid[0]}")
+        return True
+    except Exception as e:
+        log(f"root 强杀不可用（{e}），回退 force-stop")
+        adb("shell", "am", "force-stop", PKG, timeout=30)
+        return False
 
 
 def ensure_app_foreground() -> None:
@@ -665,6 +704,7 @@ def phase_phd_real_human_test() -> None:
     wait_new_reply(baseline, timeout=12, label="打开设置结果")
     goto_chat_home()
     baseline2 = {n["text"] for n in dump_nodes() if n["text"]}
+    ensure_a11y("两步动作前")
     sent_click = prefill_chinese_and_send("打开设置然后点击网络和互联网", "跨软件：打开设置并点击网络和互联网")
     fg2 = wait_fg_package("settings", timeout=30)
     click_ok = wait_text(
@@ -1163,6 +1203,7 @@ def phase_real_world_full_drill() -> None:
         check("14,640 张职业卡真实加载并展开五步 SOP", career_panel_ok and sop_tap and sop_ok)
 
     goto_chat_home()
+    ensure_a11y("职业卡执行前")
     baseline = {n["text"] for n in dump_nodes() if n["text"]}
     sent_career = prefill_chinese_and_send("执行职业卡 互联网与软件 项目经理 月度复盘", "职业卡：真实执行五步 SOP")
     time.sleep(1.2)
@@ -1229,7 +1270,7 @@ def phase_real_world_full_drill() -> None:
     remember_ok = ok and got and "已记入情景记忆" in reply and "周明" in reply
     alarm_before = adb("shell", "dumpsys", "alarm", timeout=40)
     alarm_before_ok = (PKG in alarm_before) and ("AlarmReceiver" in alarm_before or "ALARM_WORKFLOW" in alarm_before)
-    adb("shell", "am", "force-stop", PKG, timeout=30)
+    hard_kill_app()
     time.sleep(2.0)
     killed = not app_alive()
     log(f"强杀应用进程：killed={killed}")
@@ -1237,9 +1278,8 @@ def phase_real_world_full_drill() -> None:
     restart_home = wait_text(["万物之影", "待机", "博士"], timeout=45, label="强杀重启后首页")
     time.sleep(8.0)
     shot("67_after_restart_home.png")
-    # 强杀会解除无障碍绑定：像真人一样重新拨一次开关，恢复真实看屏/点击能力
-    enable_accessibility_services(force=True, verify=False)
-    a11y_back = wait_text(["看屏已授权"], timeout=25, label="强杀重启后无障碍回连")
+    # 强杀后无障碍可能被系统解除：像真人一样重新拨一次开关，恢复真实看屏/点击能力
+    a11y_back = ensure_a11y("强杀重启后", timeout=20)
     log(f"强杀重启后无障碍回连：{a11y_back}")
     restart_strip = wait_text(["看屏已授权", "正常记忆", "全库"], timeout=15, label="重启后状态条还原")
     alarm_after_ok = False
@@ -1327,6 +1367,7 @@ def main() -> int:
     tap(["收起"], "收起因果自传", timeout=8)
     time.sleep(1.0)
 
+    ensure_a11y("无障碍自修前")
     a11y_node = reveal_quick_pill("无障碍自修")
     if a11y_node:
         tap_node(a11y_node, "首页快捷胶囊 无障碍自修")
@@ -1413,6 +1454,7 @@ def main() -> int:
     tap(["关闭"], "关闭下载面板", timeout=8)
     time.sleep(0.8)
 
+    ensure_a11y("浏览器 UA 前")
     if tap(["UA 手机"], "浏览器 UA 切换手机→桌面", timeout=8):
         # 切换 UA 会触发 WebView 整页重载，主线程可能短暂繁忙，给足等待时间
         ua_desktop = wait_text(["UA 桌面"], timeout=25, label="UA 桌面态")
@@ -1550,6 +1592,7 @@ def main() -> int:
         skill_count_node is not None,
         (skill_count_node or {}).get("text", "")[:60],
     )
+    ensure_a11y("3D 方位估算前")
     if tap(["3D 方位估算"], "3D 方位估算按钮", timeout=8):
         time.sleep(1.2)
         nodes = dump_nodes()
@@ -1649,6 +1692,7 @@ def main() -> int:
 
     # 回到首页检查无障碍授权已体现在 UI 状态
     goto_chat_home()
+    ensure_a11y("看屏授权复核前")
     tap_desc("底部导航：浏览器", "底部页签：浏览器（复核看屏授权）", timeout=10)
     a11y_ui_ok = wait_text(["看屏已授权"], timeout=12, label="浏览器状态条看屏已授权")
     shot("43_browser_a11y_granted.png")

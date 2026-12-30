@@ -333,10 +333,15 @@ object OmniAssistantHub {
                 add("Network and internet")
             }
         }.distinct()
-        val deadline = System.currentTimeMillis() + 3500
+        val own = "com.shadow.allthings"
+        val deadline = System.currentTimeMillis() + 4000
         while (System.currentTimeMillis() < deadline) {
-            for (c in candidates) {
-                if (AssistantAccessibilityService.clickNodeByText(c)) return "已点击「$c」。"
+            // 必须等目标 App 真的到前台再点：否则会点中聊天里自己刚发的那句话（假成功）
+            val fg = com.shadow.allthings.automation.AccessibilityBridge.currentPackage()
+            if (fg.isNotEmpty() && !fg.startsWith(own)) {
+                for (c in candidates) {
+                    if (AssistantAccessibilityService.clickNodeByText(c)) return "已点击「$c」。"
+                }
             }
             try {
                 Thread.sleep(150)
@@ -344,7 +349,7 @@ object OmniAssistantHub {
                 break
             }
         }
-        return "没点到「$target」：当前界面没有这段文字，或「文字助手操控」无障碍未开启。"
+        return "没点到「$target」：目标界面未到前台、没有这段文字，或「文字助手操控」无障碍未开启。"
     }
 
     /**
