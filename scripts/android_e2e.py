@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import shlex
@@ -1787,6 +1788,45 @@ def main() -> int:
     log(f"检查项合计：{len(CHECKS)} 项，通过 {len(CHECKS) - len(failed)} 项，失败 {len(failed)} 项")
     if failed:
         log("失败检查项：" + "；".join(failed))
+
+    # ---- 关卡成绩单：对齐 MobileWorld / DroidAgent 的 task → verification 评测结构 ----
+    # 每一关 = 一条真实目标（跨应用操作 / 信息检索 / 自主探索 / 操控闭环），带证据与判定。
+    levels = [
+        {
+            "level": index,
+            "goal": name,
+            "result": "PASS" if good else "FAIL",
+            "evidence": detail[:300],
+        }
+        for index, (name, good, detail) in enumerate(CHECKS, 1)
+    ]
+    summary = {
+        "app": "com.shadow.allthings",
+        "total": len(levels),
+        "passed": sum(1 for item in levels if item["result"] == "PASS"),
+        "failed": sum(1 for item in levels if item["result"] == "FAIL"),
+        "levels": levels,
+    }
+    (OUT / "levels.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8", errors="replace"
+    )
+    board = [
+        "# 云端真机关卡成绩单",
+        "",
+        f"- 总关卡：{summary['total']}",
+        f"- 通过：{summary['passed']}",
+        f"- 失败：{summary['failed']}",
+        "",
+        "| 关卡 | 目标 | 结果 | 证据 |",
+        "| --- | --- | --- | --- |",
+    ]
+    for item in levels:
+        board.append(
+            f"| {item['level']} | {item['goal']} | {item['result']} | "
+            f"{item['evidence'].replace('|', '/')[:90]} |"
+        )
+    (OUT / "levels.md").write_text("\n".join(board) + "\n", encoding="utf-8", errors="replace")
+    log(f"关卡成绩单已生成：{OUT / 'levels.md'}（{summary['passed']}/{summary['total']} 通过）")
     log(f"截图总数：{len(SHOTS)} -> {', '.join(SHOTS)}")
     ok = alive and not fatal and not failed
     log("E2E_RESULT=" + ("PASS" if ok else "FAIL"))
