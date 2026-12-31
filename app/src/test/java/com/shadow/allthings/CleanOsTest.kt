@@ -182,7 +182,7 @@ class CleanOsTest {
         assertTrue(manifest.contains("android.intent.category.HOME"))
         assertTrue(manifest.contains("android.intent.category.DEFAULT"))
         val gradle = locate("app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50202"))
-        assertTrue(gradle.contains("versionName = \"5.2.3-anatomy\""))
+        assertTrue(gradle.contains("versionCode = 50300"))
+        assertTrue(gradle.contains("versionName = \"5.3.0-experts\""))
     }
 }

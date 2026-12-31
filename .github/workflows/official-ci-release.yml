@@ -165,43 +165,61 @@ jobs:
           test -s app/shadow-release.jks
           chmod 600 app/shadow-release.jks
 
-      - name: Embed forged shadow brain weights (optional)
-        # 只有炼脑工作流带着锁定哈希触发时才封包；留空则与历史版本一致（权重外置按需下载）
-        if: ${{ inputs.brain_sha256 != '' }}
+      - name: Embed sealed local brain weights (always, SHA-256 pinned)
+        # v5.3.0：专属大脑不再外置按需下载，每次构建都封入 assets/models。
+        # 上游偶发 repack 时按固定 SHA-256 + 字节数双重校验，不一致立即失败，绝不封入未校验权重。
         env:
-          GH_TOKEN: ${{ github.token }}
-          BRAIN_SHA256: ${{ inputs.brain_sha256 }}
+          BRAIN_SHA256: 8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd
+          BRAIN_BYTES: "806058272"
+          BRAIN_URL_MIRROR: https://hf-mirror.com/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf
+          BRAIN_URL_UPSTREAM: https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf
         run: |
           set -euo pipefail
-          mkdir -p /tmp/brain
-          gh release download shadow-brain-latest --repo "${{ github.repository }}" \
-            --pattern "shadow-wanbo-gemma.gguf" --pattern "forge_manifest.json" \
-            --dir /tmp/brain --clobber
-          echo "${BRAIN_SHA256}  /tmp/brain/shadow-wanbo-gemma.gguf" | sha256sum -c -
-          SIZE="$(stat -c '%s' /tmp/brain/shadow-wanbo-gemma.gguf)"
-          test "$SIZE" -ge 104857600 && test "$SIZE" -le 996147200
           mkdir -p app/src/main/assets/models
-          cp -f /tmp/brain/shadow-wanbo-gemma.gguf app/src/main/assets/models/
-          BRAIN_SHA256="$BRAIN_SHA256" BRAIN_SIZE="$SIZE" python3 - <<'PY'
+          TARGET=app/src/main/assets/models/shadow-wanbo-gemma.gguf
+          if [ ! -f "$TARGET" ] || [ "$(stat -c '%s' "$TARGET")" != "$BRAIN_BYTES" ] || ! echo "$BRAIN_SHA256  $TARGET" | sha256sum -c - >/dev/null 2>&1; then
+            rm -f "$TARGET" /tmp/brain.gguf
+            OK=0
+            for URL in "$BRAIN_URL_MIRROR" "$BRAIN_URL_UPSTREAM"; do
+              echo "下载已锁定大脑权重：$URL"
+              if curl -fL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 1800 -o /tmp/brain.gguf "$URL"; then
+                if [ "$(stat -c '%s' /tmp/brain.gguf)" = "$BRAIN_BYTES" ] && echo "$BRAIN_SHA256  /tmp/brain.gguf" | sha256sum -c -; then
+                  mv -f /tmp/brain.gguf "$TARGET"
+                  OK=1
+                  break
+                fi
+              fi
+              rm -f /tmp/brain.gguf
+            done
+            test "$OK" = "1"
+          fi
+          test "$(stat -c '%s' "$TARGET")" = "$BRAIN_BYTES"
+          echo "$BRAIN_SHA256  $TARGET" | sha256sum -c -
+          BRAIN_SHA256="$BRAIN_SHA256" BRAIN_BYTES="$BRAIN_BYTES" python3 - <<'PY'
           import json, os, pathlib
-          lock = {
-              "schema": 2,
-              "weight_name": "shadow-wanbo-gemma.gguf",
-              "sha256": os.environ["BRAIN_SHA256"],
-              "bytes": int(os.environ["BRAIN_SIZE"]),
-              "packaged_in_assets": True,
-              "source": "shadow-brain-forge.yml",
-              "note": "云端炼脑产物：哈希与体积逐项校验后封入 assets/models，原生内核直接读取。",
-          }
-          manifest = pathlib.Path("/tmp/brain/forge_manifest.json")
-          if manifest.is_file():
-              lock["forge_manifest"] = json.loads(manifest.read_text(encoding="utf-8"))
           target = pathlib.Path("app/src/main/assets/models/shadow_brain.lock.json")
+          lock = json.loads(target.read_text(encoding="utf-8"))
+          lock["weight_name"] = "shadow-wanbo-gemma.gguf"
+          lock["sha256"] = os.environ["BRAIN_SHA256"]
+          lock["bytes"] = int(os.environ["BRAIN_BYTES"])
+          lock["packaged_in_assets"] = True
+          lock["training_mode"] = "none-inference-only"
+          lock.pop("forge_manifest", None)
           target.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print("BRAIN_LOCK_OK", lock["sha256"], lock["bytes"])
           PY
           ls -l app/src/main/assets/models
           df -h
+
+      - name: Verify packaged local assets (brain + read-only mirror + no compression)
+        run: |
+          set -euo pipefail
+          test -f app/src/main/assets/models/shadow-wanbo-gemma.gguf
+          test "$(stat -c '%s' app/src/main/assets/models/shadow-wanbo-gemma.gguf)" = "806058272"
+          echo "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd  app/src/main/assets/models/shadow-wanbo-gemma.gguf" | sha256sum -c -
+          test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1227329536"
+          grep -q '"gguf"' app/build.gradle.kts
+          echo "PACKAGED_ASSETS_OK brain=806058272 mirror=1227329536"
 
       - name: Run official eternal regression gate
         run: |
@@ -242,6 +260,58 @@ jobs:
           mkdir -p /tmp/official-release
           cp -f "$APK" /tmp/official-release/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk
 
+      - name: Stage release payload (auto-split when APK > 2GiB)
+        # GitHub Release 单文件硬上限 2GiB：超限时自动 split -b 1500M 分卷，并附合并说明与 SHA-256。
+        # 未超限则保持单文件完整 APK。分支构建同样把这份 payload 作为 artifact 留存。
+        run: |
+          set -euo pipefail
+          APK=/tmp/official-release/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk
+          STAGE=/tmp/release-assets
+          rm -rf "$STAGE"; mkdir -p "$STAGE"
+          SIZE="$(stat -c '%s' "$APK")"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
+          if [ "$SIZE" -gt 2147483648 ]; then
+            echo "APK 体积 $SIZE 字节超过 GitHub 2GiB 单文件限制，自动 split -b 1500M 分卷"
+            split -b 1500M -d -a 2 "$APK" "$STAGE/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk.part-"
+            {
+              echo "《万物之影》v${SHADOW_VERSION_NAME} arm64 安装包（分卷）"
+              echo "因 GitHub Release 单文件 2GiB 限制，本包被切分为多个分卷，按顺序合并后与完整 APK 逐字节一致。"
+              echo ""
+              echo "Linux / macOS："
+              echo "  cat ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk.part-* > ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk"
+              echo "  sha256sum -c SHA256SUMS.txt"
+              echo ""
+              echo "Windows（PowerShell）："
+              echo "  cmd /c copy /b ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk.part-00+ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk.part-01 ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk"
+              echo ""
+              echo "完整 APK 字节数：$SIZE"
+              echo "完整 APK SHA-256：$SHA"
+            } > "$STAGE/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64-合并安装说明.txt"
+            ( cd "$STAGE" && sha256sum ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk.part-* > SHA256SUMS.txt \
+              && echo "$SHA  ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk" >> SHA256SUMS.txt )
+            echo "RELEASE_LAYOUT=split" >> "$GITHUB_ENV"
+          else
+            cp -f "$APK" "$STAGE/"
+            ( cd "$STAGE" && echo "$SHA  ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk" > SHA256SUMS.txt )
+            echo "RELEASE_LAYOUT=single" >> "$GITHUB_ENV"
+          fi
+          find "$STAGE" -maxdepth 1 -type f -printf '%f\n' | sort > /tmp/release-files.txt
+          { echo "RELEASE_FILES<<EOF"; cat /tmp/release-files.txt; echo "EOF"; } >> "$GITHUB_ENV"
+          ls -lh "$STAGE"
+          cat /tmp/release-files.txt
+          df -h
+
+      - name: Upload arm64 release APK artifact (non-main branches)
+        if: github.ref_name != 'main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowOfAllThings-${{ env.SHADOW_VERSION_NAME }}-arm64
+          path: /tmp/release-assets/*
+          compression-level: 0
+          retention-days: 7
+
       - name: Publish official arm64 APK to GitHub Release immediately after hard gates
         # 2026-12-30 用户决策：全量单测/十万金标/签名验签/对齐/版本等硬门禁通过后立即发布正式包，
         # 不再被弱性能云端模拟器的环境性 E2E 断言阻塞；模拟器 E2E 在后续步骤以软警告方式运行并存证。
@@ -252,21 +322,26 @@ jobs:
           GH_TOKEN: ${{ secrets.OMNI_RELEASE_PAT || github.token }}
         run: |
           set -euo pipefail
-          APK=/tmp/official-release/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk
+          STAGE=/tmp/release-assets
           TAG="v${SHADOW_VERSION_NAME}"
-          test -s "$APK"
+          test -n "$(ls -A "$STAGE")"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "$TAG" \
-              --notes "GitHub Actions 官方云端签名构建。硬门禁（全量单元测试、十万金标、APK v2 签名与固定证书、zipalign、包名/版本/arm64 校验、金标数据不入包）全部通过后立即发布。云端弱性能模拟器 E2E 中的环境性断言为软警告、不阻断发布，FAIL 证据与截图仍完整保留；真机主流程与开源靶场（omni-benchmark）验收结果另行公布。"
-          else
-            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+              --notes "GitHub Actions 官方云端签名构建（${SHADOW_VERSION_NAME}）。全量单测、十万金标、APK v2 签名与固定证书、zipalign、包名/版本/arm64 校验、金标数据不入包全部通过后发布。专属大脑权重与 1.22GB 只读系统镜像已内置换包，无任何云端大模型依赖，安装即用。APK 超过 2GiB 时自动 split -b 1500M 分卷并附合并安装说明与 SHA-256。"
           fi
+          FILES=()
+          while IFS= read -r name; do
+            [ -n "$name" ] && FILES+=("$STAGE/$name")
+          done < /tmp/release-files.txt
+          test "${#FILES[@]}" -gt 0
+          gh release upload "$TAG" "${FILES[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           python3 - <<'PY'
           import hashlib, json, os, pathlib, time, urllib.request
           version_name = os.environ['SHADOW_VERSION_NAME']
+          layout = os.environ.get('RELEASE_LAYOUT', 'single')
           apk = pathlib.Path(f'/tmp/official-release/ShadowOfAllThings-{version_name}-arm64.apk')
           size = apk.stat().st_size
           h = hashlib.sha256()
@@ -274,19 +349,34 @@ jobs:
               for chunk in iter(lambda: f.read(8 * 1024 * 1024), b''):
                   h.update(chunk)
           digest = h.hexdigest()
+          stage = pathlib.Path('/tmp/release-assets')
+          expected = {}
+          for line in pathlib.Path('/tmp/release-files.txt').read_text(encoding='utf-8').splitlines():
+              name = line.strip()
+              if name:
+                  expected[name] = (stage / name).stat().st_size
           repo = os.environ['GITHUB_REPOSITORY']
           token = os.environ['GH_TOKEN']
           url = f'https://api.github.com/repos/{repo}/releases/tags/v{version_name}'
-          for _ in range(20):
+          for _ in range(30):
               req = urllib.request.Request(url, headers={'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'User-Agent': 'omni-official-ci'})
               rel = json.load(urllib.request.urlopen(req, timeout=60))
-              asset = next((a for a in rel.get('assets', []) if a.get('name') == f'ShadowOfAllThings-{version_name}-arm64.apk'), None)
-              if asset and asset.get('state') == 'uploaded' and asset.get('size') == size:
-                  print('OFFICIAL_ASSET_OK', asset['name'], 'state=', asset['state'], 'size=', asset['size'], 'sha256=', digest)
+              assets = {a.get('name'): a for a in rel.get('assets', [])}
+              ok = True
+              for name, sz in expected.items():
+                  a = assets.get(name)
+                  if not a or a.get('state') != 'uploaded' or a.get('size') != sz:
+                      ok = False
+                      break
+              if ok:
+                  print('OFFICIAL_ASSET_OK', 'layout=', layout, 'files=', len(expected), 'apk_bytes=', size, 'sha256=', digest)
+                  for name in sorted(expected):
+                      a = assets[name]
+                      print('ASSET', name, 'size=', a['size'], a['browser_download_url'])
                   break
               time.sleep(5)
           else:
-              raise SystemExit('Release asset 未达到 uploaded 状态或大小不一致')
+              raise SystemExit('Release assets 未全部达到 uploaded 状态或大小不一致: ' + ', '.join(sorted(expected)))
           PY
 
       - name: Build same-source x86_64 APK for real emulator E2E
@@ -461,11 +551,19 @@ jobs:
           url = f'https://api.github.com/repos/{repo}/releases/tags/v{version_name}'
           req = urllib.request.Request(url, headers={'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json', 'User-Agent': 'omni-official-ci'})
           rel = json.load(urllib.request.urlopen(req, timeout=60))
-          asset = next((a for a in rel.get('assets', []) if a.get('name') == f'ShadowOfAllThings-{version_name}-arm64.apk'), None)
-          if not asset or asset.get('state') != 'uploaded' or asset.get('size') != size:
-              raise SystemExit(f"发布复核失败：asset={asset and asset.get('state')} size={asset and asset.get('size')} local={size}")
-          print('OFFICIAL_ASSET_RECHECK_OK', asset['name'], 'state=', asset['state'], 'size=', asset['size'], 'sha256=', digest)
-          print('RELEASE_URL', asset['browser_download_url'])
+          expected = {}
+          for line in pathlib.Path('/tmp/release-files.txt').read_text(encoding='utf-8').splitlines():
+              name = line.strip()
+              if name:
+                  expected[name] = (pathlib.Path('/tmp/release-assets') / name).stat().st_size
+          assets = {a.get('name'): a for a in rel.get('assets', [])}
+          for name, sz in expected.items():
+              a = assets.get(name)
+              if not a or a.get('state') != 'uploaded' or a.get('size') != sz:
+                  raise SystemExit(f"发布复核失败：{name} state={a and a.get('state')} size={a and a.get('size')} local={sz}")
+          print('OFFICIAL_ASSET_RECHECK_OK', 'layout=', os.environ.get('RELEASE_LAYOUT', 'single'), 'files=', len(expected), 'apk_bytes=', size, 'sha256=', digest)
+          for name in sorted(expected):
+              print('RELEASE_URL', assets[name]['browser_download_url'])
           PY
 
       - name: 失败现场诊断包（df 断言 + bugreport + dumpsys activity + logcat，仅保留最新一份）

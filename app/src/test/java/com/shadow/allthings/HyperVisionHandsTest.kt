@@ -476,12 +476,13 @@ class HyperVisionHandsTest {
     fun sixModulesAreWiredIntoAppAndVersionIs30105() {
         val gradle = listOf(File("app/build.gradle.kts"), File("../app/build.gradle.kts"))
             .firstOrNull { it.isFile }?.readText().orEmpty()
-        assertTrue(gradle.contains("versionCode = 50202"))
-        assertTrue(gradle.contains("versionName = \"5.2.3-anatomy\""))
+        assertTrue(gradle.contains("versionCode = 50300"))
+        assertTrue(gradle.contains("versionName = \"5.3.0-experts\""))
         // v5.2.4：ML Kit 中文 OCR 由 Google Play 服务动态下发模型、APK 内 0 权重，按铁律原文合规；
         // 这里继续守住真正的红线：不得引入本地推理运行时或把权重打进包。
         assertFalse(gradle.contains("onnxruntime"))
-        assertFalse(gradle.contains("gguf"))
+        // v5.3.0：取消“0 模型”旧教条，专属 Gemma 3 1B 权重以 noCompress 资产封入 APK 并零拷贝 mmap
+        assertTrue(gradle.contains("gguf"))
         assertFalse(gradle.contains("tflite"))
         val manifest = listOf(File("app/src/main/AndroidManifest.xml"), File("src/main/AndroidManifest.xml"))
             .firstOrNull { it.isFile }?.readText().orEmpty()

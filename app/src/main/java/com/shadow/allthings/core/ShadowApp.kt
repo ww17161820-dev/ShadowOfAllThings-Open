@@ -75,8 +75,8 @@ class ShadowApp : Application(), androidx.work.Configuration.Provider {
                 androidx.work.WorkManager.getInstance(this@ShadowApp)
             }.onFailure { Log.w("ShadowApp", "WorkManager 初始化失败", it) }
         }
-        // 首启后台预拷专属大脑权重（≈0.8GB 绝不占主线程），首条对话直接命中原生内核。
-        // 60 秒内连环崩溃时进安全模式：先跳过 0.8GB 预拷，保证用户一定进得去。
+        // 专属大脑权重已作为未压缩资产封在 APK 内，首条对话按 fd 零拷贝 mmap 直接加载；
+        // 不再在首启后台复制 0.8GB 到私有目录（避免双份存储与首启 IO）。
         if (com.shadow.allthings.core.CrashShield.isSafeMode()) {
             kotlinx.coroutines.CoroutineScope(SupervisorJob() + com.shadow.allthings.core.HeavyWork.dispatcher).launch {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
@@ -85,16 +85,6 @@ class ShadowApp : Application(), androidx.work.Configuration.Provider {
                         title = "启动进入安全模式",
                         detail = com.shadow.allthings.core.CrashShield.summary().summary().take(300),
                         source = "crash-shield"
-                    )
-                }
-            }
-        } else {
-            kotlinx.coroutines.CoroutineScope(SupervisorJob() + com.shadow.allthings.core.HeavyWork.dispatcher).launch {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
-                    com.shadow.allthings.dialog.NativeBrainRuntime.ensureWeights(
-                        this@ShadowApp,
-                        java.io.File(filesDir, "models"),
-                        com.shadow.allthings.model.ModelGovernance.qwen06b.fileName
                     )
                 }
             }
@@ -781,15 +771,17 @@ object AppGraph {
                 "$a11y；网络 ${network.state.value.label}（${network.state.value.transport}）；" +
                     "待办任务 ${tasks.pendingCount()} 条"
             }, chatbook, memoryFlow)
-            // 本机零网络原生推理：权重已落地且内核已编入时优先，否则回落端口外援 / 规则大脑
+            // 本机零网络原生推理：权重已封在 APK 内时直接按 fd 零拷贝 mmap，不再向私有目录预拷 0.8GB，
+            // 避免 806MB 双份占用；仅当包内没有权重时才回落旧的文件落地路径。
             val nativeBrain by lazy {
                 val modelsDir = java.io.File(appContext.filesDir, "models")
                 val fileName = com.shadow.allthings.model.ModelGovernance.qwen06b.fileName
-                // 首启把 APK 内封包的权重拷到私有目录（没有封包时返回 null，照实回落）
-                runCatching {
-                    com.shadow.allthings.dialog.NativeBrainRuntime.ensureWeights(appContext, modelsDir, fileName)
+                com.shadow.allthings.dialog.NativeBrainRuntime.forPackaged(appContext, fileName) ?: run {
+                    runCatching {
+                        com.shadow.allthings.dialog.NativeBrainRuntime.ensureWeights(appContext, modelsDir, fileName)
+                    }
+                    com.shadow.allthings.dialog.NativeBrainRuntime.forInstalled(modelsDir, fileName)
                 }
-                com.shadow.allthings.dialog.NativeBrainRuntime.forInstalled(modelsDir, fileName)
             }
             brain = ModelBrain(
                 local = localBrain,

@@ -281,7 +281,8 @@ private fun runTruthAudit(): String {
     val stats = MobileCommandTranspiler.classify(cards.map { it.name to it.body })
     val kernel = NativeBrainRuntime.diagnose(
         java.io.File(AppGraph.appContext.filesDir, "models"),
-        ModelGovernance.qwen06b.fileName
+        ModelGovernance.qwen06b.fileName,
+        AppGraph.appContext
     )
     return buildString {
         append(CapabilityTruthRegistry.summary())

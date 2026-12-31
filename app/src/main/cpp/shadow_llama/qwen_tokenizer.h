@@ -32,6 +32,9 @@ void sl_tok_free(sl_tokenizer *tok);
 /* 文本 → token id 序列；返回写入数量，max_ids 不足时截断并返回已写入数。 */
 int sl_tok_encode(const sl_tokenizer *tok, const char *text, int *out_ids, int max_ids);
 
+/* 精确查词表里某个 token 串的 id（如 <bos> / <start_of_turn>）；不存在返回 -1。 */
+int sl_tok_lookup(const sl_tokenizer *tok, const char *text);
+
 /* 单个 token → UTF-8 字节串；返回字节数（可能为 0，如控制符）。 */
 int sl_tok_piece(const sl_tokenizer *tok, int id, char *out, size_t out_size);
 

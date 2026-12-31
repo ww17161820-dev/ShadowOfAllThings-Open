@@ -26,6 +26,9 @@ typedef void (*sl_delta_fn)(void *user, const char *text, int len);
 typedef int (*sl_cancel_fn)(void *user);
 
 sl_session *sl_session_open(const char *path, int n_ctx, char *err, size_t err_size);
+/* 从 APK 内未压缩资产的 fd 区间零拷贝打开（mmap 后不持有 fd）；语义同 sl_session_open。 */
+sl_session *sl_session_open_fd(int fd, int64_t offset, int64_t length, int n_ctx, char *err,
+                               size_t err_size);
 void sl_session_close(sl_session *s);
 
 /* 会话配置单行串：layers=..|embd=..|heads=..|kv=..|ff=..|ctx=..|vocab=..|arch=.. */

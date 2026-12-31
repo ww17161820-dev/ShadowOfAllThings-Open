@@ -38,7 +38,7 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * v5.2.3-anatomy 终极验收：
+ * v5.3.0-experts 终极验收：
  *  P0 DoctorLifeKernel + ContextAssembler 预算装配；
  *  P1 DeepDiscourseEngine 统一话语状态；
  *  P2 全库分层因果索引子图接入议会；
@@ -416,8 +416,8 @@ class WanboOmni50000Test {
     fun p5_version_files_wiring_and_data_invariants_hold() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50202"))
-        assertTrue(gradle.contains("versionName = \"5.2.3-anatomy\""))
+        assertTrue(gradle.contains("versionCode = 50300"))
+        assertTrue(gradle.contains("versionName = \"5.3.0-experts\""))
         // 数据零减少
         val mirror = File(root, "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so")
         assertTrue(mirror.isFile)
