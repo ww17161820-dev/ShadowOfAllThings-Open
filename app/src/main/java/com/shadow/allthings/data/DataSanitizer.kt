@@ -13,7 +13,7 @@ package com.shadow.allthings.data
  */
 object DataSanitizer {
 
-    private val htmlTag = Regex("</?[a-zA-Z][a-zA-Z0-9]*(\\s[^<>]*)?/?>")
+    private val htmlTag = Regex("<(?:!--[\\s\\S]*?--|!DOCTYPE[^>]*|/?[a-zA-Z][a-zA-Z0-9]*(\\s[^<>]*)?/?)\\s*>", RegexOption.IGNORE_CASE)
     private val htmlEntity = Regex("&(?:nbsp|amp|lt|gt|quot|apos|#\\d+|#x[0-9a-fA-F]+);")
     private val punctuationRun = Regex("([！!。？?，,～~、])\\1+")
     private val mojibake = Regex("[\\u00c0-\\u00ff\\u00a1-\\u00bf\\u2010-\\u2015\\u2020\\u2021\\u20ac\\u2022]{3,}")
@@ -40,6 +40,8 @@ object DataSanitizer {
         }
         s = punctuationRun.replace(s) { it.groupValues[1] }
         s = controlChar.replace(s, "")
+        // 逐条修复：剔除损坏字符与乱码碎片，而不是把整行数据丢掉
+        s = stripMojibake(s).replace("\uFFFD", "")
         // 标签剥离后留下的连续空白压平，保持换行结构
         s = Regex("[ \\t]{2,}").replace(s, " ")
         s = Regex(" *\\n *").replace(s, "\n")
@@ -52,26 +54,33 @@ object DataSanitizer {
         " "
     }
 
-    /** 损坏字符/乱码占比超阈值：该行不可信，召回时剔除。 */
-    fun isBroken(raw: String): Boolean {
-        if (raw.isEmpty()) return false
-        val bad = raw.count { it == '\uFFFD' }
-        if (bad >= 2 || bad.toDouble() / raw.length > 0.001) return true
-        if (hasMojibake(raw)) return true
-        if (controlChar.containsMatchIn(raw)) return true
-        return false
+    /** 乱码串必须含拉丁1字母，避免把中文破折号「———」等正常标点误判为乱码。 */
+    private fun garbageLength(raw: String): Int =
+        raw.count { it == '\uFFFD' } + controlChar.findAll(raw).sumOf { it.value.length } +
+            mojibake.findAll(raw).sumOf { run ->
+                if (run.value.any { c -> c in '\u00c0'..'\u00ff' }) run.value.length else 0
+            }
+
+    private fun stripMojibake(raw: String): String = mojibake.replace(raw) { run ->
+        if (run.value.any { c -> c in '\u00c0'..'\u00ff' }) "" else run.value
     }
 
-    /** 乱码串必须含拉丁1字母，避免把中文破折号「———」等正常标点误判为乱码。 */
-    private fun hasMojibake(raw: String): Boolean = mojibake.findAll(raw).any { run ->
-        run.value.any { it in '\u00c0'..'\u00ff' }
+    /**
+     * 仅判定「完全无法辨认的纯乱码垃圾碎片」：乱码字符占比 > 30% 且绝对数 >= 4。
+     * 其余带少量损坏字符的行一律由 [cleanText] 逐条修复保留，四大数据资产不减一条。
+     */
+    fun isPureGarbage(raw: String): Boolean {
+        if (raw.isEmpty()) return false
+        val bad = garbageLength(raw)
+        return bad >= 4 && bad.toDouble() / raw.length > 0.3
     }
 
     fun hasPlaceholder(raw: String): Boolean = placeholder.containsMatchIn(raw)
 
-    /** 召回降权：脏模板行不压过规范条目。 */
+    /** 召回降权：纯垃圾碎片剔除，脏模板行降权，修复后的正常行权重不变。 */
     fun qualityFactor(raw: String): Double = when {
-        isBroken(raw) -> 0.0
+        raw.isBlank() -> 0.0
+        isPureGarbage(raw) -> 0.0
         hasPlaceholder(raw) -> 0.4
         else -> 1.0
     }

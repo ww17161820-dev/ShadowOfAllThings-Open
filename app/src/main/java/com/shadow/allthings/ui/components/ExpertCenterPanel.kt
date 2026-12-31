@@ -53,7 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 万物专家中心（v5.3.0-experts，极简风）。
+ * 万物专家中心（v5.4.0-universal，极简风）。
  *
  * 只有四块：搜索框 + 筛选标签 + 结果卡片 + 详情 / 专家团。
  * 卡片如实标注：来源资产、质量等级、执行型/顾问型、离线/联网、风险等级；

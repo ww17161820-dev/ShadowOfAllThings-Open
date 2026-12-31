@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 专家团编排回归测试（v5.3.0-experts）：
+ * 专家团编排回归测试（v5.4.0-universal）：
  *  - 团长拆解、串行标注、步骤可追踪；
  *  - 工具白名单与顾问型拦截；
  *  - 高风险动作（转账/删除/安装/授权/设置/写文件）必须停在「待你确认」，不得调用执行器；

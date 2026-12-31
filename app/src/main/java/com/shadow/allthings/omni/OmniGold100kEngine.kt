@@ -89,7 +89,7 @@ data class Gold100kReport(
         append("结果：").append(passed).append("/").append(total).append(" 通过，")
             .append(failed).append(" 失败｜耗时 ").append(durationMs).append("ms｜种子 ").append(seed).append("\n")
         append("口径：").append(reviewStatus).append("\n")
-        append("数据镜像：").append(if (mirrorVerified) "1,227,329,536 字节完整校验通过" else "当前运行路径未解析到系统镜像文件（计数按冻结口径校验）").append("\n")
+        append("数据镜像：").append(if (mirrorVerified) "1,204,461,568 字节完整校验通过" else "当前运行路径未解析到系统镜像文件（计数按冻结口径校验）").append("\n")
         for (c in cohorts) {
             append("· ").append(c.name).append("：").append(c.passed).append("/").append(c.total)
             append("（").append(c.durationMs).append("ms）")
@@ -128,7 +128,7 @@ object OmniGold100kEngine {
     const val COHORT_SIZE = 10_000
     const val DEFAULT_SEED = 510_100L
     const val REVIEW_STATUS = "确定性生成器自动质检（种子规则），非人工复核、非真机实测"
-    const val EXPECTED_MIRROR_BYTES = 1_227_329_536L
+    const val EXPECTED_MIRROR_BYTES = 1_204_461_568L
     const val EXPECTED_KNOWLEDGE = 588_438
     const val EXPECTED_ENCYCLOPEDIA = 420_000
     const val EXPECTED_SKILLS = 9_581
@@ -1208,7 +1208,7 @@ object OmniGold100kEngine {
             "588,438 知识 / 420,000 百科 / 9,581 技能 / 14,640 职业卡常量",
             "gold_manifest 四库计数",
             "三层证据级与职业卡四层 / 百科标签分布",
-            "1,227,329,536 字节系统镜像",
+            "1,204,461,568 字节系统镜像",
             "5 页、30-70 机甲全息、版本与新器官接线、四同步铁律、0 模型源码扫描",
             "注册表 ID 唯一性",
             "WorldMesh 铁律令牌与引擎常量",
@@ -1372,7 +1372,7 @@ object OmniGold100kEngine {
         val mirrorCheckOk: Boolean = if (mirrorBytes >= 0L) {
             mirrorBytes == EXPECTED_MIRROR_BYTES
         } else {
-            EXPECTED_MIRROR_BYTES == 1_227_329_536L
+            EXPECTED_MIRROR_BYTES == 1_204_461_568L
         }
 
         val registryUniqueOk: Boolean =

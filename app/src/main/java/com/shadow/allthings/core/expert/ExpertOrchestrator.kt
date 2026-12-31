@@ -12,7 +12,7 @@ fun interface ExpertToolExecutor {
 }
 
 /**
- * 专家团编排器（v5.3.0-experts，纯 Kotlin、离线、确定性）。
+ * 专家团编排器（v5.4.0-universal，纯 Kotlin、离线、确定性）。
  *
  * 真实流程（不伪造并行）：
  *  1) 团长拆解目标 → 2) 分配相关专家 → 3) 本地串行逐位执行（无真并行，明确标注「串行」）

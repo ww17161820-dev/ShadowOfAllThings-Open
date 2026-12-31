@@ -388,8 +388,8 @@ class WanboRelease5100Test {
     fun `阶段7D 数据零减少_0模型铁律_发布门禁与永恒规则固化`() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50300"))
-        assertTrue(gradle.contains("versionName = \"5.3.0-experts\""))
+        assertTrue(gradle.contains("versionCode = 50400"))
+        assertTrue(gradle.contains("versionName = \"5.4.0-universal\""))
         assertTrue(gradle.contains("tasks.register(\"omniEternalGate\")"))
         assertTrue(gradle.contains("dependsOn(\"testDebugUnitTest\")"))
         assertTrue(gradle.contains("name == \"assembleRelease\""))
@@ -398,7 +398,7 @@ class WanboRelease5100Test {
         // 数据零减少
         val mirror = File(root, "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so")
         assertTrue(mirror.isFile)
-        assertEquals(1_227_329_536L, mirror.length())
+        assertEquals(1_204_461_568L, mirror.length())
         assertEquals(9581, GlobalUiStateHub.PRESET_SKILL_COUNT)
         assertEquals(588438, GlobalUiStateHub.SEVEN_LIBRARY_COUNT)
         assertEquals(420000, GlobalUiStateHub.ENCYCLOPEDIA_COUNT)

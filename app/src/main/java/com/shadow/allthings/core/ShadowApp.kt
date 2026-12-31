@@ -64,6 +64,10 @@ class ShadowApp : Application(), androidx.work.Configuration.Provider {
         super.onCreate()
         // 只做通知渠道这种"失败也无所谓"的事；核心装配全部交给首帧之后的 LaunchedEffect。
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { createChannels(this) }
+        // 端侧推理内存调度（llama.cpp / PocketPal AI 思路）：通用内存压力感知，大脑轻量常驻、告急降载
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+            com.shadow.allthings.runtime.ModelMemoryGovernor.attach(this@ShadowApp)
+        }
         // v5.2 崩溃护盾：先落好目录，后续任何未捕获异常都能写进 last_crash.json
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
             com.shadow.allthings.core.CrashShield.configure(filesDir)

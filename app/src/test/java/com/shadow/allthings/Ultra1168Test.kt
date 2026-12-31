@@ -213,10 +213,10 @@ class Ultra1168Test {
         val lib = locate("src/main/jniLibs/arm64-v8a/libshadow_system_ro.so")
         val json = JSONObject(manifest.readText())
         assertEquals(lib.length(), json.getLong("bytes"))
-        assertEquals(1_227_329_536L, json.getLong("bytes"))
+        assertEquals(1_204_461_568L, json.getLong("bytes"))
         val sha = SystemMirror.sha256(lib)
         assertEquals(json.getString("sha256").lowercase(), sha)
-        assertEquals("fd36da8cd0fb096f98789a85c89847536243fcd091301061d90e12ba85171938", sha)
+        assertEquals("f5ee16e522c374123916e9ecc945c1a8717a1a43c47b97895a9a8cb11d4823d8", sha)
 
         val tmp = File.createTempFile("shadow-sha-", ".bin")
         try {

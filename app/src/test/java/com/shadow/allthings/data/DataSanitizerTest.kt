@@ -16,6 +16,14 @@ class DataSanitizerTest {
     }
 
     @Test
+    fun `剥除整页 HTML 文档声明与注释`() {
+        val s = DataSanitizer.cleanText("<!DOCTYPE html>\n<html><!-- 注释 --><body><h1>城市：波士顿</h1></body></html>")
+        assertEquals("城市：波士顿", s.replace(Regex("\\s+"), " ").trim())
+        assertFalse(s.contains("DOCTYPE"))
+        assertFalse(s.contains("<!--"))
+    }
+
+    @Test
     fun `HTML 实体解码成正常字符`() {
         assertEquals("A & B <C> 你好", DataSanitizer.cleanText("A &amp; B &lt;C&gt; &#20320;&#22909;"))
         assertEquals("疑問驚嘆號", DataSanitizer.cleanText("疑問驚嘆號&nbsp;").trim())
@@ -33,12 +41,20 @@ class DataSanitizerTest {
     }
 
     @Test
-    fun `损坏字符与乱码判废`() {
-        assertTrue(DataSanitizer.isBroken("这里\uFFFD有\uFFFD损坏"))
-        assertTrue(DataSanitizer.isBroken("ä¸­æ–‡ 乱码"))
-        assertTrue(DataSanitizer.isBroken("文本\u0003含控制符"))
-        assertFalse(DataSanitizer.isBroken("这是完全正常的一段中文知识正文。"))
-        assertFalse(DataSanitizer.isBroken("第一点———第二点：正常中文破折号不是乱码"))
+    fun `少量损坏字符逐条修复保留而不是整行丢弃`() {
+        assertFalse(DataSanitizer.isPureGarbage("这里\uFFFD有\uFFFD损坏"))
+        assertEquals("这里有损坏", DataSanitizer.cleanText("这里\uFFFD有\uFFFD损坏"))
+        assertFalse(DataSanitizer.isPureGarbage("文本\u0003含控制符"))
+        assertEquals("文本含控制符", DataSanitizer.cleanText("文本\u0003含控制符"))
+        assertFalse(DataSanitizer.isPureGarbage("这是完全正常的一段中文知识正文。"))
+        assertFalse(DataSanitizer.isPureGarbage("第一点———第二点：正常中文破折号不是乱码"))
+    }
+
+    @Test
+    fun `纯乱码垃圾碎片才删除`() {
+        assertTrue(DataSanitizer.isPureGarbage("ä¸­æ–‡ 乱码"))
+        assertEquals("", DataSanitizer.cleanText("ä¸­æ–‡"))
+        assertEquals(0.0, DataSanitizer.qualityFactor("ä¸­æ–‡"), 0.0001)
     }
 
     @Test
@@ -46,7 +62,7 @@ class DataSanitizerTest {
         assertTrue(DataSanitizer.hasPlaceholder("專案實作紀錄：{專案名稱}"))
         assertTrue(DataSanitizer.hasPlaceholder("TODO: Complete the explanation"))
         assertEquals(0.4, DataSanitizer.qualityFactor("示例：{名称}"), 0.0001)
-        assertEquals(0.0, DataSanitizer.qualityFactor("\uFFFD\uFFFD乱码"), 0.0001)
+        assertEquals(1.0, DataSanitizer.qualityFactor("修复后的正常正文"), 0.0001)
         assertEquals(1.0, DataSanitizer.qualityFactor("规范条目正文"), 0.0001)
     }
 

@@ -6,7 +6,7 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 
 /**
- * 万物专家中心仓库（Android 侧，v5.3.0-experts）：
+ * 万物专家中心仓库（Android 侧，v5.4.0-universal）：
  *  - 构建 24,560 画像目录（[ExpertCatalog]），学科/行业/功能/P0 常驻，职业/技能按查询返回；
  *  - 本地保存收藏、最近使用、用户自定义专家（JSON 导入导出）与高危动作审计；
  *  - 专家团执行时把真实工具调用限制在专家白名单内，高危动作在编排层已拦截为「待你确认」。

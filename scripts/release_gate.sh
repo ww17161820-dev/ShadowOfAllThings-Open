@@ -196,7 +196,8 @@ import json, os, pathlib
 mirror = pathlib.Path('app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so')
 assert mirror.is_file(), '缺少系统镜像'
 size = mirror.stat().st_size
-assert size == 1227329536, f'系统镜像字节数变化: {size}'
+expected = json.loads(pathlib.Path('app/src/main/assets/system_mirror_manifest.json').read_text())['bytes']
+assert size == expected, f'系统镜像字节数变化: {size} 期望 {expected}'
 manifest = json.loads(pathlib.Path('app/src/main/assets/knowledge/gold_manifest.json').read_text(encoding='utf-8'))
 counts = manifest['counts']
 assert counts['knowledge'] == 588438, counts

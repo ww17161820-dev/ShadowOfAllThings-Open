@@ -412,7 +412,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
             }
         }
 
-        // 万物专家中心（v5.3.0-experts）
+        // 万物专家中心（v5.4.0-universal）
         if (vm.expertCenterOpen) {
             ExpertCenterPanel(vm) { vm.closeExpertCenter() }
         }

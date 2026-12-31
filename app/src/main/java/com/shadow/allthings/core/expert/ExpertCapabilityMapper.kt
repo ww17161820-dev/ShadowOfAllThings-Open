@@ -6,7 +6,7 @@ import com.shadow.allthings.core.CapabilityCard
 import com.shadow.allthings.core.CapabilityRegistry
 
 /**
- * 把应用自身注册表映射为「功能专家」的适配层（v5.3.0-experts）。
+ * 把应用自身注册表映射为「功能专家」的适配层（v5.4.0-universal）。
  *
  * 只读应用自己的注册表：35 张能力卡（绑定真实 CapabilityProbe id）+ 89 项原生工具
  * （绑定 ToolRegistry id），合计 124 个功能专家；不引入任何外部目录、不认识的名字一律不生成。
