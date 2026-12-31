@@ -20,6 +20,7 @@
 - **本地大脑直接封包**：Gemma 3 1B 指令模型 Q4_K_M 权重（806,058,272 B，SHA-256 `8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd`）封入 `assets/models/shadow-wanbo-gemma.gguf`，`noCompress` 存储，运行时 `openFd + mmap` 直接映射 APK 内区间（零拷贝、不复制到私有目录、不占双份存储）；由自研纯 C11 解码器 `libshadow_llama` 在本机推理。**不接任何云端大模型 API**，保留联网搜索 / 浏览器 / 外部连接等基础联网能力。
 - **1.22 GB 只读知识底座**：`libshadow_system_ro.so`（1,227,329,536 B）随 APK 分发，安装期由系统解压到 `nativeLibraryDir` 只读直挂，七库 588,438 条知识 + 420,000 百科 + 9,581 技能 + 14,640 职业卡 + 97 行业卡一字节不裁剪。
 - **安全边界仅保留三条**：① 不可逆毁灭性操作（删库 / 刷机 / 清空数据）；② 真实资金转账与支付授权；③ 越权窃取与外发用户隐私凭证。其余能力开放，不再设人为体积限制或“0 模型”旧教条。
+- **数据核查与清洗**：逐条核查 24,560 画像来源。职业卡实际包含 38 条公开证书精编、5,362 条职业骨架任务、9,240 条开源中文问答主题；已对问答类卡片的问句标题做主题抽取与繁体异体字归一，能力边界如实标明“开源问答/骨架任务/证书精编”，不再把语料整句问话或截断问号直接当职业名。
 - **诚实边界**：本地 1B 模型的能力与速度不能等同云端大模型；实际 token/s、冷启动与内存占用以待真机实测为准，未实测数据不写成承诺。
 
 ## 完全体五大支柱
@@ -157,8 +158,8 @@ gradle :app:assembleRelease --console=plain
 BUILD SUCCESSFUL
 ```
 
-- APK：`ShadowOfAllThings-5.3.0-experts-arm64.apk`，1,864,277,590 字节（1.74 GiB，未超 GitHub 2 GiB 单文件上限，含 1.22 GB 只读镜像与 806 MB 专属大脑权重，100% 功能不裁剪）
-- APK SHA-256：`2074a72e27fecef7843f44897f47a6ada2d780a5f536596cddbd21496a49ef45`
+- APK：`ShadowOfAllThings-5.3.0-experts-arm64.apk`，1,864,281,278 字节（1.74 GiB，未超 GitHub 2 GiB 单文件上限，含 1.22 GB 只读镜像与 806 MB 专属大脑权重，100% 功能不裁剪）
+- APK SHA-256：`2af476a5848fab8e2dbabb3b2e21b31234f15d28c7c05a0fac5bd95adc8080ec`
 - 专属大脑：`shadow-wanbo-gemma.gguf` 806,058,272 字节，SHA-256 `8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd`（Gemma 3 1B 指令模型 Q4_K_M，以 Stored 未压缩方式封入 `assets/models/`，运行时 `openFd + mmap` 零拷贝加载，不复制到私有目录）
 - 签名证书 SHA-256：`495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43`（APK Signature Scheme v2 / zipalign 4 对齐均验签通过）
 - 版本实测：`versionCode=50300` / `versionName=5.3.0-experts` / `native-code=arm64-v8a` / `application-label=万物之影`
