@@ -15,8 +15,8 @@ android {
         applicationId = "com.shadow.allthings"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50202
-        versionName = "5.2.3-anatomy"
+        versionCode = 50300
+        versionName = "5.3.0-experts"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 默认只出 arm64 正式包；云端 E2E 用 -PshadowAbis=x86_64 出同源 x86_64 包，
@@ -40,9 +40,11 @@ android {
         }
     }
 
-    // 知识分卷本身已压缩，禁止 aapt 二次压缩：既省打包时间，也避免解压额外占用内存
+    // 知识分卷本身已压缩，禁止 aapt 二次压缩：既省打包时间，也避免解压额外占用内存。
+    // v5.3.0：GGUF 权重以未压缩方式封入 APK，运行时 openFd + mmap 直接映射 APK 内区间，
+    // 不复制到私有目录、不占双份存储（压缩会导致 openFd 不可用）。
     androidResources {
-        noCompress.addAll(listOf("gz", "pack"))
+        noCompress.addAll(listOf("gz", "pack", "gguf"))
     }
 
     signingConfigs {
