@@ -226,6 +226,18 @@ def scroll_up(times: int = 1) -> None:
         time.sleep(0.5)
 
 
+def scroll_list_up(times: int = 1) -> None:
+    """功能中心专用：可滚动 Column 只占屏幕下半部（约 50%~90%）。
+
+    通用 scroll_up 的起点 35% 落在「我的世界」图纸卡上，滑动被非滚动区吞掉，
+    导致点完一个功能（bringIntoView 自动滚到结果卡）后再也回不到功能按钮列表。
+    这里把起点与终点都压进列表区域内，保证每次滑动都真实作用于 verticalScroll。
+    """
+    for _ in range(times):
+        swipe(SCREEN_W // 2, int(SCREEN_H * 0.55), SCREEN_W // 2, int(SCREEN_H * 0.85), 300)
+        time.sleep(0.5)
+
+
 def shot(name: str) -> None:
     path = OUT / name
     data = adb("exec-out", "screencap", "-p", timeout=60, text=False)
@@ -241,13 +253,14 @@ def app_alive() -> bool:
     return bool(adb("shell", "pidof", PKG).strip())
 
 
-def tap_desc_scrollable(desc: str, label: str, max_scrolls: int = 8) -> bool:
+def tap_desc_scrollable(desc: str, label: str, max_scrolls: int = 8,
+                        scroller=scroll_up) -> bool:
     for i in range(max_scrolls + 1):
         node = find_node([desc], timeout=1.4, by="desc")
         if node:
             tap_node(node, label)
             return True
-        scroll_up(1)
+        scroller(1)
     log(f"WARN 滚动后仍未找到：{label}（{desc}）")
     return False
 
@@ -1589,28 +1602,31 @@ def main() -> int:
     time.sleep(1.2)
     shot("08_organ_diagnosis_result.png")
 
-    scroll_up(6)
-    voice_tapped = tap_desc_scrollable("功能按钮 voice.prosody_self_check", "拟人语音 ToBI 韵律自检")
+    scroll_list_up(6)
+    voice_tapped = tap_desc_scrollable("功能按钮 voice.prosody_self_check", "拟人语音 ToBI 韵律自检",
+                                       scroller=scroll_list_up)
     voice_ok = wait_text(["模式：算法自检"], timeout=12, label="拟人语音自检结果卡片")
     check("点击拟人语音自检并显示 ToBI 结果", voice_tapped and voice_ok)
     time.sleep(1.2)
     shot("09_voice_prosody_result.png")
 
-    scroll_up(6)
-    draw_tapped = tap_desc_scrollable("功能按钮 gold.draw_10", "抽考十万题(10)")
+    scroll_list_up(6)
+    draw_tapped = tap_desc_scrollable("功能按钮 gold.draw_10", "抽考十万题(10)",
+                                      scroller=scroll_list_up)
     draw_ok = wait_text(["十万金标抽考（种子", "预期规则"], timeout=20, label="抽考十万题结果卡片")
     check("点击抽考十万题(10)并显示真实抽考结果", draw_tapped and draw_ok)
     time.sleep(1.2)
     shot("10_gold_draw_result.png")
 
-    scroll_up(6)
-    self_tapped = tap_desc_scrollable("功能按钮 gold.self_test_100k", "十万金标全量自测(100,000)")
+    scroll_list_up(6)
+    self_tapped = tap_desc_scrollable("功能按钮 gold.self_test_100k", "十万金标全量自测(100,000)",
+                                       scroller=scroll_list_up)
     gold100k_ok = wait_text(["100000/100000"], timeout=120, label="十万金标全量结果卡片")
     check("点击十万金标全量自测并显示 100000/100000 通过", self_tapped and gold100k_ok)
     time.sleep(1.5)
     shot("11_gold_100k_result.png")
 
-    scroll_up(8)
+    scroll_list_up(8)
     tap(["返回博士"], "返回博士对话页", timeout=10, required=True)
     wait_text(["万物之影", "待机"], timeout=10, label="返回首页")
     time.sleep(1.0)
