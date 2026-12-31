@@ -324,7 +324,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         label = { Text(label, fontSize = 9.sp) },
         singleLine = true,
         shape = RoundedCornerShape(10.dp),
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 10.5.sp, color = Color(0xFFE6F7FF))
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 10.5.sp, color = Color(0xFFF3F4F6))
     )
 }
 

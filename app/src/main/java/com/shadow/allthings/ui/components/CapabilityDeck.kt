@@ -57,7 +57,7 @@ fun CapabilityDeck(vm: ShadowViewModel) {
                 Brush.verticalGradient(
                     listOf(
                         ShadowSurfaceHigh.copy(alpha = 0.95f),
-                        Color(0xFF0A0F1C).copy(alpha = 0.95f)
+                        Color(0xFF111827).copy(alpha = 0.95f)
                     )
                 )
             )
@@ -148,7 +148,7 @@ private fun CapabilityCardView(
     modifier: Modifier = Modifier
 ) {
     val accent = if (card.group == CapabilityGroup.CORE) ShadowCyan else ShadowViolet
-    val status = if (on) ShadowGreen else Color(0xFF5A6270)
+    val status = if (on) ShadowGreen else Color(0xFF6B7280)
     Column(
         modifier
             .semantics {
@@ -158,14 +158,14 @@ private fun CapabilityCardView(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        if (on) accent.copy(alpha = 0.13f) else Color(0xFF141A26),
-                        Color(0xFF0C111B)
+                        if (on) accent.copy(alpha = 0.13f) else Color(0xFF111827),
+                        Color(0xFF111827)
                     )
                 )
             )
             .border(
                 1.dp,
-                (if (on) accent else Color(0xFF2B3342)).copy(alpha = if (on) 0.45f else 0.8f),
+                (if (on) accent else Color(0xFF111827)).copy(alpha = if (on) 0.45f else 0.8f),
                 RoundedCornerShape(11.dp)
             )
             .padding(7.dp)

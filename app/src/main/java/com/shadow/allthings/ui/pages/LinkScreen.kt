@@ -660,7 +660,7 @@ private fun Modifier.armorFrame(
     clipPath(path) {
         drawRect(
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFF0D1A2E), Color(0xFF0A1220), Color(0xFF070B14)),
+                colors = listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)),
                 start = Offset(0f, 0f),
                 end = Offset(w, h)
             )

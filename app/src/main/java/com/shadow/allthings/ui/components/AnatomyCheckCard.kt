@@ -63,7 +63,7 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
             .clip(RoundedCornerShape(16.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF0B1A2E), Color(0xFF0A1122), Color(0xFF070B16)),
+                    listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)),
                     start = Offset(0f, 0f),
                     end = Offset(1200f, 900f)
                 )
@@ -226,7 +226,7 @@ private fun AnatomySummary(report: AnatomyReport) {
                     .background(if (ok) ShadowGreen else ShadowRed)
             )
             Spacer(Modifier.width(5.dp))
-            Text(area.label, color = if (ok) ShadowMuted else Color(0xFFF2E6D0), fontSize = 9.5.sp, modifier = Modifier.weight(1f))
+            Text(area.label, color = if (ok) ShadowMuted else Color(0xFFF3F4F6), fontSize = 9.5.sp, modifier = Modifier.weight(1f))
             Text("$green/${list.size}", color = if (ok) ShadowGreen else ShadowAmber, fontSize = 9.5.sp)
         }
         Spacer(Modifier.height(3.dp))
@@ -235,7 +235,7 @@ private fun AnatomySummary(report: AnatomyReport) {
                 .fillMaxWidth()
                 .height(2.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Color(0xFF162236))
+                .background(Color(0xFF111827))
         ) {
             Box(
                 Modifier
@@ -260,7 +260,7 @@ private fun FixRow(item: AnatomyItem, onFix: (String) -> Unit) {
     ) {
         Text(
             "${item.label}：${item.status}",
-            color = Color(0xFFE8D6CA), fontSize = 9.5.sp,
+            color = Color(0xFFF3F4F6), fontSize = 9.5.sp,
             modifier = Modifier.weight(1f), maxLines = 1
         )
         Box(

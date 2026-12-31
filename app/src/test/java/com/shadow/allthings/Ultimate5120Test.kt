@@ -212,8 +212,8 @@ class Ultimate5120Test {
             .firstOrNull { it.isFile }
         assertTrue("找不到 app/build.gradle.kts", gradleFile != null)
         val text = gradleFile!!.readText()
-        assertTrue(text.contains("versionCode = 50400"))
-        assertTrue(text.contains("versionName = \"5.4.0-universal\""))
+        assertTrue(text.contains("versionCode = 50500"))
+        assertTrue(text.contains("versionName = \"5.5.0-minimal\""))
         assertTrue(java.io.File("src/main/assets/kb/work.json").isFile)
     }
 }

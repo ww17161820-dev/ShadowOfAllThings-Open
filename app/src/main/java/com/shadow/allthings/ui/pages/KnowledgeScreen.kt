@@ -110,7 +110,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                         .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
                         .border(
                             1.dp,
-                            if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFF23243A),
+                            if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFF111827),
                             RoundedCornerShape(50)
                         )
                         .clickable { vm.selectLibrary(lib) }
@@ -652,7 +652,7 @@ private fun StageChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .background(if (selected) ShadowCyan.copy(alpha = 0.16f) else ShadowSurfaceHigh)
             .border(
                 1.dp,
-                if (selected) ShadowCyan.copy(alpha = 0.5f) else Color(0xFF23243A),
+                if (selected) ShadowCyan.copy(alpha = 0.5f) else Color(0xFF111827),
                 RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
@@ -702,7 +702,7 @@ private fun knowledgeChamferPath(width: Float, height: Float, chamfer: Float): P
 /** 单册「立体书脊」：左侧 6dp 竖向渐变高光 + 深蓝到深紫封面 + 右下角同心弧线 + 青色切角描边。 */
 @Composable
 private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -> Unit) {
-    val accent = if (selected) ShadowCyan else Color(0xFF8FE9FF)
+    val accent = if (selected) ShadowCyan else Color(0xFF2563EB)
     Box(
         modifier = Modifier
             .width(128.dp)
@@ -716,7 +716,7 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
                     // 封面：深蓝 → 深紫 斜向渐变
                     drawRect(
                         brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFF12203F), Color(0xFF1A1440), Color(0xFF0A0E1E)),
+                            colors = listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)),
                             start = Offset(0f, 0f),
                             end = Offset(w, h)
                         )
@@ -767,7 +767,7 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
         ) {
             Text(
                 book.hall,
-                color = if (selected) ShadowCyan else Color(0xFFDCEBFF),
+                color = if (selected) ShadowCyan else Color(0xFFF3F4F6),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1

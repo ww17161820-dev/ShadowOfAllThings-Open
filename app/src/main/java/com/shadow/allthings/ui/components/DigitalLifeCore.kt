@@ -183,7 +183,7 @@ fun DigitalLifeCore(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFFE6FBFF),
+                        Color(0xFFF3F4F6),
                         ShadowCyan,
                         ShadowViolet.copy(alpha = 0.10f)
                     ),

@@ -2,46 +2,55 @@ package com.shadow.allthings.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// 4.5.0 全动态全息视觉：深空星云底 + 冷青 #00F0FF + 琥珀金 #FFB800 + 磨砂玻璃卡片
-val ShadowVoid = Color(0xFF02040B)
-val ShadowSurface = Color(0xCC0B1626)
-val ShadowSurfaceHigh = Color(0xE6101C2E)
-val ShadowViolet = Color(0xFF9A7CFF)
-val ShadowCyan = Color(0xFF00F0FF)
-val ShadowText = Color(0xFFE8F6FF)
-val ShadowMuted = Color(0xFF8BA3B8)
-val ShadowGreen = Color(0xFF38F8B0)
-val ShadowAmber = Color(0xFFFFB800)
-val ShadowRed = Color(0xFFFF5A6E)
+/**
+ * 5.5.0 通用极简平面设计令牌。
+ *
+ * 五页（意识 / 浏览器 / 适配器 / 知识库 / 武器库）共用同一套全世界通用的开源模板语言：
+ * 白底、单一墨色强调、发丝级分隔线、无渐变、无发光、无 3D、无装饰动画。
+ * 常量名保持向后兼容，所有历史引用自动落到极简色板，不需要改业务代码。
+ */
+val ShadowVoid = Color(0xFFFAFAFA)
+val ShadowSurface = Color(0xFFFFFFFF)
+val ShadowSurfaceHigh = Color(0xFFF3F4F6)
+val ShadowViolet = Color(0xFF111827)
+val ShadowCyan = Color(0xFF2563EB)
+val ShadowText = Color(0xFF111827)
+val ShadowMuted = Color(0xFF6B7280)
+val ShadowGreen = Color(0xFF15803D)
+val ShadowAmber = Color(0xFFB45309)
+val ShadowRed = Color(0xFFB91C1C)
 
-private val ShadowScheme = darkColorScheme(
+/** 发丝级分隔线：全局唯一的线条颜色。 */
+val ShadowHairline = Color(0xFFE5E7EB)
+
+private val ShadowScheme = lightColorScheme(
     primary = ShadowViolet,
     onPrimary = Color.White,
     secondary = ShadowCyan,
-    onSecondary = Color(0xFF04131A),
+    onSecondary = Color.White,
     background = ShadowVoid,
     onBackground = ShadowText,
     surface = ShadowSurface,
     onSurface = ShadowText,
     surfaceVariant = ShadowSurfaceHigh,
     onSurfaceVariant = ShadowMuted,
-    outline = Color(0xFF2C2D40),
+    outline = ShadowHairline,
     error = ShadowRed
 )
 
 private val ShadowTypography = Typography(
-    titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontSize = 13.5.sp, lineHeight = 21.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, letterSpacing = 0.6.sp)
+    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 20.sp),
+    labelSmall = TextStyle(fontSize = 11.sp)
 )
 
 @Composable

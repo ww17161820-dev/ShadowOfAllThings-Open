@@ -1,7 +1,6 @@
 package com.shadow.allthings.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,30 +15,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shadow.allthings.ui.theme.ShadowCyan
+import com.shadow.allthings.ui.theme.ShadowHairline
 import com.shadow.allthings.ui.theme.ShadowSurface
-import com.shadow.allthings.ui.theme.ShadowViolet
 
+/**
+ * 通用极简模板组件：全应用唯一的卡片 / 标签 / 统计块 / 分节标题实现。
+ * 平面白底 + 发丝分隔线，无渐变、无玻璃拟态、无发光描边、无 3D 层次。
+ */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    accent: Color = ShadowViolet,
+    accent: Color = ShadowCyan,
+    content: @Composable () -> Unit
+) {
+    MinimalCard(modifier = modifier, content = content)
+}
+
+@Composable
+fun MinimalCard(
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(ShadowSurface.copy(alpha = 0.96f), Color(0xFF0C0D15))
-                )
-            )
-            .border(1.dp, accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(ShadowSurface)
             .padding(14.dp)
     ) {
         content()
@@ -50,10 +55,9 @@ fun GlassCard(
 fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFFF3F4F6))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
@@ -68,9 +72,8 @@ fun StatPill(
 ) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF11121B))
-            .border(1.dp, Color(0xFF23243A), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
+            .background(ShadowSurface)
             .then(
                 if (onClick != null) Modifier.clickable { onClick() }
                 else Modifier
@@ -106,4 +109,14 @@ fun EmptyState(text: String) {
     ) {
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
+}
+
+/** 页面级发丝分隔线，替代所有霓虹描边。 */
+@Composable
+fun MinimalDivider(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(ShadowHairline)
+    )
 }

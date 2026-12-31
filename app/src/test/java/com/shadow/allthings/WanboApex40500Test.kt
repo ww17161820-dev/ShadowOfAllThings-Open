@@ -368,8 +368,8 @@ class WanboApex40500Test {
     fun version_and_data_invariants_for_450_apex() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50400"))
-        assertTrue(gradle.contains("versionName = \"5.4.0-universal\""))
+        assertTrue(gradle.contains("versionCode = 50500"))
+        assertTrue(gradle.contains("versionName = \"5.5.0-minimal\""))
         val disciplines = com.shadow.allthings.lab.UniversalDisciplineEngine.disciplines
         assertEquals(118, disciplines.size)
         assertEquals(14, disciplines.map { it.category }.distinct().size)

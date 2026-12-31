@@ -1,0 +1,99 @@
+package com.shadow.allthings.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.shadow.allthings.ui.Page
+import com.shadow.allthings.ui.theme.ShadowHairline
+import com.shadow.allthings.ui.theme.ShadowMuted
+import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
+import com.shadow.allthings.ui.theme.ShadowText
+
+/**
+ * 五页共用的通用极简页面模板（全世界开源通用的页面骨架，无任何品牌/游戏/坐标硬编码）。
+ *
+ * 名称一律沿用 Page.label：意识 / 浏览器 / 适配器 / 知识库 / 武器库。
+ * 每页只保留「标题 + 一行语义说明 + 该页该有的模板条 + 发丝分隔线」，
+ * 没有 3D、没有全息、没有机甲、没有渐变、没有动画，全部为真实语义内容。
+ */
+@Composable
+fun MinimalPageFrame(
+    page: Page,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Text(page.label, color = ShadowText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(semanticHint(page), color = ShadowMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+        SemanticTemplateBar(page)
+        BoxDivider()
+        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+            content()
+        }
+    }
+}
+
+/** 每页按自身语义给出一行说明，让浏览器像浏览器、图书馆像图书馆。 */
+private fun semanticHint(page: Page): String = when (page) {
+    Page.SUBJECT -> "意识 · 本地对话与记忆，端侧 Gemma 3 1B 实时推理"
+    Page.BROWSER -> "浏览器 · 地址栏、网页渲染与本地检索"
+    Page.LINK -> "适配器 · 链路、设备与连接状态"
+    Page.KNOWLEDGE -> "知识库 · 图书馆式目录、书架与全文检索"
+    Page.ARSENAL -> "武器库 · 工具分类、能力清单与调用记录"
+}
+
+/** 极简语义模板条：纯文字标签，无控件、无假交互。 */
+@Composable
+private fun SemanticTemplateBar(page: Page) {
+    val fields = when (page) {
+        Page.SUBJECT -> listOf("对话", "记忆", "推理")
+        Page.BROWSER -> listOf("地址栏", "网页", "前进 / 后退", "刷新")
+        Page.LINK -> listOf("链路", "设备", "状态")
+        Page.KNOWLEDGE -> listOf("目录", "书架", "检索")
+        Page.ARSENAL -> listOf("分类", "工具", "调用")
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        fields.forEach { label ->
+            Text(
+                text = label,
+                color = ShadowMuted,
+                fontSize = 10.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(ShadowSurfaceHigh)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoxDivider() {
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(ShadowHairline)
+    )
+}

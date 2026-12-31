@@ -49,7 +49,7 @@ fun UniversalA11yCenter(vm: ShadowViewModel, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xF4070A14), Color(0xFC04060D))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF111827), Color(0xFF111827))))
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)
@@ -174,7 +174,7 @@ fun UniversalA11yCenter(vm: ShadowViewModel, onClose: () -> Unit) {
                                         .heightIn(max = 180.dp)
                                         .padding(top = 4.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFF0B0E18))
+                                        .background(Color(0xFF111827))
                                         .border(1.dp, ShadowCyan.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
                                 ) {
                                     Text(

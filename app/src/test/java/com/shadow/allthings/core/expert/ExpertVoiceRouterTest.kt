@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 专家中心语音/文本指令路由回归（v5.4.0-universal）。 */
+/** 专家中心语音/文本指令路由回归（v5.5.0-minimal）。 */
 class ExpertVoiceRouterTest {
 
     @Test

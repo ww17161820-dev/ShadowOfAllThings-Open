@@ -140,7 +140,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xCC02040B), Color(0xAA07121F), Color(0xE6050812))
+                            listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827))
                         )
                     )
             ) {
@@ -172,7 +172,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     .fillMaxWidth()
                     .weight(0.70f)
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .background(Color(0xE6070B14))
+                    .background(Color(0xFF111827))
                     .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                     .padding(top = 5.dp)
             ) {
@@ -395,8 +395,8 @@ fun SubjectScreen(vm: ShadowViewModel) {
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("干", color = Color(0xFF04060C), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("发送", color = Color(0xFF04060C), fontSize = 7.5.sp, fontWeight = FontWeight.Medium)
+                                Text("干", color = Color(0xFF111827), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("发送", color = Color(0xFF111827), fontSize = 7.5.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -412,7 +412,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
             }
         }
 
-        // 万物专家中心（v5.4.0-universal）
+        // 万物专家中心（v5.5.0-minimal）
         if (vm.expertCenterOpen) {
             ExpertCenterPanel(vm) { vm.closeExpertCenter() }
         }
@@ -449,7 +449,7 @@ private fun DigitalTaskCard(vm: ShadowViewModel) {
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 5.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xCC0A101C))
+            .background(Color(0xFF111827))
             .border(1.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 7.dp)
     ) {
@@ -600,10 +600,10 @@ private fun MessageBubble(msg: ChatMessage) {
             modifier = Modifier
                 .fillMaxWidth(if (isUser) 0.82f else 0.92f)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (isUser) ShadowViolet.copy(alpha = 0.18f) else Color(0xFF12131D))
+                .background(if (isUser) ShadowViolet.copy(alpha = 0.18f) else Color(0xFF111827))
                 .border(
                     1.dp,
-                    if (isUser) ShadowViolet.copy(alpha = 0.35f) else Color(0xFF23243A),
+                    if (isUser) ShadowViolet.copy(alpha = 0.35f) else Color(0xFF111827),
                     RoundedCornerShape(16.dp)
                 )
                 .padding(horizontal = 13.dp, vertical = 10.dp)

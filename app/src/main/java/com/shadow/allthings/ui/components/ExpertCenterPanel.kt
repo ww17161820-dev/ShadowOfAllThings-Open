@@ -53,7 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 万物专家中心（v5.4.0-universal，极简风）。
+ * 万物专家中心（v5.5.0-minimal，极简风）。
  *
  * 只有四块：搜索框 + 筛选标签 + 结果卡片 + 详情 / 专家团。
  * 卡片如实标注：来源资产、质量等级、执行型/顾问型、离线/联网、风险等级；
@@ -113,7 +113,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xF4070A14))
+            .background(Color(0xFF111827))
             .verticalScroll(rememberScrollState())
             .padding(14.dp)
     ) {
@@ -230,7 +230,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 Modifier
                     .fillMaxWidth(0.94f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF0B1020))
+                    .background(Color(0xFF111827))
                     .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(14.dp)
@@ -271,7 +271,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 Modifier
                     .fillMaxWidth(0.94f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF0B1020))
+                    .background(Color(0xFF111827))
                     .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
@@ -333,7 +333,7 @@ private fun ExpertRowCard(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF0E1222))
+            .background(Color(0xFF111827))
             .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 9.dp)

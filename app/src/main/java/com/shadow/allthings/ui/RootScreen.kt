@@ -152,6 +152,7 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                             .width(if (wide) minOf(maxWidth, 1080.dp) else maxWidth)
                             .padding(horizontal = if (wide) 24.dp else 6.dp)
                     ) {
+                        com.shadow.allthings.ui.components.MinimalPageFrame(page = vm.page) {
                         when (vm.page) {
                             Page.SUBJECT -> SubjectScreen(vm)
                             Page.BROWSER -> BrowserScreen(vm)
@@ -162,6 +163,7 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                             Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
                                 SecureGate.authenticate(activity, title, subtitle, callback)
                             }
+                        }
                         }
                     }
                 }
@@ -303,7 +305,7 @@ private fun ShadowTopBar(vm: ShadowViewModel) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xCC040710))
+            .background(Color(0xFF111827))
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -347,7 +349,7 @@ private fun ShadowTopBar(vm: ShadowViewModel) {
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .background(ShadowSurfaceHigh)
-                .border(1.dp, Color(0xFF23243A), RoundedCornerShape(50))
+                .border(1.dp, Color(0xFF111827), RoundedCornerShape(50))
                 .clickable { vm.openSettings() }
                 .semantics { contentDescription = "打开设置" }
                 .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -363,7 +365,7 @@ private fun ShadowBottomBar(vm: ShadowViewModel) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0x9904060D))
+            .background(Color(0xFF111827))
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
@@ -371,7 +373,7 @@ private fun ShadowBottomBar(vm: ShadowViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xF20A0E1A))
+                .background(Color(0xFF111827))
                 .border(1.dp, ShadowCyan.copy(alpha = 0.18f), RoundedCornerShape(24.dp))
                 .padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),

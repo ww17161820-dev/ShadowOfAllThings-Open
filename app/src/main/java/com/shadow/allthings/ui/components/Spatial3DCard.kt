@@ -1,44 +1,32 @@
 package com.shadow.allthings.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.shadow.allthings.spatial.Spatial3DMode
 import com.shadow.allthings.spatial.Spatial3DMood
-import com.shadow.allthings.spatial.Spatial3DView
-import com.shadow.allthings.ui.theme.ShadowCyan
 import com.shadow.allthings.ui.theme.ShadowMuted
-import com.shadow.allthings.ui.theme.ShadowViolet
+import com.shadow.allthings.ui.theme.ShadowSurface
+import com.shadow.allthings.ui.theme.ShadowText
 
 /**
- * 第 35 卡在五大中枢里复用的 Compose 容器：
- * 标题 + 可选「一键切换视图」+ OpenGL ES 3.0 实时 3D 视口 + 操作提示。
+ * 5.5.0 五页复用的极简结构清单（保留历史函数名与参数，去掉 OpenGL 3D 视口）。
  *
- * altMode 用于意识页「战甲 ↔ 3D 立体思维状态图」这类一键切换场景。
+ * 原来这里是一块可单指旋转的 3D 立体视图；按通用极简模板改为平面文字清单：
+ * 标题 + 节点行 + 关系行 + 提示，点击节点仍走真实 onNodeTap 回调，无任何假逻辑。
  */
 @Composable
 fun Spatial3DCard(
@@ -54,71 +42,45 @@ fun Spatial3DCard(
     links: List<Pair<Int, Int>> = emptyList(),
     onNodeTap: ((Int) -> Unit)? = null
 ) {
-    var current by remember(mode) { mutableStateOf(mode) }
-    val holder = remember { mutableStateOf<Spatial3DView?>(null) }
-
-    DisposableEffect(Unit) {
-        onDispose { runCatching { holder.value?.onPause() } }
-    }
-
+    // 极简清单只展示前 5 个节点，其余以计数收束，保持页面短小、可滚动、不遮挡下方真实入口。
+    val shownLabels = labels.take(5).ifEmpty { listOf(mode.label) }
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(
-                Brush.verticalGradient(listOf(Color(0xFF080A12), Color(0xFF0C1018)))
-            )
-            .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
-            .padding(vertical = 8.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(ShadowSurface)
+            .padding(12.dp)
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = ShadowText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (current == mode) title else altLabel.ifBlank { altMode?.label ?: title },
-                color = ShadowCyan,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold
+                altLabel.ifBlank { altMode?.label ?: mode.label },
+                color = ShadowMuted,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(start = 8.dp)
             )
-            Spacer(Modifier.weight(1f))
-            Text("单指旋转 · ${current.label}", color = ShadowMuted, fontSize = 9.sp)
         }
-        if (altMode != null) {
+        MinimalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        shownLabels.forEachIndexed { index, label ->
             Text(
-                if (current == mode) "一键切换：${altMode.label}" else "返回：${mode.label}",
-                color = ShadowViolet,
-                fontSize = 9.5.sp,
+                "${index + 1}. $label${if (mood == Spatial3DMood.IDLE) "" else " · ${mood.name}"}",
+                color = ShadowText,
+                fontSize = 11.sp,
                 modifier = Modifier
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clickable { current = if (current == mode) altMode else mode }
+                    .fillMaxWidth()
+                    .then(if (onNodeTap != null) Modifier.clickable { onNodeTap(index) } else Modifier)
+                    .padding(vertical = 4.dp)
             )
+            if (index < shownLabels.lastIndex) {
+                MinimalDivider()
+            }
         }
-        AndroidView(
-            factory = { ctx ->
-                Spatial3DView(ctx).also { view ->
-                    holder.value = view
-                    view.onNodeTap = onNodeTap
-                    view.setMode(current, labels, links)
-                    view.setMood(mood)
-                }
-            },
-            update = { view ->
-                view.onNodeTap = onNodeTap
-                view.setMode(current, labels, links)
-                view.setMood(mood)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-        )
         Text(
-            hint,
+            "节点 ${labels.size} 个" + if (links.isNotEmpty()) " · 关系 ${links.size} 条" else "",
             color = ShadowMuted,
-            fontSize = 9.sp,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+            fontSize = 10.sp,
+            modifier = Modifier.padding(top = 8.dp)
         )
+        Text(hint, color = ShadowMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }

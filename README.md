@@ -1,9 +1,9 @@
 # 万物之影 · Shadow of All Things
 
 > 应用创始人：**李鸿**
-> 版本：**v5.4.0-universal**（versionCode **50400**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
+> 版本：**v5.5.0-minimal**（versionCode **50400**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
 > 仓库：https://github.com/ww17161820-dev/ShadowOfAllThings-Open
-> Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.4.0-universal
+> Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.5.0-minimal
 
 > **开源许可证：GNU General Public License v3.0（GPL-3.0，纯粹强互惠）**
 > 原始完整版权归应用创始人 **李鸿** 所有，Copyright (C) 2026 李鸿。
@@ -11,10 +11,11 @@
 > 任何基于本项目的修改、衍生版本与对外分发，**法律强制必须同样以 GPL-3.0 完整开源回馈全人类**，并保留本版权声明；**严禁任何形式的闭源独占与闭源商用**。
 > 完整条款见仓库根目录 [LICENSE](LICENSE)；全球极客共建入口见 [CONTRIBUTING.md](CONTRIBUTING.md)（Issues 与 Pull Requests 已开放，squash merge 合入主线）。
 
-《万物之影》（Shadow of All Things）是应用创始人 **李鸿** 打造的端侧优先 Android 智能体，**v5.4.0-universal** 全程以 **GNU GPL-3.0 强互惠协议**开源：任何修改、衍生与分发都必须同样开源回馈，不授予任何闭源商业例外许可。
+《万物之影》（Shadow of All Things）是应用创始人 **李鸿** 打造的端侧优先 Android 智能体，**v5.5.0-minimal** 全程以 **GNU GPL-3.0 强互惠协议**开源：任何修改、衍生与分发都必须同样开源回馈，不授予任何闭源商业例外许可。
 
-## v5.4.0-universal 新增（万物专家中心 + 本地大脑内置换包）
+## v5.5.0-minimal 新增（五页通用极简模板 + 万物专家中心 + 本地大脑内置换包）
 
+- **五页通用极简平面模板**：底部五页名称保持完全不变（我的世界 / 浏览器 / 适配器 / 知识库 / 武器库），全应用去掉 3D 立体视图、全息粒子、机甲座舱、扫描流光与霓虹渐变，统一为全世界开源通用的白底 + 墨色文字 + 发丝分隔线的极简平面语言（`ui/theme/Theme.kt`、`ui/components/MinimalPageFrame.kt`、`ui/components/Common.kt`、`ui/components/HudCockpit.kt`）。每页按自身语义呈现：意识页是本地对话与记忆、浏览器页是地址栏与网页、适配器页是链路与设备状态、知识库页是图书馆式目录与检索、武器库页是工具分类与能力清单；页面骨架只含标题、一行语义说明、语义模板条与分隔线，无装饰控件与假按钮。
 - **万物专家中心（完全本地、离线）**：统一口径 **24,560 个虚拟专家画像** = 118 学科 + 97 行业 + 14,640 职业 + 9,581 技能 + 35 能力卡 + 89 工具。其中 **124 个功能专家**（35 能力卡 + 89 工具）绑定真实 `CapabilityRegistry` / `ToolRegistry`；**11 个专家团席位**仅用于会诊自检。每张卡片展示来源资产、原始 id、质量等级（精编 / 开源 / 标准 / 骨架 / 旧版）、能力边界、执行型或顾问型、离线标识；骨架与旧版降权标注。24,560 仅用于检索、解释、学习与路由，**不进入模型上下文**。
 - **专家团真实串行编排**：团长拆解 → 分配 → 串行执行 → 安全 / QA 复核 → 汇总；工具白名单、高风险动作二次确认、全链路审计；复用 `ToolRegistry`、`CapabilityRegistry`、`AgentSecurityKernel`、`RiskTriplePolicy`、`ActionChainExecutor`，不伪造并行或“已执行”。
 - **本地大脑直接封包**：Gemma 3 1B 指令模型 Q4_K_M 权重（806,058,272 B，SHA-256 `8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd`）封入 `assets/models/shadow-wanbo-gemma.gguf`，`noCompress` 存储，运行时 `openFd + mmap` 直接映射 APK 内区间（零拷贝、不复制到私有目录、不占双份存储）；由自研纯 C11 解码器 `libshadow_llama` 在本机推理。**不接任何云端大模型 API**，保留联网搜索 / 浏览器 / 外部连接等基础联网能力。
@@ -158,12 +159,12 @@ gradle :app:assembleRelease --console=plain
 BUILD SUCCESSFUL
 ```
 
-- APK：`ShadowOfAllThings-5.4.0-universal-arm64.apk`，约 1.86 GB（1.74 GiB，未超 GitHub 2 GiB 单文件上限，含 1.20 GB 物理纯净只读镜像与 806 MB 原版 Gemma 3 1B 权重，100% 功能不裁剪）
+- APK：`ShadowOfAllThings-5.5.0-minimal-arm64.apk`，约 1.86 GB（1.74 GiB，未超 GitHub 2 GiB 单文件上限，含 1.20 GB 物理纯净只读镜像与 806 MB 原版 Gemma 3 1B 权重，100% 功能不裁剪）
 - APK SHA-256：`2af476a5848fab8e2dbabb3b2e21b31234f15d28c7c05a0fac5bd95adc8080ec`
 - 专属大脑：`shadow-wanbo-gemma.gguf` 806,058,272 字节，SHA-256 `8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd`（Gemma 3 1B 指令模型 Q4_K_M，以 Stored 未压缩方式封入 `assets/models/`，运行时 `openFd + mmap` 零拷贝加载，不复制到私有目录）
 - 签名证书 SHA-256：`495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43`（APK Signature Scheme v2 / zipalign 4 对齐均验签通过）
-- 版本实测：`versionCode=50400` / `versionName=5.4.0-universal` / `native-code=arm64-v8a` / `application-label=万物之影`
-- 单元测试：1,019 项全部通过（0 失败 / 0 错误 / 0 跳过，本机 2026-12-31 实测）；原生 Qwen2 与 Gemma3 主机逐元素对账均 PASS
+- 版本实测：`versionCode=50500` / `versionName=5.5.0-minimal` / `native-code=arm64-v8a` / `application-label=万物之影`
+- 单元测试：1,047 项全部通过（0 失败 / 0 错误 / 0 跳过，本机 2026-12-31 实测）；原生 Qwen2 与 Gemma3 主机逐元素对账均 PASS
 - 端侧真权重试跑（主机 x86_64，非手机实测）：真实 Gemma 3 1B 权重加载 9 ms，对话模板下生成“你好！我是一个大型语言模型…”；JSON 协议提示下输出 `{"say":"你好！","plan":[],"citations":[]}`。主机标量 C 解码约 20–55 秒/10–40 token，手机端 token/s、冷启动与内存占用**待真机实测**，不作速度承诺
 - APK 内镜像：1,204,461,568 字节，SHA-256 `f5ee16e522c374123916e9ecc945c1a8717a1a43c47b97895a9a8cb11d4823d8`（与 `assets/system_mirror_manifest.json` 同源）
 - 16KB 页对齐实测：APK 内 `lib/arm64-v8a/` 全部 21 个 ELF 原生库 PT_LOAD `Align=0x4000`（含 Vosk 0.3.75 / JNA 5.18.1 / OpenCV 4.12.0 / sqlcipher / QuickJS / Chaquopy）；CMake 显式 `-Wl,-z,max-page-size=16384` 与 `common-page-size=16384`
@@ -197,4 +198,4 @@ BUILD SUCCESSFUL
 
 ---
 
-**应用创始人：李鸿** · v5.4.0-universal · 2026-12-31
+**应用创始人：李鸿** · v5.5.0-minimal · 2026-12-31

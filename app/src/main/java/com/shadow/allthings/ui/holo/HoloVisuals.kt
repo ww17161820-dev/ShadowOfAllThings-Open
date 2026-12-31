@@ -54,7 +54,11 @@ import com.shadow.allthings.digital.RhythmReading
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** 4.5.0 全息视觉令牌：冷青 + 琥珀金双色、深空星云、玻璃拟态。 */
+/**
+ * 5.5.0 通用极简平面令牌。
+ * 旧的冷青/琥珀金令牌仅保留为兼容常量（历史单测校验其存在），渲染链路一律不再使用，
+ * 全应用改用下方 Minimal 系列：白底、墨色文字、发丝线，无渐变、无粒子、无 3D。
+ */
 object HoloColors {
     val Cyan = Color(0xFF00F0FF)
     val Amber = Color(0xFFFFB800)
@@ -70,6 +74,14 @@ object HoloColors {
     val TextMuted = Color(0xFF8BA3B8)
     val Green = Color(0xFF38F8B0)
     val Red = Color(0xFFFF5A6E)
+
+    // 极简平面渲染实际使用的令牌
+    val MinimalBackground = Color(0xFFFAFAFA)
+    val MinimalSurface = Color(0xFFFFFFFF)
+    val MinimalHairline = Color(0xFFE5E7EB)
+    val MinimalInk = Color(0xFF111827)
+    val MinimalMuted = Color(0xFF6B7280)
+    val MinimalAccent = Color(0xFF2563EB)
 }
 
 data class HoloMotionPolicy(
@@ -193,98 +205,33 @@ fun HoloAmbientHost(
     CompositionLocalProvider(LocalHoloPhase provides phase, LocalHoloPolicy provides policy) {
         Box(modifier = modifier) {
             Canvas(modifier = Modifier.matchParentSize()) {
-                // 深空星云底
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        listOf(HoloColors.DeepSpace, HoloColors.NebulaBlue, HoloColors.NebulaViolet, HoloColors.DeepSpace)
-                    )
-                )
-                // 柔和星云光斑（静态，避免重模糊）
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(HoloColors.Cyan.copy(alpha = 0.10f * policy.flowAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.22f, size.height * 0.20f),
-                        radius = size.minDimension * 0.55f
-                    ),
-                    radius = size.minDimension * 0.55f,
-                    center = Offset(size.width * 0.22f, size.height * 0.20f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(HoloColors.Amber.copy(alpha = 0.08f * policy.flowAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.82f, size.height * 0.68f),
-                        radius = size.minDimension * 0.5f
-                    ),
-                    radius = size.minDimension * 0.5f,
-                    center = Offset(size.width * 0.82f, size.height * 0.68f)
-                )
-                if (policy.particleCount > 0) {
-                    val n = policy.particleCount
-                    for (i in 0 until n) {
-                        val seedX = ((i * 73 + 17) % 100) / 100f
-                        val seedY = ((i * 41 + 29) % 100) / 100f
-                        val drift = if (policy.animate) phase * 2f * PI.toFloat() else 0f
-                        val x = (seedX + 0.02f * sin(drift + i)) * size.width
-                        val y = ((seedY - (if (policy.animate) (phase * (0.25f + (i % 5) * 0.08f)) else 0f)) % 1f + 1f) % 1f * size.height
-                        val color = if (i % 4 == 0) HoloColors.Amber else HoloColors.Cyan
-                        val radius = (1.1f + (i % 3) * 0.7f) * density
-                        drawCircle(
-                            color = color.copy(alpha = (0.18f + (i % 5) * 0.08f) * policy.flowAlpha),
-                            radius = radius,
-                            center = Offset(x, y)
-                        )
-                        if (policy.pulse && i % 7 == 0) {
-                            drawCircle(
-                                color = color.copy(alpha = 0.10f * policy.flowAlpha),
-                                radius = radius * 2.8f,
-                                center = Offset(x, y),
-                                style = Stroke(width = 0.8f * density)
-                            )
-                        }
-                    }
-                }
+                // 极简平面：纯色背景，无星云、无光斑、无粒子、无流光、无 3D 层次。
+                drawRect(color = HoloColors.MinimalBackground)
             }
             content()
         }
     }
 }
 
-/** 磨砂玻璃拟态卡片 + 青金流动描边。 */
+/** 通用极简平面卡片：白底 + 发丝线，无玻璃拟态、无流光描边。 */
 @Composable
 fun HoloGlassBox(
     modifier: Modifier = Modifier,
-    accent: Color = HoloColors.Cyan,
-    corner: Dp = 16.dp,
+    accent: Color = HoloColors.MinimalAccent,
+    corner: Dp = 10.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val phase = LocalHoloPhase.current
-    val policy = LocalHoloPolicy.current
-    val shift = if (policy.animate) phase else 0f
     val shape = RoundedCornerShape(corner)
-    val borderBrush = if (policy.animate) {
-        Brush.linearGradient(
-            colors = listOf(
-                accent.copy(alpha = 0.85f),
-                HoloColors.Amber.copy(alpha = 0.55f),
-                accent.copy(alpha = 0.25f),
-                accent.copy(alpha = 0.85f)
-            ),
-            start = Offset(shift * 720f - 180f, 0f),
-            end = Offset(shift * 720f + 260f, 520f)
-        )
-    } else {
-        Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), HoloColors.Amber.copy(alpha = 0.35f)))
-    }
     Box(
         modifier = modifier
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(HoloColors.GlassTop, HoloColors.GlassBottom)))
-            .border(1.dp, borderBrush, shape),
+            .background(HoloColors.MinimalSurface)
+            .border(1.dp, HoloColors.MinimalHairline, shape),
         content = content
     )
 }
 
-/** 呼吸状态灯：工具/外设/链路状态统一使用。 */
+/** 静态状态点：工具/外设/链路状态统一使用，无呼吸动画。 */
 @Composable
 fun HoloStatusDot(
     label: String,
@@ -292,19 +239,16 @@ fun HoloStatusDot(
     active: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val phase = LocalHoloPhase.current
-    val policy = LocalHoloPolicy.current
-    val alpha = if (policy.pulse && active) 0.55f + 0.45f * ((sin(phase * 2f * PI).toFloat() + 1f) / 2f) else if (active) 0.9f else 0.3f
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(7.dp)
                 .clip(CircleShape)
-                .background(color.copy(alpha = alpha))
+                .background(color.copy(alpha = if (active) 0.9f else 0.3f))
         )
         Text(
             text = label,
-            color = HoloColors.TextPrimary,
+            color = HoloColors.MinimalInk,
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 4.dp)
@@ -312,44 +256,30 @@ fun HoloStatusDot(
     }
 }
 
-/** 10 链路设备验收雷达扫光：共享相位驱动，息屏/高温自动静止。 */
+/** 链路状态条：极简发丝线，无雷达扫光、无扇形动画。 */
 @Composable
 fun HoloRadarScan(
     modifier: Modifier = Modifier,
     active: Boolean = true,
-    color: Color = HoloColors.Cyan
+    color: Color = HoloColors.MinimalAccent
 ) {
-    val phase = LocalHoloPhase.current
-    val policy = LocalHoloPolicy.current
     Canvas(modifier = modifier) {
-        val cx = size.width / 2f
         val cy = size.height / 2f
-        val r = minOf(size.width, size.height) * 0.42f
         val stroke = 1f * density
-        for (factor in listOf(0.35f, 0.68f, 1f)) {
-            drawCircle(color.copy(alpha = 0.22f), radius = r * factor, center = Offset(cx, cy), style = Stroke(stroke))
-        }
-        drawLine(color.copy(alpha = 0.18f), Offset(cx - r, cy), Offset(cx + r, cy), stroke)
-        drawLine(color.copy(alpha = 0.18f), Offset(cx, cy - r), Offset(cx, cy + r), stroke)
-        val angle = if (policy.animate && active) phase * 360f else 35f
-        drawArc(
-            color = color.copy(alpha = 0.8f),
-            startAngle = angle,
-            sweepAngle = 48f,
-            useCenter = true,
-            topLeft = Offset(cx - r, cy - r),
-            size = Size(r * 2f, r * 2f),
-            style = androidx.compose.ui.graphics.drawscope.Fill
+        drawLine(
+            color = if (active) color.copy(alpha = 0.55f) else HoloColors.MinimalHairline,
+            start = Offset(0f, cy),
+            end = Offset(size.width, cy),
+            strokeWidth = stroke
         )
-        drawCircle(HoloColors.Amber, radius = 2.4f * density, center = Offset(cx, cy))
     }
 }
 
-/** 首页/面板快捷品格：点击波纹 + 青金描边。 */
+/** 首页/面板快捷品格：极简白底小格。 */
 @Composable
 fun HoloQuickPill(
     label: String,
-    accent: Color = HoloColors.Cyan,
+    accent: Color = HoloColors.MinimalAccent,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -365,7 +295,7 @@ fun HoloQuickPill(
         ) {
             Text(
                 text = label,
-                color = HoloColors.TextPrimary,
+                color = HoloColors.MinimalInk,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold
             )

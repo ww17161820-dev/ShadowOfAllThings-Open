@@ -876,7 +876,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         universalA11yOpen = false
     }
 
-    // ---------- v5.4.0-universal 万物专家中心（本地目录 + 专家团串行编排） ----------
+    // ---------- v5.5.0-minimal 万物专家中心（本地目录 + 专家团串行编排） ----------
     var expertCenterOpen by mutableStateOf(false)
     var expertCenterQuery by mutableStateOf("")
     var expertTeamReport by mutableStateOf("")

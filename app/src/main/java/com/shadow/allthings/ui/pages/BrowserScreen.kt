@@ -273,7 +273,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                                 .background(if (selected) ShadowViolet.copy(alpha = 0.18f) else ShadowSurfaceHigh)
                                 .border(
                                     1.dp,
-                                    if (selected) ShadowViolet.copy(alpha = 0.5f) else Color(0xFF23243A),
+                                    if (selected) ShadowViolet.copy(alpha = 0.5f) else Color(0xFF111827),
                                     RoundedCornerShape(12.dp)
                                 )
                                 .clickable { switchTo(tab) }
@@ -428,7 +428,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 Modifier
                     .fillMaxWidth()
                     .height(2.dp)
-                    .background(Color(0x33071018))
+                    .background(Color(0xFF111827))
             ) {
                 Box(
                     Modifier
@@ -492,7 +492,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     .weight(1f)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, Color(0xFF23243A), RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0xFF111827), RoundedCornerShape(16.dp))
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -700,7 +700,7 @@ private fun PanelView(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xF20A0B12))
+            .background(Color(0xFF111827))
             .padding(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -869,7 +869,7 @@ private fun SmallButton(symbol: String, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(ShadowSurfaceHigh)
-            .border(1.dp, Color(0xFF23243A), RoundedCornerShape(12.dp))
+            .border(1.dp, Color(0xFF111827), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
@@ -885,7 +885,7 @@ private fun QuickChip(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(Color(0xCC0A1120))
+            .background(Color(0xFF111827))
             .border(3.dp, ShadowCyan.copy(alpha = 0.10f), shape)
             .border(1.dp, ShadowCyan.copy(alpha = 0.5f), shape)
             .clickable(onClick = onClick)

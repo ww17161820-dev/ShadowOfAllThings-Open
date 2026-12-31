@@ -105,7 +105,7 @@ fun ArsenalScreen(
                             .background(if (selected) ShadowViolet.copy(alpha = 0.2f) else ShadowSurfaceHigh)
                             .border(
                                 1.dp,
-                                if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFF23243A),
+                                if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFF111827),
                                 RoundedCornerShape(50)
                             )
                             .clickable { vm.arsenalTab = index }
@@ -129,7 +129,7 @@ fun ArsenalScreen(
                     .height(36.dp)
                     .background(
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0xFF0A0A12))
+                            listOf(Color.Transparent, Color(0xFF111827))
                         )
                     )
             )
@@ -262,7 +262,7 @@ private fun Modifier.armorFrame(
     }
     drawPath(
         path = plate,
-        brush = Brush.verticalGradient(listOf(Color(0xB30C1A2A), Color(0xCC071120)))
+        brush = Brush.verticalGradient(listOf(Color(0xFF111827), Color(0xFF111827)))
     )
     drawContent()
     drawPath(
@@ -297,7 +297,7 @@ private fun MetalBadge(glyph: String) {
         modifier = Modifier
             .size(22.dp)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF2A3442), Color(0xFF10161F))))
+            .background(Brush.linearGradient(listOf(Color(0xFF111827), Color(0xFF111827))))
             .border(1.dp, ShadowCyan.copy(alpha = 0.35f), shape),
         contentAlignment = Alignment.Center
     ) {
@@ -1756,7 +1756,7 @@ private fun DomainChip(label: String, active: Boolean, onClick: () -> Unit) {
             .background(if (active) ShadowGreen.copy(alpha = 0.18f) else ShadowSurfaceHigh)
             .border(
                 1.dp,
-                if (active) ShadowGreen.copy(alpha = 0.5f) else Color(0xFF23243A),
+                if (active) ShadowGreen.copy(alpha = 0.5f) else Color(0xFF111827),
                 RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
@@ -2084,7 +2084,7 @@ private fun FiveHatsPanel(
                                 .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
                                 .border(
                                     1.dp,
-                                    if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFF23243A),
+                                    if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFF111827),
                                     RoundedCornerShape(50)
                                 )
                                 .clickable { vm.hatKind = kind }

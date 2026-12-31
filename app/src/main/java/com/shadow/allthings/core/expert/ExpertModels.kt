@@ -3,7 +3,7 @@ package com.shadow.allthings.core.expert
 import java.util.Locale
 
 /**
- * 《万物之影》万物专家中心 · 数据模型（v5.4.0-universal，全部原创实现）。
+ * 《万物之影》万物专家中心 · 数据模型（v5.5.0-minimal，全部原创实现）。
  *
  * 口径（对外统一）：
  *  - 万物专家目录 = 虚拟专家画像 / 专家视角 / 专家能力条目；
