@@ -1,7 +1,7 @@
 # 万物之影 · Shadow of All Things
 
 > 应用创始人：**李鸿**
-> 版本：**v5.5.0-minimal**（versionCode **50400**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
+> 版本：**v5.5.0-minimal**（versionCode **50500**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
 > 仓库：https://github.com/ww17161820-dev/ShadowOfAllThings-Open
 > Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.5.0-minimal
 
@@ -15,6 +15,7 @@
 
 ## v5.5.0-minimal 新增（五页通用极简模板 + 万物专家中心 + 本地大脑内置换包）
 
+- **影子意识图纸上墙**：意识页（我的世界）最上方固定展示用户提供的影子意识图纸（`res/drawable-nodpi/shadow_consciousness.jpg`），占页面可用高度 30%，`ContentScale.Fit` 原样完整呈现，不改色不裁切；其余 70% 保持极简平面模板与全部真实功能。
 - **五页通用极简平面模板**：底部五页名称保持完全不变（我的世界 / 浏览器 / 适配器 / 知识库 / 武器库），全应用去掉 3D 立体视图、全息粒子、机甲座舱、扫描流光与霓虹渐变，统一为全世界开源通用的白底 + 墨色文字 + 发丝分隔线的极简平面语言（`ui/theme/Theme.kt`、`ui/components/MinimalPageFrame.kt`、`ui/components/Common.kt`、`ui/components/HudCockpit.kt`）。每页按自身语义呈现：意识页是本地对话与记忆、浏览器页是地址栏与网页、适配器页是链路与设备状态、知识库页是图书馆式目录与检索、武器库页是工具分类与能力清单；页面骨架只含标题、一行语义说明、语义模板条与分隔线，无装饰控件与假按钮。
 - **万物专家中心（完全本地、离线）**：统一口径 **24,560 个虚拟专家画像** = 118 学科 + 97 行业 + 14,640 职业 + 9,581 技能 + 35 能力卡 + 89 工具。其中 **124 个功能专家**（35 能力卡 + 89 工具）绑定真实 `CapabilityRegistry` / `ToolRegistry`；**11 个专家团席位**仅用于会诊自检。每张卡片展示来源资产、原始 id、质量等级（精编 / 开源 / 标准 / 骨架 / 旧版）、能力边界、执行型或顾问型、离线标识；骨架与旧版降权标注。24,560 仅用于检索、解释、学习与路由，**不进入模型上下文**。
 - **专家团真实串行编排**：团长拆解 → 分配 → 串行执行 → 安全 / QA 复核 → 汇总；工具白名单、高风险动作二次确认、全链路审计；复用 `ToolRegistry`、`CapabilityRegistry`、`AgentSecurityKernel`、`RiskTriplePolicy`、`ActionChainExecutor`，不伪造并行或“已执行”。

@@ -1,7 +1,9 @@
 package com.shadow.allthings.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,9 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shadow.allthings.R
 import com.shadow.allthings.ui.Page
 import com.shadow.allthings.ui.theme.ShadowHairline
 import com.shadow.allthings.ui.theme.ShadowMuted
@@ -28,22 +34,38 @@ import com.shadow.allthings.ui.theme.ShadowText
  *
  * 名称一律沿用 Page.label：意识 / 浏览器 / 适配器 / 知识库 / 武器库。
  * 每页只保留「标题 + 一行语义说明 + 该页该有的模板条 + 发丝分隔线」，
- * 没有 3D、没有全息、没有机甲、没有渐变、没有动画，全部为真实语义内容。
+ * 平面、无渐变、无动画，全部为真实语义内容。
+ * 意识页在最上方固定展示用户提供的影子意识图纸，占可用高度 30%，图纸内容原样保留。
  */
 @Composable
 fun MinimalPageFrame(
     page: Page,
     content: @Composable () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(page.label, color = ShadowText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(semanticHint(page), color = ShadowMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
-        }
-        SemanticTemplateBar(page)
-        BoxDivider()
-        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
-            content()
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val bannerHeight = maxHeight * 0.3f
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (page == Page.SUBJECT) {
+                Image(
+                    painter = painterResource(R.drawable.shadow_consciousness),
+                    contentDescription = "影子意识",
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(bannerHeight)
+                        .background(Color(0xFF000000))
+                )
+            }
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(page.label, color = ShadowText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(semanticHint(page), color = ShadowMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
+            }
+            SemanticTemplateBar(page)
+            BoxDivider()
+            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                content()
+            }
         }
     }
 }
