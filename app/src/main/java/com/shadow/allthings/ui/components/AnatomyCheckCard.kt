@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +37,7 @@ import com.shadow.allthings.ui.theme.ShadowCyan
 import com.shadow.allthings.ui.theme.ShadowGreen
 import com.shadow.allthings.ui.theme.ShadowMuted
 import com.shadow.allthings.ui.theme.ShadowRed
+import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
 import com.shadow.allthings.ui.theme.ShadowViolet
 
 /**
@@ -61,13 +61,7 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF1E2126), Color(0xFF1E2126), Color(0xFF1E2126)),
-                    start = Offset(0f, 0f),
-                    end = Offset(1200f, 900f)
-                )
-            )
+            .background(ShadowSurfaceHigh)
             .border(1.dp, ShadowCyan.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
             .padding(12.dp)
     ) {
@@ -104,13 +98,7 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(
-                    if (vm.anatomyRunning) {
-                        Brush.linearGradient(listOf(ShadowViolet.copy(alpha = 0.20f), ShadowViolet.copy(alpha = 0.20f)))
-                    } else {
-                        Brush.linearGradient(listOf(ShadowCyan.copy(alpha = 0.28f), ShadowViolet.copy(alpha = 0.22f)))
-                    }
-                )
+                .background(if (vm.anatomyRunning) ShadowViolet.copy(alpha = 0.20f) else ShadowCyan.copy(alpha = 0.28f))
                 .border(
                     1.dp,
                     if (vm.anatomyRunning) ShadowViolet.copy(alpha = 0.6f) else ShadowCyan.copy(alpha = 0.7f),

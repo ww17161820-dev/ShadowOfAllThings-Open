@@ -227,7 +227,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 color = ShadowMuted, fontSize = 9.5.sp
             )
         }
-            // 2.1.0 第 35 卡：3D 环形情报情报墙（多引擎检索/网页提纯结果在平面清单上旋转浏览）
+            // 2.1.0 第 35 卡：情报墙（多引擎检索/网页提纯结果在近黑平面清单上浏览）
             var spatialWall by remember { mutableStateOf(false) }
             Row(
                 Modifier
@@ -236,20 +236,20 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
                 Text(
-                    if (spatialWall) "▼ 3D 环形全息情报墙" else "▶ 3D 环形全息情报墙",
+                    if (spatialWall) "▼ 情报墙" else "▶ 情报墙",
                     color = com.shadow.allthings.ui.theme.ShadowCyan,
                     fontSize = 10.5.sp,
                     modifier = Modifier.clickable { spatialWall = !spatialWall }
                 )
                 Spacer(Modifier.weight(1f))
-                Text("双指缩放 · 拖动 360°", color = ShadowMuted, fontSize = 9.sp)
+                Text("轻触节点打开网页", color = ShadowMuted, fontSize = 9.sp)
             }
             if (spatialWall) {
-                // 2.1.1 P0-1：3D 情报墙绑定当前真实标签页/检索落点（非空真实业务数据）
+                // 2.1.1 P0-1：情报墙绑定当前真实标签页/检索落点（非空真实业务数据）
                 val wallNodes = remember(tabs) { tabs.map { it.url }.filter { it.isNotBlank() }.distinct().take(24) }
                 com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.INTEL_WALL,
-                    title = "全网眼睛 · 3D 情报环幕",
+                    title = "全网眼睛 · 情报清单",
                     hint = "轻触环幕节点即打开对应网页（共 ${wallNodes.size} 个真实落点）",
                     height = 190.dp,
                     labels = wallNodes,

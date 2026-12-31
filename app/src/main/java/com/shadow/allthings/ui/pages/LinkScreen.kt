@@ -2,12 +2,6 @@ package com.shadow.allthings.ui.pages
 
 import androidx.compose.ui.graphics.SolidColor
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,37 +75,16 @@ fun LinkScreen(
     var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
     var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
     val clipboard = LocalClipboardManager.current
-    // 页面底纹（纯视觉层）：只画在内容之下，整层 alpha 锁在 0.10~0.18，绝不压过前景文字
-    val sandbox = rememberInfiniteTransition(label = "sandbox")
-    val scanA = sandbox.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(7200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "scanA"
-    )
-    val scanB = sandbox.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(11600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "scanB"
-    )
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .drawBehind { drawTacticalSandbox(scanA.value, scanB.value) }
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "link") }
         // v5.2.1 第 3 页置顶：全维度解剖体检中心（九大系统 + 全部能力卡 + 24 学科 + 89 工具 + 沙箱 + 职业卡 + 知识库 + 大脑 + 三级记忆 + 五页）
         item { com.shadow.allthings.ui.components.AnatomyCheckCard(vm) }
-        // 2.1.0 第 35 卡：3D 数字孪生智能空间（已连接设备映射为可交互三维节点）
+        // 第 35 卡：设备连接清单（已连接设备映射为可交互的平面节点行）
         item {
             // 2.1.1 P0-1：只绑定真实设备/协议节点；没有设备时显示空态提示，绝不塞写死的假节点
             val twinTargets = buildList {
@@ -129,11 +102,11 @@ fun LinkScreen(
             val twinNodes = twinTargets.map { it.first }
             com.shadow.allthings.ui.components.MinimalStructureCard(
                 mode = com.shadow.allthings.spatial.Spatial3DMode.TWIN_SPACE,
-                title = "全设备神经 · 3D 数字孪生空间",
+                title = "全设备神经 · 设备连接清单",
                 hint = if (twinNodes.isEmpty()) {
                     "当前没有真实设备节点：点下方「扫描局域网」开始发现"
                 } else {
-                    "轻触三维节点即对 ${twinNodes.size} 个真实设备节点发起探活/控制"
+                    "轻触节点即对 ${twinNodes.size} 个真实设备节点发起探活/控制"
                 },
                 height = 200.dp,
                 labels = twinNodes,
@@ -697,108 +670,22 @@ private fun ArmorPanel(
  * 页面底纹：水平透视网格（越远越密、越淡）+ 两条缓慢移动的扫描线。
  * 所有描边 alpha 都锁在 0.10~0.18，只做底纹，不与前景文字抢对比度。
  */
-private fun DrawScope.drawTacticalSandbox(scanA: Float, scanB: Float) {
-    val horizon = size.height * 0.16f
-    val depth = (size.height - horizon).coerceAtLeast(1f)
-    // 水平透视网格：t 越小越靠近地平线，行距越密、亮度越淡
-    val rows = 14
-    for (i in 0 until rows) {
-        val t = i / (rows - 1f)
-        val y = horizon + depth * (t * t)
-        drawLine(
-            color = ShadowCyan.copy(alpha = 0.10f + 0.07f * t),
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = 1f
-        )
-    }
-    // 纵深线：全部汇聚到地平线中点（战术沙盘透视）
-    val vanishing = Offset(size.width / 2f, horizon)
-    val cols = 8
-    for (i in 0..cols) {
-        val x = size.width * i / cols.toFloat()
-        drawLine(
-            color = ShadowCyan.copy(alpha = 0.10f),
-            start = vanishing,
-            end = Offset(x, size.height),
-            strokeWidth = 1f
-        )
-    }
-    // 两条缓慢移动的扫描线
-    listOf(scanA, scanB).forEach { progress ->
-        val y = horizon + depth * progress
-        drawRect(
-            brush = SolidColor(ShadowCyan.copy(alpha = 0f)),
-            topLeft = Offset(0f, y - 26f),
-            size = Size(size.width, 52f)
-        )
-        drawLine(
-            color = ShadowCyan.copy(alpha = 0.18f),
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = 1.5f
-        )
-    }
-}
-
-/**
- * 声呐拓扑雷达：同心波纹 + 扫描扇区 + 设备光点。
- * 光点角度与半径由地址哈希决定——这是"拓扑示意"，不是真实测距，界面上已写明。
- */
 @androidx.compose.runtime.Composable
 private fun SonarRadar(devices: List<com.shadow.allthings.data.DeviceEntry>) {
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "sonar")
-    val sweep by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "sweep"
-    )
-    androidx.compose.foundation.Canvas(
-        modifier = androidx.compose.ui.Modifier
-            .fillMaxWidth()
-            .height(170.dp)
-    ) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val maxR = minOf(cx, cy) - 6f
-        // 同心水波
-        listOf(0.32f, 0.56f, 0.8f, 1f).forEachIndexed { index, ratio ->
-            drawCircle(
-                color = ShadowCyan.copy(alpha = 0.10f + index * 0.05f),
-                radius = maxR * ratio,
-                center = androidx.compose.ui.geometry.Offset(cx, cy),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f)
-            )
+    // 极简平面：设备清单只列真实发现的设备名与地址，无雷达、无扫描线、无装饰动画。
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text("已发现设备 ${'$'}{devices.size} 台", color = com.shadow.allthings.ui.theme.ShadowText, fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold)
+        if (devices.isEmpty()) {
+            Text("暂无设备：点「扫描局域网」开始发现", color = ShadowMuted, fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp))
+        } else {
+            devices.take(24).forEachIndexed { i, d ->
+                val name = d.name.ifBlank { d.address }
+                Text("${'$'}{i + 1}. ${'$'}{name.take(28)} · ${'$'}{d.address.take(32)}",
+                    color = com.shadow.allthings.ui.theme.ShadowText, fontSize = 11.sp,
+                    modifier = Modifier.padding(vertical = 3.dp))
+            }
         }
-        drawLine(ShadowCyan.copy(alpha = 0.10f), androidx.compose.ui.geometry.Offset(cx - maxR, cy),
-            androidx.compose.ui.geometry.Offset(cx + maxR, cy), strokeWidth = 1f)
-        drawLine(ShadowCyan.copy(alpha = 0.10f), androidx.compose.ui.geometry.Offset(cx, cy - maxR),
-            androidx.compose.ui.geometry.Offset(cx, cy + maxR), strokeWidth = 1f)
-        // 扫描扇区
-        val rad = Math.toRadians(sweep.toDouble())
-        drawLine(
-            color = ShadowGreen.copy(alpha = 0.55f),
-            start = androidx.compose.ui.geometry.Offset(cx, cy),
-            end = androidx.compose.ui.geometry.Offset(
-                cx + (maxR * Math.cos(rad)).toFloat(),
-                cy + (maxR * Math.sin(rad)).toFloat()
-            ),
-            strokeWidth = 1.8f
-        )
-        // 设备光点
-        devices.take(24).forEach { device ->
-            val hash = kotlin.math.abs(device.address.hashCode())
-            val angle = Math.toRadians((hash % 360).toDouble())
-            val radius = maxR * (0.35f + (hash / 360 % 60) / 100f)
-            val x = cx + (radius * Math.cos(angle)).toFloat()
-            val y = cy + (radius * Math.sin(angle)).toFloat()
-            drawCircle(ShadowAmber.copy(alpha = 0.18f), 8f, androidx.compose.ui.geometry.Offset(x, y))
-            drawCircle(ShadowAmber, 3.2f, androidx.compose.ui.geometry.Offset(x, y))
-        }
-        drawCircle(ShadowCyan, 3.5f, androidx.compose.ui.geometry.Offset(cx, cy))
     }
 }

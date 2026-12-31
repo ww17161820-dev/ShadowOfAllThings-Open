@@ -146,6 +146,71 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
     var digitalAdvice by mutableStateOf("")
         private set
 
+    // ---------- 影子意识本体（顶部 30% 图纸）：说话与做事必须是同一个主体 ----------
+    /** 本主体真正说出口的原话：只在 speakAsDigital 经 VoiceStreamBridge 发声时写入，不是动画文案。 */
+    var lastSpokenLine by mutableStateOf("")
+        private set
+
+    /** 我叫它干什么：输入框或最近一条真实用户指令。 */
+    val consciousnessCommand: String
+        get() = input.trim().ifBlank {
+            messages.lastOrNull { it.role == ChatMessage.ROLE_USER }?.content?.trim().orEmpty()
+        }
+
+    /** 它正在做的事：只读真实执行链（忙碌标签 / 思维链末步 / 数字任务当前步），没有就是待命。 */
+    val consciousnessAction: String
+        get() = busyLabel?.takeIf { it.isNotBlank() }
+            ?: chainSteps.lastOrNull()?.takeIf { it.isNotBlank() }
+            ?: digitalTask?.steps?.getOrNull(digitalTask!!.activeIndex)?.title?.takeIf { it.isNotBlank() }
+            ?: ""
+
+    /** 轻触机甲图纸 = 向本主体下达语音指令，走与发送按钮完全相同的 send() 链。 */
+    fun onConsciousnessTap() = toggleListening()
+
+    /** 操作小窗是否取景：只在它真的在听/想/做/说/挂机游戏时抓屏，待机不抓，省电也不偷看。 */
+    val operationWindowActive: Boolean
+        get() = busyLabel != null || digitalSpeaking || voiceListening || thinking || gameRunning ||
+            digitalTask?.status == com.shadow.allthings.digital.TaskStatus.RUNNING
+
+    /** 操作小窗底部动作条：游戏挂机时优先显示真实识别的场景，否则显示真实执行链末步。 */
+    val operationWindowAction: String
+        get() = if (gameRunning) "挂机 · ${gameScene.ifBlank { "识别中" }}" else consciousnessAction
+
+    /** 小窗镜像同步的如实反馈：未授权 / 无障碍未连接 / 已注入，不假装点到了。 */
+    var mirrorHint by mutableStateOf("")
+        private set
+
+    fun clearMirrorHint() {
+        mirrorHint = ""
+    }
+
+    /**
+     * 小窗同步映射：用户在小窗里点 (px, py)（小窗像素坐标），按 ScreenMirrorMapping 反算成
+     * 真机屏幕像素坐标，再交给无障碍 dispatchGesture 真正点下去 —— 手机同步响应。
+     * 点在黑边里不注入；未授权投屏时自动拉起一次授权。
+     */
+    fun tapMirrorWindow(px: Float, py: Float, windowW: Float, windowH: Float) {
+        if (!com.shadow.allthings.vision.ScreenCaptureService.isMirroring()) {
+            mirrorHint = "先授权屏幕镜像"
+            authorizeVision()
+            return
+        }
+        val service = AccessibilityBridge.service()
+        if (service == null) {
+            mirrorHint = "无障碍服务未连接"
+            return
+        }
+        val (fw, fh) = com.shadow.allthings.vision.ScreenCaptureService.currentFrameSize()
+        val mapped = com.shadow.allthings.core.ScreenMirrorMapping.map(windowW, windowH, fw, fh, px, py)
+            ?: return
+        viewModelScope.launch {
+            val ok = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                service.tap(mapped.first, mapped.second)
+            }.getOrDefault(false)
+            mirrorHint = if (ok) "已同步到真机" else "注入失败"
+        }
+    }
+
     val digitalBody: BodySnapshot
         get() = digitalLife.body(
             batteryPercent = batteryPercent,
@@ -1197,6 +1262,8 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             // 5.6.2 首句先出声、后续句排队：经流式编排器分发，不等全文也不叠播报
             com.shadow.allthings.voice.VoiceStreamBridge.speak(speakable)
         }
+        // 顶部 30% 图纸上「它说」的原话，与真实发声同一份文本，绝不另写台词
+        lastSpokenLine = speakable.take(140)
         digitalSpeaking = true
         val seq = ++digitalSpeakSeq
         viewModelScope.launch {
@@ -4873,7 +4940,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             }
             result.onSuccess { path ->
                 avatarPath = path
-                appendShadow("形象已换成你选的这张图，点一下机甲即可恢复默认。")
+                appendShadow("形象已换成你选的这张图，点一下图纸即可恢复默认。")
             }.onFailure {
                 appendShadow("❌ 换形象失败：${it.message}")
             }
@@ -4883,7 +4950,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
     fun resetAvatar() {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { avatarFile().delete() }
         avatarPath = null
-        appendShadow("形象已恢复为默认全息机甲。")
+        appendShadow("形象已恢复为默认图纸。")
     }
 
     // ---------- 真视觉 ----------

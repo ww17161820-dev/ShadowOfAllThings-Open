@@ -8,7 +8,7 @@
   五个页面、对话输入框、键盘发送、返回键收起输入法；
 - 覆盖对话（真实输入 hello、发送并等待影子回复）、思考、任务执行（设备验收 10 链、
   语音 ToBI 自检、抽考十万题、十万金标 100,000 题、六器官诊断、知识蒸馏、因果自传、
-  无障碍自修、新建工具面板、3D 方位估算、浏览器书签/历史/下载/UA、知识库分类）；
+  无障碍自修、新建工具面板、方位估算、浏览器书签/历史/下载/UA、知识库分类）；
 - 每一步保存真实 screencap 截图与 uiautomator 节点证据到 e2e-screenshots/。
 仅使用标准库 + adb / uiautomator，不引入外部模型或云端接口。
 """
@@ -1244,7 +1244,7 @@ def phase_real_world_full_drill() -> None:
     # ---- E. 武器库真实使用：9581 技能库检索看正文 + 89 工具真实调用（Python/技能统计/知识检索/七库计数）----
     goto_chat_home()
     tap_desc("底部导航：武器库", "底部页签：武器库（现实大考）", timeout=10, required=True)
-    wait_text(["全能执行兵器", "3D 战术轮盘"], timeout=12, label="武器库页")
+    wait_text(["全能执行兵器", "能力清单"], timeout=12, label="武器库页")
 
     if _arsenal_go_tab("全网库"):
         stats_ok = wait_text(["9581"], timeout=18, label="全网库 9581 全量统计")
@@ -1528,9 +1528,9 @@ def main() -> int:
 
     # ============ 一、首页：全身机甲 / 议会圆桌 / 快捷胶囊 ============
     log("=== [1/7] 首页全身机甲与快捷胶囊 ===")
-    tap_desc("代码绘制全身机甲与方舟反应堆", "首页全身机甲反应堆", timeout=15)
+    tap(["打开博士议会圆桌"], "首页打开博士议会圆桌", timeout=15)
     council_ok = wait_text(["议会圆桌 · 博士会诊"], timeout=10, label="博士议会圆桌")
-    check("点击全身机甲反应堆打开博士议会圆桌", council_ok)
+    check("点击首页入口打开博士议会圆桌", council_ok)
     time.sleep(1.5)
     shot("02_home_council_open.png")
     tap(["关闭"], "关闭议会圆桌", timeout=8)
@@ -1681,13 +1681,13 @@ def main() -> int:
     else:
         check("浏览器 UA 手机切换桌面真实生效", False)
 
-    # 3D 环形全息情报墙
-    if tap(["3D 环形全息情报墙"], "打开浏览器 3D 情报墙", timeout=8):
-        wall_ok = wait_text(["全网眼睛 · 3D 情报环幕"], timeout=10, label="3D 情报墙")
+    # 情报墙
+    if tap(["情报墙"], "打开浏览器情报墙", timeout=8):
+        wall_ok = wait_text(["全网眼睛 · 情报清单"], timeout=10, label="情报墙")
         time.sleep(1.0)
-        shot("15c_browser_3d_intel_wall.png")
-        check("浏览器 3D 环形全息情报墙真实展开", wall_ok)
-        tap(["3D 环形全息情报墙"], "收起 3D 情报墙", timeout=8)
+        shot("15c_browser_intel_wall.png")
+        check("浏览器 情报墙真实展开", wall_ok)
+        tap(["情报墙"], "收起情报墙", timeout=8)
         time.sleep(0.5)
     # 真人填写网址并前往
     b_edits = [n for n in dump_nodes() if "EditText" in n["cls"]]
@@ -1774,12 +1774,12 @@ def main() -> int:
     # ============ 六、武器库页 ============
     log("=== [6/7] 武器库页真实操作 ===")
     tap_desc("底部导航：武器库", "底部页签：武器库", timeout=10, required=True)
-    arsenal_ok = wait_text(["全能执行兵器", "3D 战术轮盘"], timeout=12, label="武器库页")
+    arsenal_ok = wait_text(["全能执行兵器", "能力清单"], timeout=12, label="武器库页")
     if not arsenal_ok:
         # 慢机/首帧抖动时补一次点击并延长等待，避免一次超时把后面 8 项全部级联判死
         log("武器库页首次未渲染，补一次点击重试")
         tap_desc("底部导航：武器库", "底部页签：武器库（重试）", timeout=10, required=False)
-        arsenal_ok = wait_text(["全能执行兵器", "3D 战术轮盘"], timeout=25, label="武器库页（重试）")
+        arsenal_ok = wait_text(["全能执行兵器", "能力清单"], timeout=25, label="武器库页（重试）")
     check("切换到武器库页", arsenal_ok)
     time.sleep(1.5)
     shot("21_page_arsenal.png")
@@ -1798,7 +1798,7 @@ def main() -> int:
         check("武器库工具页签与新建工具面板真实可用", tools_ok and dialog_ok)
 
     check(
-        "武器库 3D 战术轮盘绑定 35 张真实能力卡",
+        "武器库 能力清单绑定 35 张真实能力卡",
         wait_text(["轮盘绑定 35 张真实能力卡"], timeout=10, label="35 张能力卡口径"),
     )
     tap(["技能卡"], "武器库技能卡页签", timeout=8)
@@ -1809,16 +1809,16 @@ def main() -> int:
         skill_count_node is not None,
         (skill_count_node or {}).get("text", "")[:60],
     )
-    ensure_a11y("3D 方位估算前")
-    if tap(["3D 方位估算"], "3D 方位估算按钮", timeout=8):
+    ensure_a11y("方位估算前")
+    if tap(["方位估算"], "方位估算按钮", timeout=8):
         time.sleep(1.2)
         nodes = dump_nodes()
         bearing_texts = [
             n["text"] for n in nodes
-            if n["text"] and n["text"] != "3D 方位估算" and any(k in n["text"] for k in ("方位", "°", "偏", "无障碍", "屏幕"))
+            if n["text"] and n["text"] != "方位估算" and any(k in n["text"] for k in ("方位", "°", "偏", "无障碍", "屏幕"))
         ]
         shot("24_arsenal_bearing.png")
-        check("点击 3D 方位估算给出真实方位/无障碍反馈", len(bearing_texts) > 0, " | ".join(bearing_texts[:3]))
+        check("点击 方位估算给出真实方位/无障碍反馈", len(bearing_texts) > 0, " | ".join(bearing_texts[:3]))
 
     anchor = find_node(["技能卡"], timeout=3)
     tab_y = anchor["y"] if anchor else 100

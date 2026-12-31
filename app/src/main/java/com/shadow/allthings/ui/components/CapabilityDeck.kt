@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +35,7 @@ import com.shadow.allthings.ui.ShadowViewModel
 import com.shadow.allthings.ui.theme.ShadowCyan
 import com.shadow.allthings.ui.theme.ShadowGreen
 import com.shadow.allthings.ui.theme.ShadowMuted
+import com.shadow.allthings.ui.theme.ShadowSurface
 import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
 import com.shadow.allthings.ui.theme.ShadowViolet
 
@@ -53,14 +53,7 @@ fun CapabilityDeck(vm: ShadowViewModel) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        ShadowSurfaceHigh.copy(alpha = 0.95f),
-                        Color(0xFF1E2126).copy(alpha = 0.95f)
-                    )
-                )
-            )
+            .background(ShadowSurfaceHigh)
             .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
             .padding(10.dp)
     ) {
@@ -155,14 +148,7 @@ private fun CapabilityCardView(
                 contentDescription = "能力卡 ${card.title}，${if (on) "已启用" else "已关闭"}"
             }
             .clip(RoundedCornerShape(11.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        if (on) accent.copy(alpha = 0.13f) else Color(0xFF1E2126),
-                        Color(0xFF1E2126)
-                    )
-                )
-            )
+            .background(if (on) ShadowSurfaceHigh else ShadowSurface)
             .border(
                 1.dp,
                 (if (on) accent else Color(0xFFF2F3F5)).copy(alpha = if (on) 0.45f else 0.8f),

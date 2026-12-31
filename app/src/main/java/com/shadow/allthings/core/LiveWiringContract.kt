@@ -71,6 +71,8 @@ object LiveWiringContract {
         if (AgentRunReplay.SOURCE.isBlank()) issues += "运行回放来源标识为空"
         issues += UniversalAgentLoop(goal = "verify").verify()
         issues += AntiStallPolicy.verify()
+        // 顶部 30% 图纸必须是「既说又做」的同一主体，不能退化成静态贴图
+        issues += ConsciousnessIdentity.verify()
         return issues
     }
 }

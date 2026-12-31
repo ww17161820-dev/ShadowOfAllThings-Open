@@ -134,50 +134,41 @@ fun SubjectScreen(vm: ShadowViewModel) {
         Column(Modifier.fillMaxSize().imePadding()) {
             com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "home")
             BrainStatusStrip(vm)
-            // 1) 上方严格控制在 30% 高度以内；输入法展开时压缩到 12%，把空间让给对话流
+            // 1) 外壳已占满顶部 30% 的图纸与本体回合状态，这里只留一行真实入口，
+            //    不重复再占 30%，把空间全部让给对话流；输入法展开时进一步压扁。
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .weight(if (imeVisible) 0.12f else 0.30f)
+                    .height(if (imeVisible) 26.dp else 46.dp)
                     .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
-                    .background(
-                        SolidColor(Color(0xFF1E2126))
-                    )
+                    .background(SolidColor(Color(0xFF0B0C0E)))
             ) {
-                // 通用极简意识舞台：状态文字 + 真实入口，无 3D 视口、无渐变、无动画。
-                Column(
+                Row(
                     Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.Center
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        vm.digitalPhase.label,
-                        color = Color(0xFFF2F3F5),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
                     Text(
                         "看屏理解 · 端侧决策 · 现学现记",
                         color = ShadowMuted,
                         fontSize = 10.sp,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1
                     )
                     Text(
                         if (vm.councilRoundOpen) "收起博士议会圆桌" else "打开博士议会圆桌",
                         color = ShadowViolet,
                         fontSize = 11.sp,
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .clickable { vm.toggleCouncilRoundtable() }
+                        modifier = Modifier.clickable { vm.toggleCouncilRoundtable() }
                     )
                 }
             }
-            // 2) 下方足足 70% 高度：对话流 / 内嵌议会圆桌 / 自传与设备自检舞台
+            // 2) 下方对话流 / 内嵌议会圆桌 / 自传与设备自检舞台
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .weight(0.70f)
+                    .weight(1f)
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .background(Color(0xFF1E2126))
+                    .background(Color(0xFF0B0C0E))
                     .border(1.dp, Color(0xFF2A2E33), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                     .padding(top = 5.dp)
             ) {

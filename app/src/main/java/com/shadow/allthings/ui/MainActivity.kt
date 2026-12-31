@@ -168,7 +168,7 @@ class MainActivity : FragmentActivity() {
     private fun handleWidgetIntent(intent: Intent?) {
         if (intent == null) return
         if (intent.getBooleanExtra(EXTRA_OPEN_COUNCIL, false) || intent.action == com.shadow.allthings.widget.LifeWidgetProvider.ACTION_OPEN_COUNCIL) {
-            runCatching { vm.gotoPage("council", mapOf("node" to "机甲议会")) }
+            runCatching { vm.gotoPage("council", mapOf("node" to "能力清单")) }
         }
         if (intent.getBooleanExtra(EXTRA_OPEN_VOICE, false) || intent.action == com.shadow.allthings.widget.LifeWidgetProvider.ACTION_OPEN_VOICE) {
             runCatching {

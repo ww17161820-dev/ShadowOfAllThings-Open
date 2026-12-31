@@ -333,9 +333,14 @@ class WanboApex40500Test {
     fun apex_visual_layout_widget_and_icon_assets_are_present() {
         val root = repoRoot()
         val subject = File(root, "app/src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
-        assertTrue(subject.contains("0.30f"))
-        assertTrue(subject.contains("0.12f"))
-        assertTrue(subject.contains("weight(0.70f)"))
+        // 5.6.3：顶部 30% 只归外壳图纸与本体回合状态条，意识页内容区不再重复占 30%
+        assertTrue(subject.contains("height(if (imeVisible) 26.dp else 46.dp)"))
+        assertFalse(subject.contains("weight(if (imeVisible) 0.12f else 0.30f)"))
+        assertFalse(subject.contains("weight(0.70f)"))
+        val frame = File(root, "app/src/main/java/com/shadow/allthings/ui/components/MinimalPageFrame.kt").readText()
+        assertTrue(frame.contains("val bannerHeight = maxHeight * 0.3f"))
+        assertTrue(frame.contains("R.drawable.shadow_consciousness"))
+        assertTrue(frame.contains("vm.onConsciousnessTap()"))
         assertTrue(subject.contains("ApexHomeHeader"))
         assertTrue(subject.contains("ApexQuickPills"))
         assertTrue(subject.contains("CouncilRoundtableContent"))

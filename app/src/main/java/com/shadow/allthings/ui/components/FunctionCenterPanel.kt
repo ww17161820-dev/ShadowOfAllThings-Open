@@ -64,7 +64,7 @@ data class FunctionCategory(
 val functionCategories: List<FunctionCategory> = listOf(
     FunctionCategory("daily", "常用与调度", "全机应用 · 系统体检 · 悬浮球 · 连续语音", ShadowGreen),
     FunctionCategory("a11y_hw", "全平台无障碍与外设", "全端无障碍 · 红外 · 蓝牙 HID · NFC/传感器 · 跨端总线", ShadowCyan),
-    FunctionCategory("research", "博士研究院与知识", "1.16 GB 知识库 · 24 门学科 · 自主上网 · 3D 思维图 · 35 卡", ShadowViolet),
+    FunctionCategory("research", "博士研究院与知识", "1.16 GB 知识库 · 24 门学科 · 自主上网 · 结构图谱 · 35 卡", ShadowViolet),
     FunctionCategory("experts", "万物专家中心", "24,560 个画像 · 124 功能专家 · 4 个专家团 · 串行编排", ShadowCyan),
     FunctionCategory("evolve", "自进化与技能库", "口述造技能 · 模板导入导出 · 定时工作流", ShadowAmber),
     FunctionCategory("digital", "数字人 · 语音 · 金标", "六器官总装 · 拟人语音 · 十万金标真实自测", ShadowCyan),
@@ -329,7 +329,7 @@ private fun ResearchCategory(vm: ShadowViewModel, onClose: () -> Unit, onResearc
                 externalKnowledgeLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "*/*"))
             },
             ActionItem("自主上网研究", ShadowViolet) { onResearch() },
-            ActionItem(if (vm.subjectWorldModel) "回到黑曜机神 3D" else "3D 思维图", ShadowCyan) {
+            ActionItem(if (vm.subjectWorldModel) "返回结构清单" else "结构图谱", ShadowCyan) {
                 vm.subjectWorldModel = !vm.subjectWorldModel
                 onClose()
             },

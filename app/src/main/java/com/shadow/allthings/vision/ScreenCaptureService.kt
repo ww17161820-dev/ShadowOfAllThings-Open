@@ -100,6 +100,12 @@ class ScreenCaptureService : Service() {
 
     fun isActive(): Boolean = projection != null && imageReader != null
 
+    /** 实时镜像流的最新一帧（MediaProjection 连续帧，不额外抓屏、不落盘）。 */
+    fun latestFrame(): Bitmap? = latestCachedFrame?.takeIf { !it.isRecycled }
+
+    /** 镜像帧尺寸 = 真机屏幕像素尺寸，用于小窗点击坐标同步映射。 */
+    fun frameSize(): Pair<Int, Int> = frameWidth to frameHeight
+
     private fun startProjection(resultCode: Int, data: Intent) {
         releaseProjection()
         val manager = getSystemService(MediaProjectionManager::class.java)
@@ -289,5 +295,14 @@ class ScreenCaptureService : Service() {
                 )
             }
         }
+
+        /** 实时镜像是否已建立（用户已授权投屏且会话存活）。 */
+        fun isMirroring(): Boolean = instance?.isActive() == true
+
+        /** 小窗读取实时镜像帧：不是截屏，是 MediaProjection 连续帧缓存里的最新一帧。 */
+        fun currentFrame(): Bitmap? = instance?.latestFrame()
+
+        /** 实时镜像帧尺寸；未建立镜像时为 (0, 0)。 */
+        fun currentFrameSize(): Pair<Int, Int> = instance?.frameSize() ?: (0 to 0)
     }
 }

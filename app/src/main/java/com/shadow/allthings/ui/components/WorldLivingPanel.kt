@@ -147,7 +147,7 @@ fun WorldLivingPanel(vm: ShadowViewModel, inlineCouncil: Boolean = false) {
             }
             if (vm.twinFocusNode.isNotBlank()) {
                 Text(
-                    "3D 孪生节点定位：${vm.twinFocusNode} ${vm.twinFocusParams}",
+                    "节点定位：${vm.twinFocusNode} ${vm.twinFocusParams}",
                     color = ShadowViolet, fontSize = 8.5.sp, maxLines = 2,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -417,13 +417,13 @@ fun CouncilRoundtableContent(
                 }
             }
             if (vm.councilSeatsLine.isNotBlank()) {
-                SectionTitle("主科学科卡 / 3D 节点跳转")
+                SectionTitle("主科学科卡 / 节点跳转")
                 val seatNames = vm.councilSeatsLine.substringBefore(" + ").split("、").map { it.trim() }.filter { it.isNotBlank() }
                 seatNames.forEach { name ->
                     Row(modifier = Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         ActionChip("学科卡：$name", ShadowCyan) { vm.showCouncilSeatDetail(name) }
                         Spacer(Modifier.width(5.dp))
-                        ActionChip("3D 节点", ShadowViolet) {
+                        ActionChip("节点", ShadowViolet) {
                             vm.gotoPage("subject", mapOf("node" to "议员:$name"))
                         }
                     }
@@ -472,7 +472,7 @@ fun CouncilRoundtableContent(
                 color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp
             )
 
-            SectionTitle("3D 孪生节点深链（gotoPage）")
+            SectionTitle("节点深链（gotoPage）")
             Row(modifier = Modifier.padding(top = 2.dp)) {
                 ActionChip("生命舱", ShadowCyan) {
                     vm.gotoPage("subject", mapOf("node" to "生命舱"))

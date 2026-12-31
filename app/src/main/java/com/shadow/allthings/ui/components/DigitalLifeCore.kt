@@ -1,12 +1,5 @@
 package com.shadow.allthings.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -57,56 +49,11 @@ fun DigitalLifeCore(
     phaseLabel: String = "",
     compact: Boolean = false
 ) {
-    val transition = rememberInfiniteTransition(label = "lifeCore")
+    // 极简静态呈现：无装饰动画、无呼吸/涟漪/旋转，节律只以文字读数呈现。
     val idle = state == LifeState.IDLE
-    val throttle = rhythm?.throttleLoad == true
-    val throttleFactor = if (throttle) 1.65f else 1f
-
-    val breath by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                if (idle) (rhythm?.pulsePeriodMs ?: 3800) else (1900 * throttleFactor).toInt(),
-                easing = FastOutSlowInEasing
-            ),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "breath"
-    )
-
-    val ripple by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                when (state) {
-                    LifeState.THINKING -> (1300 * throttleFactor).toInt()
-                    LifeState.LISTENING -> (1500 * throttleFactor).toInt()
-                    LifeState.EXECUTING -> (1900 * throttleFactor).toInt()
-                    LifeState.IDLE -> ((rhythm?.pulsePeriodMs ?: 4200) * 1.1f).toInt()
-                },
-                easing = LinearEasing
-            )
-        ),
-        label = "ripple"
-    )
-
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                when (state) {
-                    LifeState.THINKING -> (6000 * throttleFactor).toInt()
-                    LifeState.EXECUTING -> (8000 * throttleFactor).toInt()
-                    else -> 26000
-                },
-                easing = LinearEasing
-            )
-        ),
-        label = "spin"
-    )
+    val breath = 0.5f
+    val ripple = 0.5f
+    val spin = 0f
 
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(
@@ -124,14 +71,7 @@ fun DigitalLifeCore(
             val base = size.minDimension * 0.26f
 
             drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        ShadowCyan.copy(alpha = 0.10f + 0.10f * breath),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = base * 3.6f
-                ),
+                color = ShadowCyan.copy(alpha = 0.10f + 0.10f * breath),
                 radius = base * 3.6f,
                 center = center
             )
@@ -181,15 +121,7 @@ fun DigitalLifeCore(
             }
             val coreRadius = base * 0.52f * voice
             drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF1E2126),
-                        ShadowCyan,
-                        ShadowViolet.copy(alpha = 0.10f)
-                    ),
-                    center = center,
-                    radius = coreRadius
-                ),
+                color = ShadowCyan,
                 radius = coreRadius,
                 center = center
             )

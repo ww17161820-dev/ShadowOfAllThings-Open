@@ -55,10 +55,14 @@ class CleanOsTest {
         val subject = src("ui/pages/SubjectScreen.kt")
         val main = subject.substringAfter("fun SubjectScreen(vm: ShadowViewModel) {")
             .substringBefore("@Composable\nprivate fun DigitalTaskCard")
-        // 4.5.0：上方机甲舞台默认 30%（输入法展开时压缩到 12% 给对话让位）+ 下方主交互舞台 70%
-        assertTrue(main.contains("0.30f"))
-        assertTrue(main.contains("0.12f"))
-        assertTrue(main.contains("weight(0.70f)"))
+        // 5.6.3：顶部 30% 归外壳图纸与本体回合状态条；内容区只留一行真实入口，对话流吃满剩余高度
+        assertTrue(main.contains("height(if (imeVisible) 26.dp else 46.dp)"))
+        assertTrue(main.contains("weight(1f)"))
+        assertFalse(main.contains("weight(if (imeVisible) 0.12f else 0.30f)"))
+        assertFalse(main.contains("weight(0.70f)"))
+        val frame = src("ui/components/MinimalPageFrame.kt")
+        assertTrue(frame.contains("val bannerHeight = maxHeight * 0.3f"))
+        assertTrue(frame.contains("R.drawable.shadow_consciousness"))
         // 底部极简交互栏三件套
         assertTrue(main.contains("＋ 全部功能"))
         assertTrue(main.contains("navigationBarsPadding()"))
@@ -136,7 +140,7 @@ class CleanOsTest {
         val requiredItems = listOf(
             "全机应用调度", "一键全系统体检", "全屏悬浮球", "语音连续对话",
             "全平台无障碍中心", "万能全协议红外遥控", "蓝牙 HID 连电脑", "NFC / 传感器五脏六腑自检", "跨端设备总线",
-            "1.16 GB 百万离线知识库", "24 门学科实验室", "自主上网研究", "3D 思维图",
+            "1.16 GB 百万离线知识库", "全学科总引擎", "自主上网研究", "结构图谱",
             "口述新建技能卡", "导入技能模板", "导出技能模板", "定时自动化工作流",
             "三道安全红线", "审计日志", "默认桌面挂载", "退出默认桌面"
         )

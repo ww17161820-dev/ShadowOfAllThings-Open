@@ -203,8 +203,9 @@ fun MinimalStructureCard(
         }
         MinimalDivider(modifier = Modifier.padding(vertical = 8.dp))
         shownLabels.forEachIndexed { index, label ->
+            val phaseSuffix = if (mood == Spatial3DMood.IDLE) "" else " · ${mood.name}"
             Text(
-                "${index + 1}. $label${if (mood == Spatial3DMood.IDLE) "" else " · ${mood.name}"}",
+                "${index + 1}. $label$phaseSuffix",
                 color = ShadowText,
                 fontSize = 11.sp,
                 modifier = Modifier

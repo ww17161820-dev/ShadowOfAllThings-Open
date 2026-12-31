@@ -262,7 +262,7 @@ class ComposeUiClickSyncTest {
         clickFirstText("返回博士")
         assertFalse("点击返回博士后应关闭功能中心", hasVisibleText("全部功能 · 数字人 · 语音 · 金标", substring = true))
 
-        // 浏览器：书签/历史/下载/3D 情报墙真实点击
+        // 浏览器：书签/历史/下载/情报墙真实点击
         compose.runOnIdle { vm.switchPage(Page.BROWSER) }
         compose.waitForIdle()
         clickFirstText("书签")
@@ -275,9 +275,9 @@ class ComposeUiClickSyncTest {
         clickFirstText("下载")
         assertTrue("应打开下载面板", hasVisibleText("下载管理", substring = true))
         clickFirstText("关闭")
-        clickFirstText("▶ 3D 环形全息情报墙")
-        assertTrue("应展开 3D 情报墙", hasVisibleText("▼ 3D 环形全息情报墙", substring = true))
-        assertTrue("应渲染情报墙标题", hasVisibleText("全网眼睛 · 3D 情报环幕", substring = true))
+        clickFirstText("▶ 情报墙")
+        assertTrue("应展开情报墙", hasVisibleText("▼ 情报墙", substring = true))
+        assertTrue("应渲染情报墙标题", hasVisibleText("全网眼睛 · 情报清单", substring = true))
 
         // 适配器：滚动并点击重读设备库、BLE 扫描（真实写入对话队列）
         compose.runOnIdle { vm.switchPage(Page.LINK) }
@@ -326,8 +326,8 @@ class ComposeUiClickSyncTest {
         compose.onAllNodesWithText("技能卡", substring = false)[0].performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals("点击技能卡页签应回到技能卡", 0, vm.arsenalTab)
-        clickFirstText("3D 方位估算")
-        assertTrue("点击 3D 方位估算应显示真实提示", hasVisibleText("方位估算", substring = true) || hasVisibleText("无法估算方位", substring = true))
+        clickFirstText("方位估算")
+        assertTrue("点击方位估算应显示真实提示", hasVisibleText("方位估算", substring = true) || hasVisibleText("无法估算方位", substring = true))
     }
 
     @Test

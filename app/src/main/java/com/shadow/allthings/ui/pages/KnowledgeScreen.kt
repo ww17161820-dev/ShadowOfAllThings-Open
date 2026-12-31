@@ -295,15 +295,15 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            // 2.1.0 第 35 卡：3D 知识星云图谱（57.9 万条知识按学科球面撒点、三维连线）
+            // 2.1.0 第 35 卡：知识图谱（57.9 万条知识按学科球面撒点、三维连线）
             item {
                 // 2.1.1 P0-1：星云只绑定当前真实检索词条，绝不使用写死的假词条兜底
                 val nebulaNodes = vm.kbResults.take(48).map { it.title }
                 com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.NEBULA,
-                    title = "百万宝库 · 3D 知识星云图谱",
+                    title = "百万宝库 · 知识图谱",
                     hint = if (nebulaNodes.isEmpty()) {
-                        "暂无检索词条：输入关键词检索后，3D 星云自动绑定真实结果"
+                        "暂无检索词条：输入关键词检索后，图谱自动绑定真实结果"
                     } else {
                         "星云绑定 ${nebulaNodes.size} 条真实词条，轻触节点即按其标题重新检索"
                     },
@@ -318,13 +318,13 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 )
             }
             item {
-                // 2.1.1 P0-1：3D 分子立体模型（绑定 CasEngine/化学式解析结果，可旋转拆解）
+                // 2.1.1 P0-1：分子结构模型（绑定 CasEngine/化学式解析结果，可旋转拆解）
                 val formula = vm.kbQuery.trim()
                     .takeIf { it.length in 2..24 && it.matches(Regex("^[A-Za-z0-9()]+$")) && it.any { c -> c.isUpperCase() } }
                     ?: "C6H12O6"
                 com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.MOLECULE,
-                    title = "数理化实验室 · 3D 分子立体模型",
+                    title = "数理化实验室 · 分子结构模型",
                     hint = "当前化学式 $formula 的实时解析（原子球 + 化学键），轻触原子即检索其结构",
                     height = 176.dp,
                     labels = listOf(formula),

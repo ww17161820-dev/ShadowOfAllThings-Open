@@ -96,8 +96,8 @@ object AppArchitecture {
         ArchitecturePrinciple("opensource", "站在开源与黑科技肩膀上", "OpenSourceStack 登记官方标准 / 开源组件 / 公开方法论，能力按表组装与对标")
     )
 
-    /** 五页名称恒定，架构调整不得改名。 */
-    val pages = listOf("影子意识", "浏览器", "适配器", "知识库", "武器库")
+    /** 五页名称恒定，唯一真源为 PageOpenSourceParity.labels（与 UI 的 Page.label 一致），架构调整不得改名。 */
+    val pages: List<String> = PageOpenSourceParity.labels
 
     /** 五位一体能力恒定，架构调整不得削减。 */
     val pillars = listOf(
@@ -129,6 +129,7 @@ object AppArchitecture {
         issues += OpenSourceStack.verify()
         if (principles.map { it.id }.distinct().size != principles.size) issues += "架构原则 id 重复"
         if (pages.size != 5 || pages.distinct().size != 5) issues += "五页名称不完整或重复"
+        issues += PageOpenSourceParity.verify()
         if (pillars.size != 5) issues += "五位一体能力不完整"
         // 与真实能力注册表打通：注册表每一张卡都是架构里可编排的能力
         val registered = CapabilityRegistry.all.map { it.id }

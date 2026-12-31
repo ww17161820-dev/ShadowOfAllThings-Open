@@ -135,7 +135,7 @@ fun ArsenalScreen(
         }
 
         com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "arsenal")
-        // 2.1.0 第 35 卡：3D 战术轮盘快捷视图（快捷入口 + 3D 游戏视角/立体走位辅助）
+        // 2.1.0 第 35 卡：能力清单快捷视图（快捷入口 + 3D 游戏视角/立体走位辅助）
         val wheelNodes = com.shadow.allthings.core.CapabilityRegistry.all.map { "${it.index}. ${it.title}" }
         // 列表密集页签默认收起 3D 轮盘：真机 360x640 上轮盘占 176dp，会把全网库/工具箱/职业卡列表挤成 0 高度
         // v5.2.4：技能卡/错题本两个列表页签也默认收起——3D 画布会盖住卡片并抢点击，
@@ -146,25 +146,25 @@ fun ArsenalScreen(
         if (wheelOpen) {
             com.shadow.allthings.ui.components.MinimalStructureCard(
                 mode = com.shadow.allthings.spatial.Spatial3DMode.TACTICAL_WHEEL,
-                title = "全能执行兵器 · 3D 战术轮盘",
+                title = "全能执行兵器 · 能力清单",
                 hint = "轮盘绑定 ${wheelNodes.size} 张真实能力卡，轻触槽位即跳转对应页签",
                 height = 176.dp,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 altMode = com.shadow.allthings.spatial.Spatial3DMode.GAME_ASSIST,
-                altLabel = "3D 游戏视角辅助",
+                altLabel = "辅助视角",
                 labels = wheelNodes,
                 onNodeTap = { index -> vm.arsenalTab = index % 12 }
             )
         } else {
             Text(
-                "▸ 3D 战术轮盘已收起 · 轮盘绑定 ${wheelNodes.size} 张真实能力卡 · 轻触展开",
+                "▸ 能力清单已收起 · 轮盘绑定 ${wheelNodes.size} 张真实能力卡 · 轻触展开",
                 color = ShadowViolet, fontSize = 10.5.sp,
                 modifier = Modifier
                     .padding(horizontal = 18.dp, vertical = 6.dp)
                     .clickable { wheelOpen = true }
             )
         }
-        // 2.1.1 P0-1：3D 游戏视角辅助真实调用 AccessibilityBridge 方位估算与平滑拉视角
+        // 2.1.1 P0-1：辅助视角真实调用 AccessibilityBridge 方位估算与平滑拉视角
         var assistMsg by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
         val assistTickState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
         var assistTick by assistTickState
@@ -181,7 +181,7 @@ fun ArsenalScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "3D 方位估算",
+                "方位估算",
                 color = ShadowViolet, fontSize = 10.sp,
                 modifier = Modifier.clickable {
                     assistMsg = com.shadow.allthings.automation.AccessibilityBridge

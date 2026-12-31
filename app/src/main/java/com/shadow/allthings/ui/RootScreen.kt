@@ -154,7 +154,7 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                             .width(if (wide) minOf(maxWidth, 1080.dp) else maxWidth)
                             .padding(horizontal = if (wide) 24.dp else 6.dp)
                     ) {
-                        com.shadow.allthings.ui.components.MinimalPageFrame(page = vm.page) {
+                        com.shadow.allthings.ui.components.MinimalPageFrame(page = vm.page, vm = vm) {
                         when (vm.page) {
                             Page.SUBJECT -> SubjectScreen(vm)
                             Page.BROWSER -> BrowserScreen(vm)

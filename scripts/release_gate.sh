@@ -97,6 +97,12 @@ assert not missing_cases, f'ComposeUiClickSyncTest 缺少关键真人交互用�
 print(f'OK 单测 {tests} 项，失败 {failures}，错误 {errors}，跳过 {skipped}；十万金标 / 发布门禁 / Compose 真人交互 {len(compose_cases)} 项通过')
 PY
 
+echo "=== [1c/5] 五页对标 / 活代码 / 影子意识本体 / 操作小窗镜像同步 四道静态门禁 ==="
+python3 scripts/check_page_parity.py
+python3 scripts/check_live_wiring.py
+python3 scripts/check_conscious_agent.py
+python3 scripts/check_operation_window.py
+
 echo "=== [2/5] 四同步铁律本地校验（真实 UI 入口 / 能力总线与六器官 / 十万金标规则） ==="
 python3 - <<'PY'
 import pathlib, re

@@ -73,7 +73,12 @@ class AppArchitectureTest {
 
     @Test
     fun `五页名称与五位一体能力恒定`() {
-        assertEquals(listOf("影子意识", "浏览器", "适配器", "知识库", "武器库"), AppArchitecture.pages)
+        assertEquals(listOf("我的世界", "浏览器", "适配器", "知识库", "武器库"), AppArchitecture.pages)
+        // 五页名称唯一真源：架构清单、对标登记、UI 的 Page.label 必须完全一致
+        assertEquals(AppArchitecture.pages, com.shadow.allthings.core.PageOpenSourceParity.labels)
+        val vm = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt").readText()
+        AppArchitecture.pages.forEach { label -> assertTrue("UI 缺少页面名 $label", vm.contains("\"$label\"")) }
+        assertTrue(com.shadow.allthings.core.PageOpenSourceParity.verify().isEmpty())
         assertEquals(5, AppArchitecture.pillars.size)
         assertTrue(AppArchitecture.pillars.any { it.contains("Gemma") })
         assertTrue(AppArchitecture.pillars.any { it.contains("FTS5") })

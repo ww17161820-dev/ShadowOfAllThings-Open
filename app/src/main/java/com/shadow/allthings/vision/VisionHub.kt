@@ -1,6 +1,7 @@
 package com.shadow.allthings.vision
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import com.shadow.allthings.automation.AccessibilityBridge
 import com.shadow.allthings.core.CapabilityGuard
 import kotlinx.coroutines.sync.Mutex
@@ -27,6 +28,30 @@ object VisionHub {
     @Volatile
     var latestBitmap: Bitmap? = null
         private set
+
+    /** 最近一次截屏的时间（elapsedRealtime），供操作小窗复用 1.2 秒内的真实帧，避免重复抓屏。 */
+    @Volatile
+    private var latestBitmapAt: Long = 0L
+
+    /**
+     * 操作小窗取景：只截一张缩略图给顶部 30% 的小窗用，不做 OCR、不推进看屏帧。
+     * 画面源是无障碍原生截屏（普通装机权限），不创建隐藏虚拟屏、不依赖投屏授权。
+     * 取不到时如实返回旧帧或 null，绝不返回伪造图片。
+     */
+    fun captureOperationThumb(maxWidth: Int = 360): Bitmap? {
+        val now = SystemClock.elapsedRealtime()
+        val cached = latestBitmap
+        if (cached != null && !cached.isRecycled && cached.width <= maxWidth * 2 &&
+            now - latestBitmapAt in 0..1200L
+        ) {
+            return cached
+        }
+        val fresh = AccessibilityBridge.captureBitmap(maxWidth)
+            ?: return cached?.takeIf { !it.isRecycled }
+        latestBitmap = fresh
+        latestBitmapAt = now
+        return fresh
+    }
 
     @Volatile
     var latestIconMatches: List<Pair<IconFingerprint, Float>> = emptyList()
@@ -290,11 +315,13 @@ object VisionHub {
     fun reset() {
         latestFrame = null
         latestBitmap = null
+        latestBitmapAt = 0L
         lastError = null
     }
 
     private fun replaceBitmap(bitmap: Bitmap) {
         // 不主动 recycle 旧图：Compose 可能仍在绘制上一帧，交给 GC 更安全
         latestBitmap = bitmap
+        latestBitmapAt = SystemClock.elapsedRealtime()
     }
 }
