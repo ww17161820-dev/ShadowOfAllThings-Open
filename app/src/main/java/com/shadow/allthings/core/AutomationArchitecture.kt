@@ -5,6 +5,7 @@ import com.shadow.allthings.omni.SafetyNet
 import com.shadow.allthings.runtime.AgentLoopSentinel
 import com.shadow.allthings.runtime.ContextCompactor
 import com.shadow.allthings.runtime.SessionTurnCoordinator
+import com.shadow.allthings.voice.VoiceTurnGate
 
 /**
  * 5.6.0 手机自动化架构契约：站在全世界开源的肩膀上，而不是闭门造车。
@@ -103,6 +104,13 @@ object AutomationArchitecture {
         issues += ContextCompactor.verify()
         issues += AgentLoopSentinel().verify()
         issues += SessionTurnCoordinator().verify()
+        // 5.6.2：工具契约全覆盖、逐步回放账本与语音回合门禁也必须自检
+        issues += VoiceTurnGate().verify()
+        if (ToolContracts.coveredSpecs().size < ToolContracts.structuredSpecs().size) {
+            issues += "工具参数契约未覆盖全部结构化参数工具"
+        }
+        // 5.6.2 防卡壳：逐条核对 10 条开源验证过的不卡壳机制都有真实落点
+        issues += AntiStallPolicy.verify()
         return issues
     }
 

@@ -3,6 +3,8 @@ package com.shadow.allthings.runtime
 import android.content.Context
 import com.shadow.allthings.vision.VisionFrame
 import com.shadow.allthings.vision.VisionHub
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 通用「看屏理解 → 大脑实时决策 → 现学现记」闭环。
@@ -13,6 +15,9 @@ import com.shadow.allthings.vision.VisionHub
  * 交互结果写成经验条目进海马体长期记忆（FTS5 / sqlite-vec 混合召回），越用越熟。
  */
 object UniversalExperienceLoop {
+
+    /** 单次端侧推理硬超时：首 token 预算的约 30 倍，超时即 abort 并回落，不允许无限等待。 */
+    const val INFER_TIMEOUT_MS = 12_000L
 
     enum class Sensitive { Captcha, Face, Payment }
 
@@ -33,6 +38,8 @@ object UniversalExperienceLoop {
         data class Type(val text: String) : Decision()
         object Wait : Decision()
         data class Pause(val reason: String) : Decision()
+        /** 模型只能「声明完成」并附证据；是否真的完成由独立 [GoalChecker] 按屏幕证据验收。 */
+        data class Done(val summary: String) : Decision()
     }
 
     private val captchaWords = listOf("验证码", "图形验证", "滑块验证", "captcha", "人机验证")
@@ -92,8 +99,9 @@ object UniversalExperienceLoop {
             append("可点锚点（标签@归一化位置）：").append(anchors.take(700)).append('\n')
             if (chat.isNotBlank()) append("聊天消息：").append(chat.take(300)).append('\n')
             if (memory.isNotBlank()) append("以往经验：").append(memory.take(240)).append('\n')
-            append("只输出一行 JSON：{\"action\":\"tap|reply|type|wait\",\"label\":\"要点或输入的锚点标签\",\"text\":\"要说或要输入的话\"}。")
+            append("只输出一行 JSON：{\"action\":\"tap|reply|type|wait|done\",\"label\":\"要点或输入的锚点标签\",\"text\":\"要说或要输入的话\"}。")
             append("回复聊天用真人口吻、简短自然；遇到不懂的界面先 tap 最可能的锚点试一次。")
+            append("确认目标已经达成时输出 {\"action\":\"done\",\"text\":\"可核对的完成证据\"}，不要凭空宣布完成。")
         }
     }
 
@@ -112,6 +120,7 @@ object UniversalExperienceLoop {
             action == "reply" || (action.isEmpty() && text.isNotBlank() && label.isBlank()) ->
                 Decision.Reply(text.take(120))
             action == "type" -> Decision.Type(text.take(120))
+            action == "done" || action == "finish" || action == "complete" -> Decision.Done(text.take(120))
             else -> Decision.Wait
         }
     }
@@ -124,6 +133,7 @@ object UniversalExperienceLoop {
             is Decision.Type -> "输入「${decision.text.take(40)}」"
             is Decision.Wait -> "等待观察"
             is Decision.Pause -> "暂停并提醒用户：${decision.reason}"
+            is Decision.Done -> "声明完成：${decision.summary.take(40)}（待独立验收）"
         }
         val scene = u.texts.take(8).joinToString("/").take(120)
         return "场景[$scene] 目标[${goal.take(40)}] 界面锚点[${u.anchors.size}] 动作[$act] 结果[${outcome.take(60)}]"
@@ -140,7 +150,18 @@ object UniversalExperienceLoop {
         if (sensitive != null) return Decision.Pause("遇到${sensitive.name}，按安全底线暂停并提醒用户")
         ModelMemoryGovernor.requestBrain()
         val prompt = buildPrompt(u, goal, memoryHints)
-        val raw = com.shadow.allthings.dialog.NativeBrainKernel.generate(prompt, ModelMemoryGovernor.currentBudget())
+        // 对标 Mika stepGate / ARTEMIS 超时重试：1B 原生推理是有界重活，绝不在调用线程上裸跑。
+        // 下沉到 HeavyWork 有界池 + 超时后触发原生 abort，避免模型卡住把整个自动化闭环拖死。
+        val raw = withContext(com.shadow.allthings.core.HeavyWork.dispatcher) {
+            withTimeoutOrNull(INFER_TIMEOUT_MS) {
+                com.shadow.allthings.dialog.NativeBrainKernel.generate(
+                    prompt, ModelMemoryGovernor.currentBudget()
+                )
+            } ?: run {
+                com.shadow.allthings.dialog.NativeBrainKernel.abort()
+                "ERR|INFER_TIMEOUT"
+            }
+        }
         val decision = parseDecision(raw)
         com.shadow.allthings.care.CareMemory.remember(
             context,

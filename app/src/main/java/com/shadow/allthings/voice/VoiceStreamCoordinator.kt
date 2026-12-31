@@ -91,7 +91,9 @@ class StreamSentenceSplitter(
 class VoiceStreamCoordinator(
     val config: VadConfig = VadConfig(),
     private val splitter: StreamSentenceSplitter = StreamSentenceSplitter(),
-    private val emit: (VoiceStreamCommand) -> Unit = {}
+    private val emit: (VoiceStreamCommand) -> Unit = {},
+    /** 会话回合门禁：传入后语音与定时任务/MCP/自动化闭环共用互斥回合，默认关闭以兼容既有调用。 */
+    private val turnGate: VoiceTurnGate? = null
 ) {
     val vad = VadEndpointDetector(config)
     val bargeIn = BargeInDetector(config)
@@ -115,8 +117,13 @@ class VoiceStreamCoordinator(
         return cmds
     }
 
-    /** 开一轮会话：清空队列与状态，恢复采集。 */
+    /** 开一轮会话：先拿会话回合执行权，再清空队列与状态、恢复采集。 */
     fun start(): List<VoiceStreamCommand> {
+        val verdict = turnGate?.acquire(VoiceTurnSource.VOICE)
+        if (verdict != null && !verdict.allowed) {
+            state = VoiceLoopState.IDLE
+            return fire(VoiceStreamCommand(VoiceStreamAction.IGNORE_ECHO, reason = verdict.recovery()))
+        }
         state = VoiceLoopState.LISTENING
         vad.reset(); bargeIn.reset(); echo.clear(); splitter.reset()
         queue.clear(); speaking = false; brainStartAt = 0L
@@ -203,6 +210,7 @@ class VoiceStreamCoordinator(
             speaking = false
             VoicePlaybackState.end()
             echo.clear()
+            turnGate?.release() // 整轮播完才交还回合，队列续播期间仍持有互斥
             if (state != VoiceLoopState.IDLE) state = VoiceLoopState.LISTENING
             vad.reset(); bargeIn.reset()
             return fire(
@@ -216,8 +224,9 @@ class VoiceStreamCoordinator(
         return fire(VoiceStreamCommand(VoiceStreamAction.SPEAK, next, "队列续播"))
     }
 
-    /** 用户开口打断：停播、清队列、恢复监听，全链路 ≤ 预算。 */
+    /** 用户开口打断：先抢回会话回合，再停播、清队列、恢复监听，全链路 ≤ 预算。 */
     fun onBargeIn(): List<VoiceStreamCommand> {
+        turnGate?.preempt(VoiceTurnSource.VOICE)
         queue.clear(); speaking = false; splitter.reset()
         VoicePlaybackState.end()
         echo.clear(); vad.reset(); bargeIn.reset()
@@ -237,10 +246,11 @@ class VoiceStreamCoordinator(
     fun metrics(): String =
         "state=$state queued=${queue.size} speaking=$speaking " +
             "firstAudioMs=$lastFirstAudioLatencyMs targetMs=${SmoothRuntime.VOICE_FIRST_AUDIO_TARGET_MS} " +
-            "bargeInMs=${config.bargeInLatencyMs}"
+            "bargeInMs=${config.bargeInLatencyMs} turnActive=${turnGate?.isActive() ?: false}"
 
     fun verify(): List<String> {
         val issues = mutableListOf<String>()
+        issues += turnGate?.verify() ?: VoiceTurnGate().verify()
         if (config.bargeInLatencyMs > SmoothRuntime.budget(SmoothStage.VOICE_BARGE_IN).budgetMs) {
             issues += "打断延迟劣于全局预算"
         }

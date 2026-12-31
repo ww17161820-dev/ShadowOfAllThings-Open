@@ -42,6 +42,46 @@ object ContextCompactor {
         }
     }
 
+    private val okField = Regex("\"(?:isSuccess|success)\"\\s*:\\s*true")
+    private val dataField = Regex("\"data\"\\s*:\\s*\"([^\"]*)\"")
+    private val errField = Regex("\"error\"\\s*:\\s*\"([^\"]*)\"")
+
+    /**
+     * 对标 ApkClaw `summarizeToolResult`：工具结果压成一行「✓/✗ + 摘要」，
+     * 保留成败语义，不再把整段 JSON 每轮重塞给 1B 模型。纯 Kotlin，不依赖 org.json。
+     */
+    fun summarizeToolResult(text: String, maxLen: Int = 80): String {
+        val t = text.trim()
+        val structured = okField.containsMatchIn(t) || errField.containsMatchIn(t)
+        if (!structured && t.length <= maxLen) return t
+        val success = okField.containsMatchIn(t)
+        val payload = if (success) {
+            dataField.find(t)?.groupValues?.get(1) ?: "ok"
+        } else {
+            errField.find(t)?.groupValues?.get(1) ?: if (t.startsWith("{")) "failed" else t
+        }
+        return ((if (success) "✓ " else "✗ ") + payload.replace('\n', ' ')).take(maxLen + 2)
+    }
+
+    /**
+     * 对标 ApkClaw `compressHistoryForSend` 的分级压缩：最近 [keepRecentRounds] 轮
+     * （以 assistant 回合为界）原样保留，更早回合的观察换占位符、工具输出压一行摘要，
+     * assistant 的思考/动作文本一律保留。
+     */
+    fun compactRounds(turns: List<ContextTurn>, keepRecentRounds: Int = 3): List<ContextTurn> {
+        if (keepRecentRounds < 0 || turns.isEmpty()) return turns
+        val assistantIdx = turns.indices.filter { turns[it].role == "assistant" }
+        if (assistantIdx.size <= keepRecentRounds) return turns
+        val protectFrom = assistantIdx[assistantIdx.size - keepRecentRounds]
+        return turns.mapIndexed { i, t ->
+            when {
+                i >= protectFrom || t.role == "assistant" -> t
+                t.observation -> ContextTurn(t.role, OBSERVATION_PLACEHOLDER, true)
+                else -> ContextTurn(t.role, summarizeToolResult(t.content), false)
+            }
+        }
+    }
+
     /** 粗粒度 token 估算（中文 1 字≈1 token，ASCII 3 字≈1 token），只用于预算裁剪。 */
     fun estimateTokens(text: String): Int {
         if (text.isEmpty()) return 0

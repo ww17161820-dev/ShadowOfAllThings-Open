@@ -78,16 +78,24 @@ data class RunJournalRecord(
  */
 object DurableRunJournal {
 
-    private const val MAX_RECORDS = 200
+    const val MAX_RECORDS = 200
     private const val STORAGE_HEADER = "shadow-run-journal-v1"
+    /**
+     * 步骤回执节流：对标 OpenClaw「Never block ingestion on enrichment」。
+     * 逐步轨迹回执是旁路观测，不该每步都在锁内全量重写 JSON 阻塞执行线程；
+     * 状态变更（开始/完成/暂停/取消）仍强制立即落盘，保证关键检查点不丢。
+     */
+    const val PERSIST_EVERY = 4
     private val lock = Any()
     private val records = LinkedHashMap<String, RunJournalRecord>()
     private val seq = AtomicLong(0)
     private var storageFile: File? = null
+    private var dirty = 0
 
     fun attachStorage(file: File) {
         synchronized(lock) {
             storageFile = file
+            dirty = 0
             runCatching {
                 if (!file.isFile) return@runCatching
                 val arr = JSONArray(file.readText(Charsets.UTF_8))
@@ -113,6 +121,7 @@ object DurableRunJournal {
             records.clear()
             seq.set(0)
             storageFile = null
+            dirty = 0
         }
     }
 
@@ -139,7 +148,7 @@ object DurableRunJournal {
         synchronized(lock) {
             records[runId] = record
             trimLocked()
-            persistLocked()
+            persistLocked(force = true)
         }
         com.shadow.allthings.diagnostics.TraceLog.add(
             "journal",
@@ -184,7 +193,7 @@ object DurableRunJournal {
                 updatedAt = now
             )
             records[runId] = updated
-            persistLocked()
+            persistLocked(force = true)
             return updated
         }
     }
@@ -204,7 +213,7 @@ object DurableRunJournal {
                 updatedAt = now
             )
             records[runId] = updated
-            persistLocked()
+            persistLocked(force = true)
             return updated
         }
     }
@@ -234,7 +243,7 @@ object DurableRunJournal {
                 updatedAt = now
             )
             records[runId] = updated
-            persistLocked()
+            persistLocked(force = true)
             com.shadow.allthings.diagnostics.TraceLog.add(
                 "journal",
                 "$runId 收到人工输入：${answer.take(80)}"
@@ -260,7 +269,7 @@ object DurableRunJournal {
                 updatedAt = now
             )
             records[runId] = updated
-            persistLocked()
+            persistLocked(force = true)
             return updated
         }
     }
@@ -359,8 +368,10 @@ object DurableRunJournal {
         }
     }
 
-    private fun persistLocked() {
+    private fun persistLocked(force: Boolean = false) {
         val file = storageFile ?: return
+        if (!force && ++dirty < PERSIST_EVERY) return
+        dirty = 0
         runCatching {
             file.parentFile?.mkdirs()
             val arr = JSONArray()

@@ -139,18 +139,30 @@ object SkillWebFetcher {
     }
 
     private fun get(url: String, accept: String): String {
-        // 逐跳校验 + DNS 二次核验，禁止被 302 带到公网明文
-        val conn = com.shadow.allthings.security.LanOnlyPolicy.openValidated(url, "GET", 4500)
-        conn.setRequestProperty("User-Agent", UA)
-        conn.setRequestProperty("Accept", accept)
-        return try {
-            val code = conn.responseCode
-            if (code !in 200..299) throw IllegalStateException("HTTP $code")
-            val ins = conn.inputStream
-            val text = ins.use { it.readBytes().toString(Charsets.UTF_8) }
-            text
-        } finally {
-            conn.disconnect()
+        // 逐跳校验 + DNS 二次核验，禁止被 302 带到公网明文；
+        // 按 RetryPolicy 只对瞬时故障（429/408/502/503/504、超时、连接重置）退避重试，4xx 逻辑错立即失败。
+        val policy = RetryPolicy()
+        var attempt = 0
+        var last: Exception? = null
+        while (attempt < policy.maxAttempts) {
+            var conn: HttpURLConnection? = null
+            var code: Int? = null
+            try {
+                conn = com.shadow.allthings.security.LanOnlyPolicy.openValidated(url, "GET", 4500)
+                conn.setRequestProperty("User-Agent", UA)
+                conn.setRequestProperty("Accept", accept)
+                code = conn.responseCode
+                if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                return conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+            } catch (e: Exception) {
+                last = e
+                if (!policy.shouldRetry(code, e, attempt)) throw e
+                runCatching { Thread.sleep(policy.delayMs(attempt)) }
+                attempt++
+            } finally {
+                runCatching { conn?.disconnect() }
+            }
         }
+        throw last ?: IllegalStateException("联网失败")
     }
 }

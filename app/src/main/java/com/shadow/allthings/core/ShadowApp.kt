@@ -78,7 +78,8 @@ class ShadowApp : Application(), androidx.work.Configuration.Provider {
             val issues = com.shadow.allthings.core.AppArchitecture.verify() +
                 com.shadow.allthings.core.AutomationArchitecture.verify() +
                 com.shadow.allthings.core.SmoothRuntime.verify() +
-                com.shadow.allthings.voice.VoiceStreamCoordinator().verify()
+                com.shadow.allthings.core.LiveWiringContract.verify() +
+                com.shadow.allthings.voice.VoiceStreamBridge.verify()
             if (issues.isNotEmpty()) Log.w("ShadowApp", "架构契约自检异常: ${issues.joinToString("; ")}")
         }
         // v5.2 崩溃护盾：先落好目录，后续任何未捕获异常都能写进 last_crash.json

@@ -1194,7 +1194,8 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             com.shadow.allthings.omni.OmniCapabilityFabric.beginPlayback(speakable)
-            AppGraph.voice.speak(speakable, AppGraph.settings)
+            // 5.6.2 首句先出声、后续句排队：经流式编排器分发，不等全文也不叠播报
+            com.shadow.allthings.voice.VoiceStreamBridge.speak(speakable)
         }
         digitalSpeaking = true
         val seq = ++digitalSpeakSeq
@@ -1204,6 +1205,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 digitalSpeaking = false
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                     com.shadow.allthings.omni.OmniCapabilityFabric.endPlayback()
+                    com.shadow.allthings.voice.VoiceStreamBridge.notifyPlaybackDone()
                 }
             }
         }
@@ -1768,6 +1770,13 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 // 系统语音服务不可用时不报错抢停：内置端侧引擎仍在听
                 if (!voiceListening) voiceHint = it
             }
+            // 5.6.2 语音流式编排真实接入：部分结果先上屏、首句先出声、barge-in、会话互斥。
+            // 对标 MobileClaw VoiceInput/TextToSpeech + PalmClaw SessionTurnCoordinator。
+            com.shadow.allthings.voice.VoiceStreamBridge.attach(
+                AppGraph.voice, AppGraph.settings,
+                onPartial = { partialText = it },
+                onNotice = { voiceHint = it }
+            )
 
             AppGraph.asr.onPartial = { partialText = it }
             AppGraph.asr.onFinal = { acceptVoiceText(it, "内置端侧引擎") }
@@ -3261,6 +3270,10 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         lastVoiceAt = now
         voiceListening = false
         partialText = ""
+        // 语音抢占回合：定时任务/MCP/自动化不得在用户说话期间踩屏或叠播报
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+            com.shadow.allthings.voice.VoiceStreamBridge.onUserFinal(text)
+        }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.voice.stopListening() }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.asr.stopListening() }
         send(text)
@@ -3283,6 +3296,10 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
         voiceHint = null
         partialText = ""
+        // 开启新一轮语音回合：清空残留播报队列并取得会话互斥执行权
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+            com.shadow.allthings.voice.VoiceStreamBridge.beginTurn()
+        }
         // 并轨：内置端侧中文识别引擎始终启动；系统语音服务存在则同时启动
         val nativeOk = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             AppGraph.asr.startListening()
@@ -5157,6 +5174,26 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 com.shadow.allthings.runtime.TaskRegistry.start(taskId)
                 busyLabel = "自主探索中…"
                 val started = System.currentTimeMillis()
+                // 5.6.2 通用闭环优先：Droidrun/ARTEMIS/Mika/ApkClaw 验证过的
+                // observe → 单原子动作 → 差分反思 → 现学现记，逐步可回放且与语音共享会话互斥；
+                // 失败或超时无缝回落既有 AutonomousExplorer，不破坏既有行为与真机 E2E。
+                val universal = withContext(Dispatchers.IO) {
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                        com.shadow.allthings.runtime.UniversalAgentRunner.run(
+                            goal = goal,
+                            turnGate = com.shadow.allthings.voice.VoiceStreamBridge.gate
+                        )
+                    }.getOrNull()
+                }
+                if (universal != null && universal.ok) {
+                    busyLabel = null
+                    com.shadow.allthings.runtime.TaskRegistry.complete(taskId, true, universal.summary())
+                    appendShadow(
+                        "🧠 通用闭环跑通：${universal.reason}；${universal.steps} 步可回放（${universal.replayId}），" +
+                            "习得 ${universal.skills.size} 条经验，换路 ${universal.routeChanges} 次。"
+                    )
+                    return@launch
+                }
                 val result = withContext(Dispatchers.IO) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.automation.AutonomousExplorer.exploreAll(goal) }.getOrNull()
                 }

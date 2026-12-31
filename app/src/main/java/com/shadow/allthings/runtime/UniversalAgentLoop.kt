@@ -72,7 +72,9 @@ class UniversalAgentLoop(
     private val maxSteps: Int = 25,
     private val decide: (String) -> UniversalExperienceLoop.Decision =
         { raw -> UniversalExperienceLoop.parseDecision(raw) },
-    private val sentinel: AgentLoopSentinel = AgentLoopSentinel(maxSteps = maxSteps)
+    private val sentinel: AgentLoopSentinel = AgentLoopSentinel(maxSteps = maxSteps),
+    /** 逐步可回放账本：传入后每一步实时落 DurableRunJournal，默认关闭以兼容既有调用。 */
+    private val replay: AgentRunReplay? = null
 ) {
     var phase: AgentPhase = AgentPhase.OBSERVE
         private set
@@ -84,6 +86,8 @@ class UniversalAgentLoop(
     private var forcedHint = ""
     private val skills = ArrayList<String>()
     private val trace = ArrayList<AgentStep>()
+    /** 本轮轨迹的对话式副本：供 [ContextCompactor.compactRounds] 按轮分级压缩。 */
+    private val turns = ArrayList<ContextTurn>()
 
     fun history(): List<AgentStep> = trace.toList()
     fun learnedSkills(): List<String> = skills.toList()
@@ -95,8 +99,12 @@ class UniversalAgentLoop(
 
     private fun emit(step: AgentStep): AgentStep {
         trace += step
+        replay?.append(step)
+        replay?.sealOut(step.phase)
         return step
     }
+
+    fun replay(): AgentRunReplay? = replay
 
     /** 1) 观察：吃进一帧屏幕语义，敏感场景立即暂停。 */
     fun observe(u: UniversalExperienceLoop.Understanding, atMs: Long = 0L): AgentStep {
@@ -109,14 +117,21 @@ class UniversalAgentLoop(
                 reason = "命中敏感场景，交还用户"))
         }
         phase = AgentPhase.OBSERVE
+        turns += ContextTurn("tool", "观察:" + u.texts.take(6).joinToString("/"), observation = true)
         return emit(AgentStep(phase, null, reason = "语义帧已就位"))
     }
 
     /** 2) 管理：按目标 + 压缩后的记忆/技能生成端侧提示，交由 Gemma 出单动作。 */
     fun prompt(): String {
         val u = frame?.u ?: return ""
-        // 上下文不无限增长：旧轨迹分块成可召回摘要，再按 1B 预算从新到旧裁剪
-        val hints = ContextCompactor.fitBudget(memoryHints + skills.takeLast(3), 240)
+        // 上下文不无限增长：最近 3 轮原样保护，更早轮次折叠为占位符/一行摘要，
+        // 再按 1B 预算从新到旧裁剪（ApkClaw compressHistoryForSend 同款分级策略）。
+        val compacted = ContextCompactor.compactRounds(turns, 3)
+        val traceNote = if (turns.size > 6) {
+            compacted.takeLast(4).joinToString("；") { it.content.take(36) }
+        } else ""
+        val skillsAndTrace = skills.takeLast(3) + (if (traceNote.isNotBlank()) listOf("轨迹:$traceNote") else emptyList())
+        val hints = ContextCompactor.fitBudget(memoryHints + skillsAndTrace, 240)
         val base = UniversalExperienceLoop.buildPrompt(u, goal, hints)
         return if (forcedHint.isBlank()) base else "$base\n【强制换路】$forcedHint"
     }
@@ -138,11 +153,13 @@ class UniversalAgentLoop(
             is UniversalExperienceLoop.Decision.Type -> "type:${d.text.take(40)}"
             is UniversalExperienceLoop.Decision.Wait -> "wait"
             is UniversalExperienceLoop.Decision.Pause -> "pause"
+            is UniversalExperienceLoop.Decision.Done -> "done:${d.summary.take(40)}"
         }
-        // 3a) 统一门禁（锁屏 / 用户接管 / 会话作废 / 死循环）
+        // 3a) 统一门禁（锁屏 / 用户接管 / 等待用户 / 会话作废 / 死循环）
         val gate = sentinel.gate(frame?.fingerprint().orEmpty(), call)
         when (gate.reason) {
-            GateReason.INVALIDATED, GateReason.SCREEN_LOCKED, GateReason.USER_TAKEOVER -> {
+            GateReason.INVALIDATED, GateReason.SCREEN_LOCKED, GateReason.USER_TAKEOVER,
+            GateReason.WAITING_USER -> {
                 phase = AgentPhase.PAUSED
                 return emit(AgentStep(phase, null, reason = gate.hint))
             }
@@ -165,6 +182,7 @@ class UniversalAgentLoop(
         before = frame
         steps++
         sentinel.commit(frame?.fingerprint().orEmpty(), call)
+        turns += ContextTurn("assistant", call)
         phase = AgentPhase.EXECUTE
         return emit(AgentStep(phase, d, reason = "单原子动作 #$steps"))
     }
@@ -180,6 +198,7 @@ class UniversalAgentLoop(
         }
         val diff = AgentStateDiff.compare(b, a)
         phase = AgentPhase.REFLECT
+        turns += ContextTurn("tool", "差分:${diff.summary()}", observation = false)
         if (!diff.changed) {
             noChangeRuns++
             if (noChangeRuns > AutomationArchitecture.MAX_REPLAN_PER_TASK) {
@@ -224,6 +243,7 @@ class UniversalAgentLoop(
         issues += ContextCompactor.verify()
         issues += SafetyNet.verify()
         issues += SessionTurnCoordinator().verify()
+        issues += replay?.verify() ?: emptyList()
         return issues
     }
 }
