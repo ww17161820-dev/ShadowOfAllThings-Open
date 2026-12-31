@@ -876,6 +876,70 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         universalA11yOpen = false
     }
 
+    // ---------- v5.3.0-experts 万物专家中心（本地目录 + 专家团串行编排） ----------
+    var expertCenterOpen by mutableStateOf(false)
+    var expertCenterQuery by mutableStateOf("")
+    var expertTeamReport by mutableStateOf("")
+        private set
+    var expertTeamRunning by mutableStateOf(false)
+        private set
+
+    private val expertCenterRepo by lazy {
+        com.shadow.allthings.core.expert.ExpertCenterRepository(getApplication())
+    }
+
+    fun openExpertCenter(query: String = "") {
+        expertCenterQuery = query
+        expertCenterOpen = true
+    }
+
+    fun closeExpertCenter() {
+        expertCenterOpen = false
+    }
+
+    fun runExpertTeam(goal: String, teamId: String? = null) {
+        val g = goal.trim()
+        if (g.isEmpty()) {
+            expertTeamReport = "请先输入目标，例如：叫测试专家检查应用。"
+            return
+        }
+        if (expertTeamRunning) return
+        expertTeamRunning = true
+        expertTeamReport = "专家团串行执行中…"
+        viewModelScope.launch {
+            val run = withContext(Dispatchers.IO) {
+                runCatching { expertCenterRepo.runTeam(g, teamId) }.getOrNull()
+            }
+            expertTeamReport = run?.report
+                ?: "专家团运行失败：本地目录不可用或执行异常，未执行任何步骤。"
+            expertTeamRunning = false
+        }
+    }
+
+    /** 语音/文本指令：打开专家中心、叫某位专家、让专家团干活、搜索专家。未命中返回 false 交回原链路。 */
+    private fun handleExpertCommand(raw: String): Boolean {
+        val cmd = com.shadow.allthings.core.expert.ExpertVoiceRouter.parse(raw) ?: return false
+        when (cmd) {
+            is com.shadow.allthings.core.expert.ExpertVoiceCommand.OpenCenter -> {
+                openExpertCenter()
+                appendShadow("已打开万物专家中心：24,560 个画像可检索；专家团本地串行，外部动作停在待你确认。")
+            }
+            is com.shadow.allthings.core.expert.ExpertVoiceCommand.RunTeam -> {
+                openExpertCenter()
+                runExpertTeam(cmd.goal, cmd.teamId)
+            }
+            is com.shadow.allthings.core.expert.ExpertVoiceCommand.RunExpert -> {
+                openExpertCenter(cmd.expertKeyword)
+                runExpertTeam(cmd.goal, null)
+            }
+            is com.shadow.allthings.core.expert.ExpertVoiceCommand.Search -> {
+                openExpertCenter(cmd.query)
+                appendShadow("已打开万物专家中心并搜索「${cmd.query}」。")
+            }
+        }
+        return true
+    }
+
     fun universalSelfCheck() {
         val report = universalA11y.selfCheckReport(
             a11yReady = a11yReady,
@@ -1976,6 +2040,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             } else null
         }.getOrNull()
         activeKernelTurn = kernelTurn
+        if (handleExpertCommand(text)) { com.shadow.allthings.runtime.ConversationKernel.exit(); return }
         if (handleOmniV5Intent(text)) { com.shadow.allthings.runtime.ConversationKernel.exit(); return }
         if (handleGlobalOsIntent(text)) { finishActiveKernel("global os intent"); com.shadow.allthings.runtime.ConversationKernel.exit(); return }
         if (handleEmbodimentIntent(text)) { com.shadow.allthings.runtime.ConversationKernel.exit(); return }

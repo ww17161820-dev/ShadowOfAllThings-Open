@@ -68,6 +68,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.verticalScroll
 import com.shadow.allthings.ui.components.CapabilityDeck
 import com.shadow.allthings.ui.components.FunctionCenterPanel
+import com.shadow.allthings.ui.components.ExpertCenterPanel
 import com.shadow.allthings.ui.components.UniversalA11yCenter
 import com.shadow.allthings.ui.components.WorldLivingPanel
 import com.shadow.allthings.ui.components.CouncilRoundtableContent
@@ -409,6 +410,11 @@ fun SubjectScreen(vm: ShadowViewModel) {
                 }
                 } // end chat-stage else
             }
+        }
+
+        // 万物专家中心（v5.3.0-experts）
+        if (vm.expertCenterOpen) {
+            ExpertCenterPanel(vm) { vm.closeExpertCenter() }
         }
 
         // 全端无障碍功能中心
