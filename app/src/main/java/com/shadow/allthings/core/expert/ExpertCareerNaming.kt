@@ -35,7 +35,8 @@ object ExpertCareerNaming {
         "你是一名领域专家，对", "你是一名领域专家,对", "你能详细解释一下",
         "请详细论述", "请详细解释以下名词：", "请详细解释以下名词:",
         "请写一篇详细的介绍：", "请写一篇详细的介绍:", "请写一篇详细的介绍",
-        "请写一篇", "请简述", "请介绍", "什么是", "什么叫做", "为"
+        "请写一篇", "请简述", "请介绍", "什么是", "什么叫做",
+        "样例：", "样例:", "示例：", "示例:", "为"
     )
 
     private val cutMarkers = listOf(
@@ -93,6 +94,14 @@ object ExpertCareerNaming {
             if (s.startsWith(p)) {
                 s = s.substring(p.length).trim()
                 break
+            }
+        }
+        // “你是一名××撰写员，请详细解释一下×××，要求……”这类长人设提示词：取解释对象本身
+        if (s.startsWith("你是一名")) {
+            val marker = listOf("请详细解释一下", "请详细解释", "请介绍一下", "请介绍")
+                .firstOrNull { s.indexOf(it) > 0 }
+            if (marker != null) {
+                s = s.substring(s.indexOf(marker) + marker.length).trim().trimStart('：', ':', ' ')
             }
         }
         for (marker in cutMarkers) {

@@ -19,6 +19,23 @@ class ExpertCareerNamingTest {
     }
 
     @Test
+    fun `百科撰写员人设句能抽出真实词条名`() {
+        val name = ExpertCareerNaming.displayName(
+            "[财务法务实务] 你是一名经管领域百科词条撰写员，请详细解释一下非营利组织清算，要求表达严谨",
+            "财务法务实务", "work", 12L
+        )
+        assertEquals("非营利组织清算·财务法务实务主题画像", name)
+    }
+
+    @Test
+    fun `样例前缀不会让所有卡片都叫样例`() {
+        val name = ExpertCareerNaming.displayName(
+            "样例：中层承接耗竭", "团队管理", "work", 8266L
+        )
+        assertEquals("中层承接耗竭·团队管理主题画像", name)
+    }
+
+    @Test
     fun `截断问句也能抽出主题`() {
         val name = ExpertCareerNaming.displayName(
             "[财务法务实务] 我想了解一下非股权支付额，你能非常详细地介绍一下吗，这样我就不",
