@@ -44,7 +44,7 @@ fun CrossPageStatusStrip(
         Box(
             Modifier
                 .background(
-                    if (ui.adapterActive) ShadowCyan.copy(alpha = 0.18f) else Color(0xFF111827),
+                    if (ui.adapterActive) ShadowCyan.copy(alpha = 0.18f) else Color(0xFF1E2126),
                     RoundedCornerShape(50)
                 )
                 .padding(horizontal = 5.dp, vertical = 1.dp)

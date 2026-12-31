@@ -170,6 +170,17 @@ object ToolRegistry {
         if (!security.allowed) {
             return "❌ 安全内核拦截：${security.reason}"
         }
+        // 执行前参数契约校验（对标 PalmClaw ToolArgumentsValidator）：
+        // 只对结构化 k=v 参数生效，自由文本参数仍交给原执行器，避免误伤 89 项工具。
+        ToolContracts.specOf(tool.spec)?.let { spec ->
+            val parsed = ToolContracts.parseArgs(value)
+            if (parsed.isNotEmpty()) {
+                val check = ToolContracts.validate(spec, parsed)
+                if (check is ToolContracts.Check.Fail) {
+                    return "❌ 工具参数校验失败：${check.recovery()}"
+                }
+            }
+        }
         return com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ToolRegistry") {
             when (tool.kind) {
                 ShadowTool.Kind.A11Y -> runA11y(tool.spec, value)

@@ -57,7 +57,7 @@ fun CapabilityDeck(vm: ShadowViewModel) {
                 Brush.verticalGradient(
                     listOf(
                         ShadowSurfaceHigh.copy(alpha = 0.95f),
-                        Color(0xFF111827).copy(alpha = 0.95f)
+                        Color(0xFF1E2126).copy(alpha = 0.95f)
                     )
                 )
             )
@@ -148,7 +148,7 @@ private fun CapabilityCardView(
     modifier: Modifier = Modifier
 ) {
     val accent = if (card.group == CapabilityGroup.CORE) ShadowCyan else ShadowViolet
-    val status = if (on) ShadowGreen else Color(0xFF6B7280)
+    val status = if (on) ShadowGreen else Color(0xFF9BA1A9)
     Column(
         modifier
             .semantics {
@@ -158,14 +158,14 @@ private fun CapabilityCardView(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        if (on) accent.copy(alpha = 0.13f) else Color(0xFF111827),
-                        Color(0xFF111827)
+                        if (on) accent.copy(alpha = 0.13f) else Color(0xFF1E2126),
+                        Color(0xFF1E2126)
                     )
                 )
             )
             .border(
                 1.dp,
-                (if (on) accent else Color(0xFF111827)).copy(alpha = if (on) 0.45f else 0.8f),
+                (if (on) accent else Color(0xFFF2F3F5)).copy(alpha = if (on) 0.45f else 0.8f),
                 RoundedCornerShape(11.dp)
             )
             .padding(7.dp)
@@ -177,7 +177,7 @@ private fun CapabilityCardView(
             Spacer(Modifier.width(4.dp))
             Text(
                 "${card.index.toString().padStart(2, '0')} ${card.title}",
-                color = if (on) Color.White else ShadowMuted,
+                color = if (on) Color(0xFFF2F3F5) else ShadowMuted,
                 fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )

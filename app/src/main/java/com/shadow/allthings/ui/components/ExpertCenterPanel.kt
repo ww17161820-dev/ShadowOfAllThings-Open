@@ -113,7 +113,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .verticalScroll(rememberScrollState())
             .padding(14.dp)
     ) {
@@ -230,7 +230,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 Modifier
                     .fillMaxWidth(0.94f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF111827))
+                    .background(Color(0xFF1E2126))
                     .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(14.dp)
@@ -271,7 +271,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 Modifier
                     .fillMaxWidth(0.94f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF111827))
+                    .background(Color(0xFF1E2126))
                     .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
@@ -333,7 +333,7 @@ private fun ExpertRowCard(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 9.dp)

@@ -101,12 +101,19 @@ object ModelGovernance {
         return ModelDecision.allow(spec)
     }
 
-    /** 推理门禁：必须已配置推理端地址，且处于启用状态。 */
+    /**
+     * 推理门禁：纯单机铁律——只允许本机回环的端侧推理服务，绝不接云端大模型 API。
+     * 联网能力只用于搜网页/抓取/下载，模型推理必须走 APK 内封存的 Gemma 权重（fd mmap）。
+     */
     fun authorizeInfer(baseUrl: String, enabled: Boolean): ModelDecision {
         if (!enabled) return ModelDecision.deny("MODEL_DISABLED", "模型大脑未启用，走本地规则大脑")
         if (baseUrl.isBlank()) return ModelDecision.deny("ENDPOINT_MISSING", "未配置推理端地址，走本地规则大脑")
         val ok = baseUrl.startsWith("http://") || baseUrl.startsWith("https://")
         if (!ok) return ModelDecision.deny("ENDPOINT_INVALID", "推理端地址必须是 http(s)")
+        val host = baseUrl.substringAfter("://").substringBefore('/').substringBeforeLast(':')
+            .trim('[', ']').lowercase()
+        val loopback = host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "0:0:0:0:0:0:0:1"
+        if (!loopback) return ModelDecision.deny("CLOUD_MODEL_FORBIDDEN", "云端/局域网模型端点被禁用，只允许本机回环端侧推理")
         val spec = qwen06b
         return ModelDecision.allow(spec)
     }

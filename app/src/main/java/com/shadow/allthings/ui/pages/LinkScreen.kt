@@ -1,5 +1,7 @@
 package com.shadow.allthings.ui.pages
 
+import androidx.compose.ui.graphics.SolidColor
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -79,7 +81,7 @@ fun LinkScreen(
     var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
     var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
     val clipboard = LocalClipboardManager.current
-    // 全息战术沙盘底纹（纯视觉层）：只画在内容之下，整层 alpha 锁在 0.10~0.18，绝不压过前景文字
+    // 页面底纹（纯视觉层）：只画在内容之下，整层 alpha 锁在 0.10~0.18，绝不压过前景文字
     val sandbox = rememberInfiniteTransition(label = "sandbox")
     val scanA = sandbox.animateFloat(
         initialValue = 0f,
@@ -125,7 +127,7 @@ fun LinkScreen(
                 }
             }
             val twinNodes = twinTargets.map { it.first }
-            com.shadow.allthings.ui.components.Spatial3DCard(
+            com.shadow.allthings.ui.components.MinimalStructureCard(
                 mode = com.shadow.allthings.spatial.Spatial3DMode.TWIN_SPACE,
                 title = "全设备神经 · 3D 数字孪生空间",
                 hint = if (twinNodes.isEmpty()) {
@@ -264,7 +266,7 @@ fun LinkScreen(
                             else -> ShadowRed
                         }
                         // 协议立体卡：连接灯只反映该协议的**真实探活结果**，没测过不亮绿灯
-                        // 全息协议舱：切角装甲描边 + 深空玻璃底（内容与按钮原样不动）
+                        // 协议面板：切角边框描边 + 平面底色底（内容与按钮原样不动）
                         Column(
                             Modifier
                                 .fillMaxWidth()
@@ -583,7 +585,7 @@ fun LinkScreen(
         }
 
         items(vm.devices) { device ->
-            // 设备战术舱：切角装甲描边 + 深空玻璃渐变，卡片内按钮与行为保持不变
+            // 设备战术舱：切角边框描边 + 平面底色纯色，卡片内按钮与行为保持不变
             ArmorPanel(accent = ShadowCyan) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -632,7 +634,7 @@ private fun ActionPill(text: String, color: Color, onClick: () -> Unit) {
     }
 }
 
-/** 切角八边形：四角各切 [chamfer]。 */
+/** 圆角矩形：四角各切 [chamfer]。 */
 private fun linkChamferPath(width: Float, height: Float, chamfer: Float): Path {
     val c = chamfer.coerceAtMost(minOf(width, height) / 2f)
     return Path().apply {
@@ -648,7 +650,7 @@ private fun linkChamferPath(width: Float, height: Float, chamfer: Float): Path {
     }
 }
 
-/** 机甲装甲框：深空玻璃斜向渐变填充 + 1dp 渐变描边（切角八边形），内容照常绘制在上层。 */
+/** 通用卡片边框：平面底色斜向纯色填充 + 1dp 发丝线描边（圆角矩形），内容照常绘制在上层。 */
 private fun Modifier.armorFrame(
     accent: Color,
     chamfer: Dp = 10.dp,
@@ -659,38 +661,22 @@ private fun Modifier.armorFrame(
     val path = linkChamferPath(w, h, chamfer.toPx())
     clipPath(path) {
         drawRect(
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)),
-                start = Offset(0f, 0f),
-                end = Offset(w, h)
-            )
+            brush = SolidColor(Color(0xFF1E2126))
         )
-        // 左上装甲高光
+        // 左上边框描边
         drawRect(
-            brush = Brush.linearGradient(
-                colors = listOf(accent.copy(alpha = 0.10f), Color.Transparent),
-                start = Offset(0f, 0f),
-                end = Offset(w * 0.8f, h)
-            )
+            brush = SolidColor(Color(0xFF141619))
         )
     }
     drawPath(
         path = path,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                accent.copy(alpha = 0.55f),
-                accent.copy(alpha = 0.16f),
-                ShadowCyan.copy(alpha = 0.30f)
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(w, h)
-        ),
+        brush = SolidColor(ShadowCyan.copy(alpha = 0.30f)),
         style = Stroke(width = strokeWidth.toPx())
     )
     drawContent()
 }
 
-/** 装甲卡片容器：只换外观，不碰内部内容。 */
+/** 边框卡片容器：只换外观，不碰内部内容。 */
 @Composable
 private fun ArmorPanel(
     accent: Color,
@@ -708,7 +694,7 @@ private fun ArmorPanel(
 }
 
 /**
- * 全息战术沙盘底纹：水平透视网格（越远越密、越淡）+ 两条缓慢移动的扫描线。
+ * 页面底纹：水平透视网格（越远越密、越淡）+ 两条缓慢移动的扫描线。
  * 所有描边 alpha 都锁在 0.10~0.18，只做底纹，不与前景文字抢对比度。
  */
 private fun DrawScope.drawTacticalSandbox(scanA: Float, scanB: Float) {
@@ -742,15 +728,7 @@ private fun DrawScope.drawTacticalSandbox(scanA: Float, scanB: Float) {
     listOf(scanA, scanB).forEach { progress ->
         val y = horizon + depth * progress
         drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    ShadowCyan.copy(alpha = 0f),
-                    ShadowCyan.copy(alpha = 0.10f),
-                    ShadowCyan.copy(alpha = 0f)
-                ),
-                startY = y - 26f,
-                endY = y + 26f
-            ),
+            brush = SolidColor(ShadowCyan.copy(alpha = 0f)),
             topLeft = Offset(0f, y - 26f),
             size = Size(size.width, 52f)
         )

@@ -2,7 +2,7 @@ package com.shadow.allthings.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -10,31 +10,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * 5.5.0 通用极简平面设计令牌。
+ * 5.6.0 通用暗色极简平面设计令牌。
  *
  * 五页（意识 / 浏览器 / 适配器 / 知识库 / 武器库）共用同一套全世界通用的开源模板语言：
- * 白底、单一墨色强调、发丝级分隔线、无渐变、无发光、无 3D、无装饰动画。
- * 常量名保持向后兼容，所有历史引用自动落到极简色板，不需要改业务代码。
+ * 近黑底、近白字、单一低饱和强调、发丝级分隔线，无渐变、无发光、无 3D、无装饰动画。
+ * 常量名保持向后兼容，所有历史引用自动落到暗色极简色板，不需要改业务代码。
  */
-val ShadowVoid = Color(0xFFFAFAFA)
-val ShadowSurface = Color(0xFFFFFFFF)
-val ShadowSurfaceHigh = Color(0xFFF3F4F6)
-val ShadowViolet = Color(0xFF111827)
-val ShadowCyan = Color(0xFF2563EB)
-val ShadowText = Color(0xFF111827)
-val ShadowMuted = Color(0xFF6B7280)
-val ShadowGreen = Color(0xFF15803D)
-val ShadowAmber = Color(0xFFB45309)
-val ShadowRed = Color(0xFFB91C1C)
+val ShadowVoid = Color(0xFF0B0C0E)
+val ShadowSurface = Color(0xFF141619)
+val ShadowSurfaceHigh = Color(0xFF1E2126)
+val ShadowViolet = Color(0xFF8AA6FF)
+val ShadowCyan = Color(0xFF8AA6FF)
+val ShadowText = Color(0xFFF2F3F5)
+val ShadowMuted = Color(0xFF9BA1A9)
+val ShadowGreen = Color(0xFF63B98C)
+val ShadowAmber = Color(0xFFD7A45C)
+val ShadowRed = Color(0xFFE07A7A)
 
 /** 发丝级分隔线：全局唯一的线条颜色。 */
-val ShadowHairline = Color(0xFFE5E7EB)
+val ShadowHairline = Color(0xFF2A2E33)
 
-private val ShadowScheme = lightColorScheme(
+private val ShadowScheme = darkColorScheme(
     primary = ShadowViolet,
-    onPrimary = Color.White,
+    onPrimary = ShadowVoid,
     secondary = ShadowCyan,
-    onSecondary = Color.White,
+    onSecondary = ShadowVoid,
     background = ShadowVoid,
     onBackground = ShadowText,
     surface = ShadowSurface,

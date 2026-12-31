@@ -398,7 +398,7 @@ class WanboRelease5100Test {
         // 数据零减少
         val mirror = File(root, "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so")
         assertTrue(mirror.isFile)
-        assertEquals(1_204_461_568L, mirror.length())
+        assertEquals(1_282_318_336L, mirror.length())
         assertEquals(9581, GlobalUiStateHub.PRESET_SKILL_COUNT)
         assertEquals(588438, GlobalUiStateHub.SEVEN_LIBRARY_COUNT)
         assertEquals(420000, GlobalUiStateHub.ENCYCLOPEDIA_COUNT)

@@ -66,6 +66,21 @@ class ModelGovernanceTest {
     }
 
     @Test
+    fun `纯单机铁律 云端大模型端点一律拒绝`() {
+        listOf(
+            "https://api.openai.com/v1", "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            "https://generativelanguage.googleapis.com/v1beta", "http://192.168.1.9:8080",
+            "https://my-llm.example.com/v1/chat/completions"
+        ).forEach { url ->
+            val d = ModelGovernance.authorizeInfer(url, true)
+            assertFalse("$url 不应放行", d.allowed)
+            assertEquals("CLOUD_MODEL_FORBIDDEN", d.code)
+        }
+        assertTrue(ModelGovernance.authorizeInfer("http://localhost:8080", true).allowed)
+        assertTrue(ModelGovernance.authorizeInfer("http://[::1]:8080", true).allowed)
+    }
+
+    @Test
     fun `SHA256格式校验`() {
         assertTrue(ModelGovernance.isSha256(hash))
         assertTrue(ModelGovernance.isSha256("A1".repeat(32)))

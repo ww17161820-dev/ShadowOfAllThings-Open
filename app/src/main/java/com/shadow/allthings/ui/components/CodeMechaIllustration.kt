@@ -38,15 +38,15 @@ internal fun DrawScope.drawCodeMechaIllustration(
     val bodyH = h * 0.96f
     val u = bodyH / 100f
 
-    val obsidian = Color(0xFF111827)
-    val darkSteel = Color(0xFF111827)
-    val titanium = Color(0xFF111827)
-    val gunmetal = Color(0xFF6B7280)
-    val steel = Color(0xFF2563EB)
-    val edgeBlue = Color(0xFF2563EB)
-    val energy = Color(0xFF2563EB)
-    val violet = Color(0xFF2563EB)
-    val glowWhite = Color(0xFFF3F4F6)
+    val obsidian = Color(0xFFF2F3F5)
+    val darkSteel = Color(0xFFF2F3F5)
+    val titanium = Color(0xFFF2F3F5)
+    val gunmetal = Color(0xFF9BA1A9)
+    val steel = Color(0xFF8AA6FF)
+    val edgeBlue = Color(0xFF8AA6FF)
+    val energy = Color(0xFF8AA6FF)
+    val violet = Color(0xFF8AA6FF)
+    val glowWhite = Color(0xFF1E2126)
 
     fun p(x: Float, y: Float) = Offset(cx + x * u, top + y * u)
 
@@ -101,7 +101,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     // ===== 1) 星野 / 远处星球 / 陨石（纯代码确定性生成，无随机库） =====
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFF111827), Color(0xFF111827), Color.Transparent),
+            listOf(Color(0xFF1E2126), Color(0xFF1E2126), Color.Transparent),
             center = Offset(cx + w * 0.30f, top + 18f * u),
             radius = 30f * u
         ),
@@ -110,7 +110,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)),
+            listOf(Color(0xFF1E2126), Color(0xFF1E2126), Color(0xFF1E2126)),
             center = Offset(cx + w * 0.30f, top + 18f * u),
             radius = 10.5f * u
         ),
@@ -122,41 +122,41 @@ internal fun DrawScope.drawCodeMechaIllustration(
         val sy = top + ((cos(i * 78.233f) * 0.5f + 0.5f) * 96f) * u
         val r = (0.35f + ((i * 7) % 5) * 0.16f) * u
         drawCircle(
-            color = if (i % 4 == 0) energy.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.42f),
+            color = if (i % 4 == 0) energy.copy(alpha = 0.65f) else Color(0xFFF2F3F5).copy(alpha = 0.42f),
             radius = r,
             center = Offset(sx, sy)
         )
     }
     poly(
         listOf((38f to 70f), (43f to 66f), (45f to 70f), (42f to 74f), (39f to 73f)),
-        Color(0xFF111827), Color(0xFF111827), Color(0xFF111827), Color(0xFF111827), 0.7f
+        Color(0xFFF2F3F5), Color(0xFFF2F3F5), Color(0xFFF2F3F5), Color(0xFFF2F3F5), 0.7f
     )
     poly(
         listOf((-38f to 54f), (-34f to 50f), (-31f to 54f), (-34f to 58f)),
-        Color(0xFF111827), Color(0xFF111827), Color(0xFF111827), Color(0xFF111827), 0.7f
+        Color(0xFFF2F3F5), Color(0xFFF2F3F5), Color(0xFFF2F3F5), Color(0xFFF2F3F5), 0.7f
     )
 
     // ===== 2) 背后悬浮翼刃（左右各三枚，水晶金属质感） =====
     val wingEdge = edgeBlue.copy(alpha = 0.55f + 0.25f * visorPulse)
     sym(
         listOf((21f to 23f), (25f to 10f), (29f to 7f), (31f to 16f), (26f to 30f), (22f to 31f)),
-        Color(0xFF111827), Color(0xFF111827), Color(0xFF111827), wingEdge, 1.2f
+        Color(0xFFF2F3F5), Color(0xFFF2F3F5), Color(0xFFF2F3F5), wingEdge, 1.2f
     )
     sym(
         listOf((26f to 30f), (32f to 18f), (37f to 14f), (38f to 23f), (31f to 37f), (27f to 36f)),
-        Color(0xFF111827), Color(0xFF111827), Color(0xFF111827), wingEdge, 1.1f
+        Color(0xFFF2F3F5), Color(0xFFF2F3F5), Color(0xFFF2F3F5), wingEdge, 1.1f
     )
     sym(
         listOf((19f to 30f), (21f to 23f), (23f to 30f), (21f to 39f)),
-        Color(0xFF111827), Color(0xFF2563EB), Color(0xFF111827), wingEdge, 0.9f
+        Color(0xFFF2F3F5), Color(0xFF8AA6FF), Color(0xFFF2F3F5), wingEdge, 0.9f
     )
     sym(
         listOf((29f to 41f), (33f to 32f), (36f to 36f), (32f to 45f)),
-        Color(0xFF111827), Color(0xFF2563EB), Color(0xFF111827), wingEdge, 0.8f
+        Color(0xFFF2F3F5), Color(0xFF8AA6FF), Color(0xFFF2F3F5), wingEdge, 0.8f
     )
     sym(
         listOf((30f to 9f), (33f to 4f), (34f to 12f), (32f to 19f)),
-        Color(0xFF6B7280), Color(0xFF2563EB), Color(0xFF111827), edgeBlue.copy(alpha = 0.75f), 0.8f
+        Color(0xFF9BA1A9), Color(0xFF8AA6FF), Color(0xFFF2F3F5), edgeBlue.copy(alpha = 0.75f), 0.8f
     )
 
     // ===== 3) 双腿：大腿甲 / 膝甲 / 胫甲 / 厚实落地机脚 =====
@@ -167,7 +167,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((5f to 56f), (12f to 54f), (14f to 63f), (10f to 72f), (7f to 69f)),
-        Color(0xFF111827), gunmetal, titanium, Color(0xFF111827), 0.7f
+        Color(0xFFF2F3F5), gunmetal, titanium, Color(0xFFF2F3F5), 0.7f
     )
     line((7f to 58f), (11f to 69f), energy.copy(alpha = 0.62f), 1.0f)
     // 膝甲（外凸尖角护膝）
@@ -177,7 +177,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((8f to 64f), (11f to 68f), (13f to 75f), (9f to 77f), (7f to 70f)),
-        Color(0xFF2563EB), steel, titanium, Color(0xFF111827), 0.8f
+        Color(0xFF8AA6FF), steel, titanium, Color(0xFFF2F3F5), 0.8f
     )
     // 小腿 / 胫甲
     sym(
@@ -186,7 +186,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((6f to 82f), (11f to 82f), (12f to 89f), (9f to 93f), (5f to 92f)),
-        Color(0xFF111827), gunmetal, titanium, Color(0xFF111827), 0.7f
+        Color(0xFFF2F3F5), gunmetal, titanium, Color(0xFFF2F3F5), 0.7f
     )
     line((8f to 83f), (8f to 92f), energy.copy(alpha = 0.55f), 0.9f)
     // 机脚（厚实落地，向外延伸）
@@ -196,7 +196,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((5f to 94f), (12f to 93.5f), (15f to 96.5f), (6f to 96.5f)),
-        Color(0xFF2563EB), steel, titanium, Color(0xFF111827), 0.7f
+        Color(0xFF8AA6FF), steel, titanium, Color(0xFFF2F3F5), 0.7f
     )
     line((2f to 98.6f), (18f to 98.6f), energy.copy(alpha = 0.5f), 0.9f)
 
@@ -211,7 +211,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     poly(
         listOf((-3f to 53f), (0f to 51f), (3f to 53f), (2f to 62f), (0f to 64f), (-2f to 62f)),
-        gunmetal, steel, titanium, Color(0xFF111827), 0.8f
+        gunmetal, steel, titanium, Color(0xFFF2F3F5), 0.8f
     )
     line((0f to 51f), (0f to 61f), energy.copy(alpha = 0.7f), 1.1f)
 
@@ -223,11 +223,11 @@ internal fun DrawScope.drawCodeMechaIllustration(
     // 左右胸甲
     sym(
         listOf((2f to 18f), (16f to 16f), (22f to 23f), (19f to 34f), (10f to 37f), (4f to 30f)),
-        titanium, gunmetal, Color(0xFF111827), Color(0xFF111827), 1.1f
+        titanium, gunmetal, Color(0xFFF2F3F5), Color(0xFFF2F3F5), 1.1f
     )
     sym(
         listOf((4f to 20f), (14f to 18f), (18f to 23f), (16f to 29f), (9f to 31f), (5f to 26f)),
-        Color(0xFF2563EB), steel, titanium, Color(0xFF111827), 0.8f
+        Color(0xFF8AA6FF), steel, titanium, Color(0xFFF2F3F5), 0.8f
     )
     // 胸甲斜向高光与胸口能量纹
     sym(
@@ -245,7 +245,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
         val y0 = 39f + i * 3.0f
         poly(
             listOf((-6.5f to y0), (0f to y0 - 1.2f), (6.5f to y0), (5.5f to y0 + 2.6f), (0f to y0 + 3.6f), (-5.5f to y0 + 2.6f)),
-            titanium, gunmetal, darkSteel, Color(0xFF111827), 0.7f
+            titanium, gunmetal, darkSteel, Color(0xFFF2F3F5), 0.7f
         )
     }
     line((0f to 37f), (0f to 49f), energy.copy(alpha = 0.45f), 0.8f)
@@ -257,7 +257,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((19f to 13f), (26f to 9.5f), (32f to 15f), (33f to 23f), (28f to 27f), (21f to 23f)),
-        Color(0xFF2563EB), steel, gunmetal, Color(0xFF111827), 0.9f
+        Color(0xFF8AA6FF), steel, gunmetal, Color(0xFFF2F3F5), 0.9f
     )
     sym(
         listOf((24f to 8f), (28f to 1.5f), (30f to 4f), (31f to 15f), (26f to 13f)),
@@ -280,7 +280,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((21f to 28f), (27f to 30.5f), (26.5f to 39f), (22f to 40f), (20f to 34f)),
-        Color(0xFF2563EB), gunmetal, titanium, Color(0xFF111827), 0.7f
+        Color(0xFF8AA6FF), gunmetal, titanium, Color(0xFFF2F3F5), 0.7f
     )
     // 肘关节
     drawCircle(HoloColors.Obsidian, radius = 3.2f * u, center = p(24f, 43f))
@@ -293,7 +293,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((22f to 44f), (29f to 43.5f), (31f to 50f), (27f to 54f), (22f to 53f)),
-        Color(0xFF2563EB), steel, gunmetal, Color(0xFF111827), 0.8f
+        Color(0xFF8AA6FF), steel, gunmetal, Color(0xFFF2F3F5), 0.8f
     )
     sym(
         listOf((23f to 53f), (29f to 54f), (30f to 59f), (26f to 61f), (22f to 59f)),
@@ -324,17 +324,17 @@ internal fun DrawScope.drawCodeMechaIllustration(
     // 额头甲片
     poly(
         listOf((-5.5f to 4.5f), (0f to 2.5f), (5.5f to 4.5f), (5f to 8f), (0f to 6.8f), (-5f to 8f)),
-        Color(0xFF2563EB), steel, gunmetal, Color(0xFF111827), 0.8f
+        Color(0xFF8AA6FF), steel, gunmetal, Color(0xFFF2F3F5), 0.8f
     )
     // 眉骨护甲
     sym(
         listOf((0.8f to 7.2f), (7.2f to 6.2f), (8.2f to 8.1f), (1.2f to 8.7f)),
-        gunmetal, steel, titanium, Color(0xFF111827), 0.7f
+        gunmetal, steel, titanium, Color(0xFFF2F3F5), 0.7f
     )
     // 左右独立眼睛（斜向窄长人眼，不是横贯目镜）
     sym(
         listOf((1.6f to 8.8f), (6.8f to 7.6f), (6.3f to 9.5f), (2.1f to 10.2f)),
-        Color.White, glowWhite, energy, Color(0xFFF3F4F6), 0.5f
+        Color(0xFFF2F3F5), glowWhite, energy, Color(0xFF1E2126), 0.5f
     )
     // 眼睛外层发光与高光瞳点
     for (side in listOf(-1f, 1f)) {
@@ -349,12 +349,12 @@ internal fun DrawScope.drawCodeMechaIllustration(
             radius = glowR,
             center = eye
         )
-        drawCircle(Color.White.copy(alpha = 0.92f), radius = 0.95f * u, center = p(side * 4.5f, 8.9f))
+        drawCircle(Color(0xFFF2F3F5).copy(alpha = 0.92f), radius = 0.95f * u, center = p(side * 4.5f, 8.9f))
     }
     // 鼻梁中脊
     poly(
         listOf((-0.9f to 8.2f), (0.9f to 8.2f), (1.2f to 12.4f), (-1.2f to 12.4f)),
-        darkSteel, gunmetal, titanium, Color(0xFF111827), 0.6f
+        darkSteel, gunmetal, titanium, Color(0xFFF2F3F5), 0.6f
     )
     // 面罩与下颌装甲（左右分开的呼吸格栅）
     poly(
@@ -363,7 +363,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((1.2f to 12.8f), (3.8f to 12.6f), (3.2f to 14.6f), (1.0f to 14.9f)),
-        gunmetal, steel, titanium, Color(0xFF111827), 0.5f
+        gunmetal, steel, titanium, Color(0xFFF2F3F5), 0.5f
     )
     // 粗壮厚实装甲头角（宽基座、厚实立体，绝不是细天线）
     sym(
@@ -372,7 +372,7 @@ internal fun DrawScope.drawCodeMechaIllustration(
     )
     sym(
         listOf((6.4f to 5.8f), (9.6f to 2.4f), (13.4f to 0.4f), (11.6f to 4.6f), (8.2f to 7.8f)),
-        Color(0xFF2563EB), steel, gunmetal, Color(0xFF111827), 0.9f
+        Color(0xFF8AA6FF), steel, gunmetal, Color(0xFFF2F3F5), 0.9f
     )
     // 头角根部加固甲环
     sym(

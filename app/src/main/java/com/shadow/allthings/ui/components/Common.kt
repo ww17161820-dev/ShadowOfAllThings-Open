@@ -56,7 +56,7 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFFF3F4F6))
+            .background(Color(0xFF1E2126))
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Medium)

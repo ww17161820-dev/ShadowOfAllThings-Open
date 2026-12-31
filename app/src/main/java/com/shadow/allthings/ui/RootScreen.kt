@@ -112,7 +112,9 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
         }
         vm.clearDiagnosticsFile()
     }
-    com.shadow.allthings.ui.holo.HoloAmbientHost(
+    // 5.6.0 呈现层：通用极简宿主 MinimalAppHost（历史兼容名 HoloAmbientHost 见 AppArchitecture.legacyCompat）。
+    // 架构按 Android 官方 UI 层 / 单向数据流组织：状态向下、事件向上，重活下沉 core 与 native。
+    com.shadow.allthings.ui.components.MinimalAppHost(
         body = vm.hub.body,
         rhythm = vm.hub.rhythm,
         modifier = Modifier.fillMaxSize()
@@ -141,11 +143,11 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                     Text("请重启应用；若仍失败，检查存储空间与系统 WebView/密钥服务。", color = ShadowMuted, fontSize = 11.sp)
                 }
             } else {
-                // v5.2 P3.1：五页统一装进「机甲战术座舱」HUD 外壳（磨砂玻璃 + 斜切霓虹装甲边框 + 扫描微光）
-                // v5.2.1 全设备自适应：手机全宽；平板/电脑/车机宽屏居中限宽，横竖屏都不拉伸。
+                // 5.6.0：五页统一装进通用极简外壳；手机全宽，平板/车机宽屏居中限宽，横竖屏不拉伸。
+                // 外壳只负责布局与发丝线，页面语义交给 MinimalPageFrame，能力由编排层注册。
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     val wide = maxWidth >= 720.dp
-                    com.shadow.allthings.ui.components.HudCockpit(
+                    com.shadow.allthings.ui.components.MinimalPageShell(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxHeight()
@@ -305,7 +307,7 @@ private fun ShadowTopBar(vm: ShadowViewModel) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -349,7 +351,7 @@ private fun ShadowTopBar(vm: ShadowViewModel) {
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .background(ShadowSurfaceHigh)
-                .border(1.dp, Color(0xFF111827), RoundedCornerShape(50))
+                .border(1.dp, Color(0xFF1E2126), RoundedCornerShape(50))
                 .clickable { vm.openSettings() }
                 .semantics { contentDescription = "打开设置" }
                 .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -365,7 +367,7 @@ private fun ShadowBottomBar(vm: ShadowViewModel) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
@@ -373,7 +375,7 @@ private fun ShadowBottomBar(vm: ShadowViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF111827))
+                .background(Color(0xFF1E2126))
                 .border(1.dp, ShadowCyan.copy(alpha = 0.18f), RoundedCornerShape(24.dp))
                 .padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),

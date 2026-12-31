@@ -36,7 +36,8 @@ data class ApprovalRequest(
     val rollback: String = "",
     val argumentHint: String = "",
     val localFreedom: Boolean = false,
-    val now: Long = 0L
+    val now: Long = 0L,
+    val sessionId: String = ""
 ) {
     companion object {
         fun from(
@@ -128,6 +129,21 @@ object ApprovalPolicy {
     private var blocked = 0
     private var legacyLocal = 0
     private var lastDecision: ApprovalDecision? = null
+
+    /** 会话级「仅本次允许」授权表：对标 MobileClaw PermissionManager 的 allow once，会话结束即失效。 */
+    private val onceGrants = HashMap<String, MutableSet<String>>()
+
+    fun grantOnce(sessionId: String, capabilityId: String) {
+        if (sessionId.isBlank() || capabilityId.isBlank()) return
+        synchronized(lock) { onceGrants.getOrPut(sessionId) { HashSet() } += capabilityId }
+    }
+
+    fun hasOnceGrant(sessionId: String, capabilityId: String): Boolean = synchronized(lock) {
+        onceGrants[sessionId]?.contains(capabilityId) == true
+    }
+
+    fun clearSession(sessionId: String) = synchronized(lock) { onceGrants.remove(sessionId) }
+    fun onceGrantCount(): Int = synchronized(lock) { onceGrants.values.sumOf { it.size } }
 
     /** 计算某请求实际需要的最高审批级别，不产生副作用。 */
     fun effectiveLevel(req: ApprovalRequest): ApprovalLevel {
@@ -222,6 +238,7 @@ object ApprovalPolicy {
             blocked = 0
             legacyLocal = 0
             lastDecision = null
+            onceGrants.clear()
         }
     }
 
@@ -269,8 +286,10 @@ object ApprovalPolicy {
                 "放行并通知（${req.risk.label}风险，${req.source.label}）", preview
             )
             ApprovalLevel.CONFIRM -> {
-                if (req.confirmed) {
-                    ApprovalDecision(ApprovalOutcome.ALLOWED, level, false, false, "已确认放行", preview)
+                val once = req.sessionId.isNotBlank() && hasOnceGrant(req.sessionId, req.capabilityId)
+                if (req.confirmed || once) {
+                    ApprovalDecision(ApprovalOutcome.ALLOWED, level, false, false,
+                        if (once) "会话级仅本次允许，放行" else "已确认放行", preview)
                 } else {
                     val extra = when {
                         req.highRiskLabel.isNotBlank() -> "，高危=${req.highRiskLabel}"

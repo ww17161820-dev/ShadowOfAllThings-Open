@@ -280,7 +280,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
             title = DataSanitizer.cleanText(rawTitle),
             stage = KnowledgeStage.of(r.int("stage", 1)),
             tags = r.str("tags").split(',').filter { it.isNotBlank() },
-            content = DataSanitizer.cleanText(rawContent),
+            content = DataSanitizer.cleanText(rawContent, preserveCode = true),
             subTags = subTags,
             source = source,
             verified = r.bool("verified"),
@@ -473,7 +473,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
                 val rawQuestion = row.str("question")
                 if (DataSanitizer.isPureGarbage(rawAnswer) || DataSanitizer.isPureGarbage(rawQuestion)) continue
                 val q = DataSanitizer.cleanText(rawQuestion)
-                val a = DataSanitizer.cleanText(rawAnswer)
+                val a = DataSanitizer.cleanText(rawAnswer, preserveCode = true)
                 if (q.isBlank() || a.isBlank()) continue
                 val hit = terms.count { q.contains(it, ignoreCase = true) }
                 if (hit == 0) continue
@@ -499,7 +499,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
         cat = row.str("cat"),
         src = row.str("src"),
         url = row.str("url"),
-        body = DataSanitizer.cleanText(unzlib(row.bytes("body"))),
+        body = DataSanitizer.cleanText(unzlib(row.bytes("body")), preserveCode = true),
         risk = row.str("risk").ifBlank { "safe" },
         hits = row.str("hits").split("、").filter { it.isNotBlank() }
     )
@@ -594,7 +594,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
         goal = r.str("goal"),
         keywords = r.str("keywords").split(',').filter { it.isNotBlank() },
         sop = DataSanitizer.cleanText(unzlib(r.bytes("sop"))),
-        script = DataSanitizer.cleanText(unzlib(r.bytes("script"))),
+        script = DataSanitizer.cleanText(unzlib(r.bytes("script")), preserveCode = true),
         steps = unzlib(r.bytes("steps")),
         source = r.str("source")
     )

@@ -96,7 +96,7 @@ fun FunctionCenterPanel(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF111827), Color(0xFF111827))))
+            .background(Color(0xFF1E2126))
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)
@@ -174,7 +174,7 @@ fun FunctionCenterPanel(
                 Modifier
                     .fillMaxWidth(0.92f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF111827))
+                    .background(Color(0xFF1E2126))
                     .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
                     .padding(16.dp)
             ) {

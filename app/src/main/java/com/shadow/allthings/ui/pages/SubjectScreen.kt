@@ -1,5 +1,7 @@
 package com.shadow.allthings.ui.pages
 
+import androidx.compose.ui.graphics.SolidColor
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,7 +108,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
         else -> Spatial3DMood.IDLE
     }
 
-    // 消息/思考/输入法变化时滚到最新一条；输入法展开时压缩机甲区，保证对话内容始终可见
+    // 消息/思考/输入法变化时滚到最新一条；输入法展开时压缩主视觉区，保证对话内容始终可见
     LaunchedEffect(vm.messages.size, vm.thinking, vm.digitalTask != null, vm.chainSteps.isNotEmpty(), imeVisible) {
         if (vm.messages.isEmpty() && !vm.thinking) return@LaunchedEffect
         val beforeMessages = 1 +
@@ -139,32 +141,35 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     .weight(if (imeVisible) 0.12f else 0.30f)
                     .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                     .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827))
-                        )
+                        SolidColor(Color(0xFF1E2126))
                     )
             ) {
-                // 保留 3D 孪生舞台作为机甲本体：v5.2.1 起 opaque 显示实心多面体装甲机甲
-                AndroidView(
-                    factory = { ctx ->
-                        Spatial3DView(ctx).also { view ->
-                            stageHolder.value = view
-                            view.setMode(stageMode, worldGraph.first, worldGraph.second)
-                            view.setMood(mood)
-                        }
-                    },
-                    update = { view ->
-                        view.setMode(stageMode, worldGraph.first, worldGraph.second)
-                        view.setMood(mood)
-                    },
-                    modifier = Modifier.fillMaxSize().alpha(if (vm.subjectWorldModel) 0.55f else 1f)
-                )
-                ApexHomeHeader(
-                    vm,
-                    Modifier.fillMaxSize(),
-                    onRotate = { dx, dy -> stageHolder.value?.rotateBy(dx, dy) },
-                    onZoom = { factor -> stageHolder.value?.zoomBy(factor) }
-                )
+                // 通用极简意识舞台：状态文字 + 真实入口，无 3D 视口、无渐变、无动画。
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        vm.digitalPhase.label,
+                        color = Color(0xFFF2F3F5),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "看屏理解 · 端侧决策 · 现学现记",
+                        color = ShadowMuted,
+                        fontSize = 10.sp,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Text(
+                        if (vm.councilRoundOpen) "收起博士议会圆桌" else "打开博士议会圆桌",
+                        color = ShadowViolet,
+                        fontSize = 11.sp,
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .clickable { vm.toggleCouncilRoundtable() }
+                    )
+                }
             }
             // 2) 下方足足 70% 高度：对话流 / 内嵌议会圆桌 / 自传与设备自检舞台
             Column(
@@ -172,8 +177,8 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     .fillMaxWidth()
                     .weight(0.70f)
                     .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .background(Color(0xFF111827))
-                    .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .background(Color(0xFF1E2126))
+                    .border(1.dp, Color(0xFF2A2E33), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                     .padding(top = 5.dp)
             ) {
                 Row(
@@ -207,7 +212,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     }
                 )
                 if (vm.councilRoundOpen) {
-                    // 机甲点一下后，议会圆桌直接在下方 70% 展开；再点机甲收起
+                    // 点击主视觉后，议会圆桌直接在下方 70% 展开；再点主视觉收起
                     CouncilRoundtableContent(
                         vm = vm,
                         modifier = Modifier.fillMaxWidth().weight(1f),
@@ -389,14 +394,14 @@ fun SubjectScreen(vm: ShadowViewModel) {
                                 .size(56.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    Brush.radialGradient(listOf(ShadowCyan, ShadowViolet.copy(alpha = 0.85f)))
+                                    SolidColor(ShadowCyan)
                                 )
                                 .clickable { vm.send() },
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("干", color = Color(0xFF111827), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("发送", color = Color(0xFF111827), fontSize = 7.5.sp, fontWeight = FontWeight.Medium)
+                                Text("干", color = Color(0xFFF2F3F5), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("发送", color = Color(0xFFF2F3F5), fontSize = 7.5.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -449,7 +454,7 @@ private fun DigitalTaskCard(vm: ShadowViewModel) {
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 5.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .border(1.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 7.dp)
     ) {
@@ -600,10 +605,10 @@ private fun MessageBubble(msg: ChatMessage) {
             modifier = Modifier
                 .fillMaxWidth(if (isUser) 0.82f else 0.92f)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (isUser) ShadowViolet.copy(alpha = 0.18f) else Color(0xFF111827))
+                .background(if (isUser) ShadowViolet.copy(alpha = 0.18f) else Color(0xFF1E2126))
                 .border(
                     1.dp,
-                    if (isUser) ShadowViolet.copy(alpha = 0.35f) else Color(0xFF111827),
+                    if (isUser) ShadowViolet.copy(alpha = 0.35f) else Color(0xFFF2F3F5),
                     RoundedCornerShape(16.dp)
                 )
                 .padding(horizontal = 13.dp, vertical = 10.dp)

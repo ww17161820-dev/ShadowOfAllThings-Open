@@ -68,6 +68,19 @@ class ShadowApp : Application(), androidx.work.Configuration.Provider {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
             com.shadow.allthings.runtime.ModelMemoryGovernor.attach(this@ShadowApp)
         }
+        // 国内 + 国际（联合国体系）官方分类锚点索引，只读镜像查询，失败静默降级
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+            com.shadow.allthings.data.AuthorityAnchorIndex.attach(this@ShadowApp)
+        }
+        // 5.6.0 架构契约自检：分层、单向数据流、开源对标、丝滑预算、自动化闭环与能力注册表完整性。
+        // 纯内存校验不碰磁盘，失败只记录不阻断启动，符合优雅降级原则（对标 OpenClaw 不阻塞主链路）。
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+            val issues = com.shadow.allthings.core.AppArchitecture.verify() +
+                com.shadow.allthings.core.AutomationArchitecture.verify() +
+                com.shadow.allthings.core.SmoothRuntime.verify() +
+                com.shadow.allthings.voice.VoiceStreamCoordinator().verify()
+            if (issues.isNotEmpty()) Log.w("ShadowApp", "架构契约自检异常: ${issues.joinToString("; ")}")
+        }
         // v5.2 崩溃护盾：先落好目录，后续任何未捕获异常都能写进 last_crash.json
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
             com.shadow.allthings.core.CrashShield.configure(filesDir)

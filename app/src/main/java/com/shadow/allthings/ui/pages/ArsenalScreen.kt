@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -105,7 +106,7 @@ fun ArsenalScreen(
                             .background(if (selected) ShadowViolet.copy(alpha = 0.2f) else ShadowSurfaceHigh)
                             .border(
                                 1.dp,
-                                if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFF111827),
+                                if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFFF2F3F5),
                                 RoundedCornerShape(50)
                             )
                             .clickable { vm.arsenalTab = index }
@@ -128,9 +129,7 @@ fun ArsenalScreen(
                     .width(28.dp)
                     .height(36.dp)
                     .background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0xFF111827))
-                        )
+                        SolidColor(Color(0xFF1E2126))
                     )
             )
         }
@@ -145,7 +144,7 @@ fun ArsenalScreen(
             androidx.compose.runtime.mutableStateOf(vm.arsenalTab !in setOf(0, 1, 6, 7, 8, 10, 11))
         }
         if (wheelOpen) {
-            com.shadow.allthings.ui.components.Spatial3DCard(
+            com.shadow.allthings.ui.components.MinimalStructureCard(
                 mode = com.shadow.allthings.spatial.Spatial3DMode.TACTICAL_WHEEL,
                 title = "全能执行兵器 · 3D 战术轮盘",
                 hint = "轮盘绑定 ${wheelNodes.size} 张真实能力卡，轻触槽位即跳转对应页签",
@@ -236,8 +235,8 @@ fun ArsenalScreen(
 }
 
 /**
- * B1：军械库装甲边框——四角各切 10dp 的切角八边形，青色到紫色渐变描边（1.2dp）。
- * 同时把深空玻璃底（0xB30C1A2A → 0xCC071120 垂直渐变）铺在切角多边形内部，
+ * B1：军械库卡片边框——四角各切 10dp 的圆角矩形，青色到紫色发丝线描边（1.2dp）。
+ * 同时把平面底色底（0xB30C1A2A → 0xCC071120 垂直纯色）铺在切角多边形内部，
  * 四角不会溢出描边，卡片外观一次到位。
  */
 private fun Modifier.armorFrame(
@@ -262,21 +261,17 @@ private fun Modifier.armorFrame(
     }
     drawPath(
         path = plate,
-        brush = Brush.verticalGradient(listOf(Color(0xFF111827), Color(0xFF111827)))
+        brush = SolidColor(Color(0xFF1E2126))
     )
     drawContent()
     drawPath(
         path = plate,
-        brush = Brush.linearGradient(
-            colors = listOf(from, to),
-            start = Offset(0f, 0f),
-            end = Offset(w, h)
-        ),
+        brush = SolidColor(ShadowSurface),
         style = Stroke(width = strokeWidth.toPx())
     )
 }
 
-/** 套上装甲边框的卡片容器：只换外观，内容与点击行为原样保留。 */
+/** 套上卡片边框的卡片容器：只换外观，内容与点击行为原样保留。 */
 @Composable
 private fun ArmorCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
@@ -289,7 +284,7 @@ private fun ArmorCard(modifier: Modifier = Modifier, content: @Composable () -> 
     }
 }
 
-/** B3：图标位金属底——银灰到深灰线性渐变 + 1dp 青色 0.35 alpha 描边。 */
+/** B3：图标位金属底——银灰到深灰线性纯色 + 1dp 青色 0.35 alpha 描边。 */
 @Composable
 private fun MetalBadge(glyph: String) {
     val shape = RoundedCornerShape(6.dp)
@@ -297,7 +292,7 @@ private fun MetalBadge(glyph: String) {
         modifier = Modifier
             .size(22.dp)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF111827), Color(0xFF111827))))
+            .background(Color(0xFF1E2126))
             .border(1.dp, ShadowCyan.copy(alpha = 0.35f), shape),
         contentAlignment = Alignment.Center
     ) {
@@ -1756,7 +1751,7 @@ private fun DomainChip(label: String, active: Boolean, onClick: () -> Unit) {
             .background(if (active) ShadowGreen.copy(alpha = 0.18f) else ShadowSurfaceHigh)
             .border(
                 1.dp,
-                if (active) ShadowGreen.copy(alpha = 0.5f) else Color(0xFF111827),
+                if (active) ShadowGreen.copy(alpha = 0.5f) else Color(0xFFF2F3F5),
                 RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
@@ -2084,7 +2079,7 @@ private fun FiveHatsPanel(
                                 .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
                                 .border(
                                     1.dp,
-                                    if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFF111827),
+                                    if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFFF2F3F5),
                                     RoundedCornerShape(50)
                                 )
                                 .clickable { vm.hatKind = kind }

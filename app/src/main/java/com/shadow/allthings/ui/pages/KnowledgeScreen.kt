@@ -1,5 +1,7 @@
 package com.shadow.allthings.ui.pages
 
+import androidx.compose.ui.graphics.SolidColor
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,7 +112,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                         .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
                         .border(
                             1.dp,
-                            if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFF111827),
+                            if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFFF2F3F5),
                             RoundedCornerShape(50)
                         )
                         .clickable { vm.selectLibrary(lib) }
@@ -297,7 +299,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
             item {
                 // 2.1.1 P0-1：星云只绑定当前真实检索词条，绝不使用写死的假词条兜底
                 val nebulaNodes = vm.kbResults.take(48).map { it.title }
-                com.shadow.allthings.ui.components.Spatial3DCard(
+                com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.NEBULA,
                     title = "百万宝库 · 3D 知识星云图谱",
                     hint = if (nebulaNodes.isEmpty()) {
@@ -320,7 +322,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 val formula = vm.kbQuery.trim()
                     .takeIf { it.length in 2..24 && it.matches(Regex("^[A-Za-z0-9()]+$")) && it.any { c -> c.isUpperCase() } }
                     ?: "C6H12O6"
-                com.shadow.allthings.ui.components.Spatial3DCard(
+                com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.MOLECULE,
                     title = "数理化实验室 · 3D 分子立体模型",
                     hint = "当前化学式 $formula 的实时解析（原子球 + 化学键），轻触原子即检索其结构",
@@ -652,7 +654,7 @@ private fun StageChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .background(if (selected) ShadowCyan.copy(alpha = 0.16f) else ShadowSurfaceHigh)
             .border(
                 1.dp,
-                if (selected) ShadowCyan.copy(alpha = 0.5f) else Color(0xFF111827),
+                if (selected) ShadowCyan.copy(alpha = 0.5f) else Color(0xFFF2F3F5),
                 RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
@@ -683,7 +685,7 @@ private val ShelfBooks = listOf(
     ShelfBook(KnowledgeLibrary.WORK, "工作经验", "8,990")
 )
 
-/** 切角八边形：四角各切 [chamfer]，得到 8 个顶点。 */
+/** 圆角矩形：四角各切 [chamfer]，得到 8 个顶点。 */
 private fun knowledgeChamferPath(width: Float, height: Float, chamfer: Float): Path {
     val c = chamfer.coerceAtMost(minOf(width, height) / 2f)
     return Path().apply {
@@ -699,10 +701,10 @@ private fun knowledgeChamferPath(width: Float, height: Float, chamfer: Float): P
     }
 }
 
-/** 单册「立体书脊」：左侧 6dp 竖向渐变高光 + 深蓝到深紫封面 + 右下角同心弧线 + 青色切角描边。 */
+/** 单册「立体书脊」：左侧 6dp 竖向纯色高光 + 深蓝到深紫封面 + 右下角同心弧线 + 青色切角描边。 */
 @Composable
 private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -> Unit) {
-    val accent = if (selected) ShadowCyan else Color(0xFF2563EB)
+    val accent = if (selected) ShadowCyan else Color(0xFF8AA6FF)
     Box(
         modifier = Modifier
             .width(128.dp)
@@ -713,23 +715,13 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
                 val h = size.height
                 val path = knowledgeChamferPath(w, h, 8.dp.toPx())
                 clipPath(path) {
-                    // 封面：深蓝 → 深紫 斜向渐变
+                    // 封面：深蓝 → 深紫 斜向纯色
                     drawRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFF111827), Color(0xFF111827), Color(0xFF111827)),
-                            start = Offset(0f, 0f),
-                            end = Offset(w, h)
-                        )
+                        brush = SolidColor(Color(0xFF1E2126))
                     )
-                    // 书脊：左侧 6dp 竖向渐变高光条
+                    // 书脊：左侧 6dp 竖向纯色高光条
                     drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                accent.copy(alpha = 0.55f),
-                                ShadowViolet.copy(alpha = 0.30f),
-                                accent.copy(alpha = 0.05f)
-                            )
-                        ),
+                        brush = SolidColor(ShadowViolet.copy(alpha = 0.30f)),
                         topLeft = Offset(0f, 0f),
                         size = Size(6.dp.toPx(), h)
                     )
@@ -745,18 +737,10 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
                         )
                     }
                 }
-                // 机甲切角装甲描边：青色 1dp 渐变
+                // 通用卡片边框：青色 1dp 纯色
                 drawPath(
                     path = path,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            accent.copy(alpha = if (selected) 0.95f else 0.55f),
-                            ShadowViolet.copy(alpha = if (selected) 0.70f else 0.35f),
-                            accent.copy(alpha = if (selected) 0.45f else 0.20f)
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset(w, h)
-                    ),
+                    brush = SolidColor(ShadowViolet.copy(alpha = if (selected) 0.85f else 0.35f)),
                     style = Stroke(width = 1.dp.toPx())
                 )
                 drawContent()
@@ -767,7 +751,7 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
         ) {
             Text(
                 book.hall,
-                color = if (selected) ShadowCyan else Color(0xFFF3F4F6),
+                color = if (selected) ShadowCyan else Color(0xFF1E2126),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1

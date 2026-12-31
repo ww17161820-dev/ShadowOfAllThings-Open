@@ -1,5 +1,7 @@
 package com.shadow.allthings.ui.pages
 
+import androidx.compose.ui.graphics.SolidColor
+
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
@@ -225,7 +227,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 color = ShadowMuted, fontSize = 9.5.sp
             )
         }
-            // 2.1.0 第 35 卡：3D 环形全息情报墙（多引擎检索/网页提纯结果在三维环幕上旋转浏览）
+            // 2.1.0 第 35 卡：3D 环形情报情报墙（多引擎检索/网页提纯结果在平面清单上旋转浏览）
             var spatialWall by remember { mutableStateOf(false) }
             Row(
                 Modifier
@@ -245,7 +247,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
             if (spatialWall) {
                 // 2.1.1 P0-1：3D 情报墙绑定当前真实标签页/检索落点（非空真实业务数据）
                 val wallNodes = remember(tabs) { tabs.map { it.url }.filter { it.isNotBlank() }.distinct().take(24) }
-                com.shadow.allthings.ui.components.Spatial3DCard(
+                com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.INTEL_WALL,
                     title = "全网眼睛 · 3D 情报环幕",
                     hint = "轻触环幕节点即打开对应网页（共 ${wallNodes.size} 个真实落点）",
@@ -273,7 +275,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                                 .background(if (selected) ShadowViolet.copy(alpha = 0.18f) else ShadowSurfaceHigh)
                                 .border(
                                     1.dp,
-                                    if (selected) ShadowViolet.copy(alpha = 0.5f) else Color(0xFF111827),
+                                    if (selected) ShadowViolet.copy(alpha = 0.5f) else Color(0xFFF2F3F5),
                                     RoundedCornerShape(12.dp)
                                 )
                                 .clickable { switchTo(tab) }
@@ -428,7 +430,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 Modifier
                     .fillMaxWidth()
                     .height(2.dp)
-                    .background(Color(0xFF111827))
+                    .background(Color(0xFF1E2126))
             ) {
                 Box(
                     Modifier
@@ -436,13 +438,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                         .height(2.dp)
                         .alpha(barAlpha)
                         .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    ShadowCyan.copy(alpha = 0.30f),
-                                    ShadowCyan,
-                                    ShadowViolet.copy(alpha = 0.85f)
-                                )
-                            )
+                            SolidColor(ShadowCyan.copy(alpha = 0.30f))
                         )
                 )
             }
@@ -492,7 +488,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     .weight(1f)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, Color(0xFF111827), RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0xFFF2F3F5), RoundedCornerShape(16.dp))
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -657,7 +653,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black)
+                    .background(Color(0xFF0B0C0E))
                     .clickable { fullscreen = null }
             ) {
                 AndroidView(
@@ -669,7 +665,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 )
                 Text(
                     "退出全屏",
-                    color = Color.White,
+                    color = Color(0xFFF2F3F5),
                     fontSize = 12.sp,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -700,7 +696,7 @@ private fun PanelView(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .padding(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -743,7 +739,7 @@ private fun PanelView(
                             .clickable { onOpen(url) }
                             .padding(10.dp)
                     ) {
-                        Text(title.take(40).ifBlank { url }, color = Color.White, fontSize = 11.sp)
+                        Text(title.take(40).ifBlank { url }, color = Color(0xFFF2F3F5), fontSize = 11.sp)
                         Text(url.take(70), color = ShadowMuted, fontSize = 9.sp)
                     }
                 }
@@ -869,7 +865,7 @@ private fun SmallButton(symbol: String, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(ShadowSurfaceHigh)
-            .border(1.dp, Color(0xFF111827), RoundedCornerShape(12.dp))
+            .border(1.dp, Color(0xFF1E2126), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
@@ -885,7 +881,7 @@ private fun QuickChip(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(Color(0xFF111827))
+            .background(Color(0xFF1E2126))
             .border(3.dp, ShadowCyan.copy(alpha = 0.10f), shape)
             .border(1.dp, ShadowCyan.copy(alpha = 0.5f), shape)
             .clickable(onClick = onClick)

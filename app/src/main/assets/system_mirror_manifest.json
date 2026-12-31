@@ -1,9 +1,9 @@
 {
   "file": "libshadow_system_ro.so",
   "path": "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so",
-  "bytes": 1204461568,
-  "mb": 1148.7,
-  "sha256": "f5ee16e522c374123916e9ecc945c1a8717a1a43c47b97895a9a8cb11d4823d8",
+  "bytes": 1282318336,
+  "mb": 1222.9,
+  "sha256": "096025b3137f335e66a280b6ba2f771fd1024bdd927069ff8e5c713c427f83ee",
   "counts": {
     "knowledge_encyclopedia": 465381,
     "knowledge_reality": 98208,
@@ -23,7 +23,27 @@
     "career_official_cert": 38,
     "career_skeleton": 5362,
     "bigram_terms": 2126269,
-    "bigram_postings": 22073166
+    "bigram_postings": 22073166,
+    "authority_systems": 7,
+    "authority_anchors": 6591,
+    "authority_tasks": 18838,
+    "authority_maps": 473065,
+    "duplicate_marked": 3
   },
-  "elapsed_s": 144.8
+  "elapsed_s": 144.8,
+  "authority": {
+    "domestic": [
+      "CN-DADIAN-2022",
+      "CN-GBT13745-2009"
+    ],
+    "international": [
+      "UN-ISCO-08",
+      "UN-ISCED-2011",
+      "UN-ISCED-F-2013",
+      "US-ONET-31.1",
+      "EU-ESCO-1.2"
+    ],
+    "edu_levels": "ISCED 2011 0-8（早期儿童教育→博士）",
+    "note": "锚点来自官方公开/开放许可分类标准；仅做归类与去重标记，不删除任何真实知识条目"
+  }
 }

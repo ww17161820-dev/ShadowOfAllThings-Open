@@ -67,6 +67,20 @@ class DataSanitizerTest {
     }
 
     @Test
+    fun `技术占位符与泛型不是 HTML 标签 必须原样保留`() {
+        val s = "ssh -p <port> -i <key> <user>@<host> \"<command>\"；topic/<device>/cmd；<groupId>"
+        assertEquals(s, DataSanitizer.cleanText(s, preserveCode = true))
+        assertEquals("List<T> 与 <id> <name> <url> 不能丢", DataSanitizer.cleanText("List<T> 与 <id> <name> <url> 不能丢"))
+    }
+
+    @Test
+    fun `代码缩进与行内对齐空格必须保留`() {
+        val code = "def run():\n    steps = CARD[\"sop_steps\"]\n    checks = [{\"step\": i + 1, \"done\": False}]\n    return checks"
+        assertEquals(code, DataSanitizer.cleanText(code, preserveCode = true))
+        assertEquals(code, DataSanitizer.cleanText(code))
+    }
+
+    @Test
     fun `正常正文不会被净化改写`() {
         val s = "牛顿第二定律：物体的加速度与所受合外力成正比，与质量成反比。"
         assertEquals(s, DataSanitizer.cleanText(s))

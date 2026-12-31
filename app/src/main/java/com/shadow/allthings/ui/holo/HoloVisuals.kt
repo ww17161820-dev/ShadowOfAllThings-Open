@@ -60,39 +60,34 @@ import kotlin.math.sin
  * 全应用改用下方 Minimal 系列：白底、墨色文字、发丝线，无渐变、无粒子、无 3D。
  */
 object HoloColors {
-    val Cyan = Color(0xFF00F0FF)
-    val Amber = Color(0xFFFFB800)
-    val DeepSpace = Color(0xFF02040B)
-    val NebulaBlue = Color(0xFF07121F)
-    val NebulaViolet = Color(0xFF120A24)
-    val GlassTop = Color(0xB80B1626)
-    val GlassBottom = Color(0xCC050A14)
-    val Titanium = Color(0xFF1A2230)
-    val Obsidian = Color(0xFF080C14)
-    val SteelLight = Color(0xFF6E849C)
-    val TextPrimary = Color(0xFFE8F6FF)
-    val TextMuted = Color(0xFF8BA3B8)
-    val Green = Color(0xFF38F8B0)
-    val Red = Color(0xFFFF5A6E)
+    val Cyan = Color(0xFF8AA6FF)
+    val Amber = Color(0xFFD7A45C)
+    val DeepSpace = Color(0xFF1E2126)
+    val NebulaBlue = Color(0xFF1E2126)
+    val NebulaViolet = Color(0xFF1E2126)
+    val GlassTop = Color(0xFF1E2126)
+    val GlassBottom = Color(0xFF1E2126)
+    val Titanium = Color(0xFF1E2126)
+    val Obsidian = Color(0xFF1E2126)
+    val SteelLight = Color(0xFF9BA1A9)
+    val TextPrimary = Color(0xFFF2F3F5)
+    val TextMuted = Color(0xFF9BA1A9)
+    val Green = Color(0xFF63B98C)
+    val Red = Color(0xFFE07A7A)
 
     // 极简平面渲染实际使用的令牌
-    val MinimalBackground = Color(0xFFFAFAFA)
-    val MinimalSurface = Color(0xFFFFFFFF)
-    val MinimalHairline = Color(0xFFE5E7EB)
-    val MinimalInk = Color(0xFF111827)
-    val MinimalMuted = Color(0xFF6B7280)
-    val MinimalAccent = Color(0xFF2563EB)
+    val MinimalBackground = Color(0xFF0B0C0E)
+    val MinimalSurface = Color(0xFFF2F3F5)
+    val MinimalHairline = Color(0xFF2A2E33)
+    val MinimalInk = Color(0xFFF2F3F5)
+    val MinimalMuted = Color(0xFF9BA1A9)
+    val MinimalAccent = Color(0xFF8AA6FF)
 }
 
-data class HoloMotionPolicy(
-    val animate: Boolean,
-    val particleCount: Int,
-    val flowAlpha: Float,
-    val pulse: Boolean,
-    val reason: String
-)
+/** 兼容别名：策略实体与判定已下沉到 core 层 MinimalMotionPolicy。 */
+typealias HoloMotionPolicy = com.shadow.allthings.core.MinimalMotionPolicy
 
-/** 纯逻辑动效策略：可单测；前后台/息屏/低电/高温时自动降级，省电防热。 */
+/** 兼容别名：真实判定由 core 层 MinimalMotionPolicyResolver 执行，行为逐条不变。 */
 object HoloMotionPolicyResolver {
     fun resolve(
         appVisible: Boolean,
@@ -100,14 +95,9 @@ object HoloMotionPolicyResolver {
         batteryPercent: Int,
         charging: Boolean,
         thermalStatus: Int
-    ): HoloMotionPolicy {
-        if (!screenOn) return HoloMotionPolicy(false, 0, 0f, false, "息屏/锁屏：暂停纯视觉动画")
-        if (!appVisible) return HoloMotionPolicy(false, 0, 0f, false, "应用后台：暂停纯视觉动画")
-        if (thermalStatus >= 4) return HoloMotionPolicy(false, 4, 0.25f, false, "高温降载：冻结流光与粒子运动")
-        if (!charging && batteryPercent <= 15) return HoloMotionPolicy(false, 6, 0.3f, false, "低电量省电：冻结动画")
-        if (!charging && batteryPercent <= 35) return HoloMotionPolicy(true, 12, 0.55f, false, "省电模式：降低粒子与流光频率")
-        return HoloMotionPolicy(true, 36, 1f, true, "正常全动态全息")
-    }
+    ): HoloMotionPolicy = com.shadow.allthings.core.MinimalMotionPolicyResolver.resolve(
+        appVisible, screenOn, batteryPercent, charging, thermalStatus
+    )
 }
 
 val LocalHoloPhase = compositionLocalOf { 0f }
@@ -167,8 +157,8 @@ fun rememberAppVisible(): State<Boolean> {
 }
 
 /**
- * 全局全息宿主：统一深空星云背景 + 动态粒子 + 共享动画相位；
- * 所有页面共享同一背景与相位，避免重复创建动画导致耗电。
+ * 兼容别名：真实宿主为呈现层 MinimalAppHost（纯色背景 + core 层降级策略）。
+ * 相位固定为 0，不创建任何动画/绘制层；历史组件通过 LocalHoloPolicy 读取同一策略。
  */
 @Composable
 fun HoloAmbientHost(
@@ -177,37 +167,13 @@ fun HoloAmbientHost(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val screenOn by rememberScreenOn()
-    val appVisible by rememberAppVisible()
-    val policy = remember(screenOn, appVisible, body.batteryPercent, body.charging, body.thermalStatus) {
-        HoloMotionPolicyResolver.resolve(
-            appVisible = appVisible,
-            screenOn = screenOn,
-            batteryPercent = body.batteryPercent,
-            charging = body.charging,
-            thermalStatus = body.thermalStatus
-        )
-    }
-    val phase: Float = if (policy.animate) {
-        val transition = rememberInfiniteTransition(label = "holoRoot")
-        val p by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = if (rhythm?.throttleLoad == true || rhythm?.fatigue == true) 9000 else 5200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "holoPhase"
-        )
-        p
-    } else 0f
-
-    CompositionLocalProvider(LocalHoloPhase provides phase, LocalHoloPolicy provides policy) {
-        Box(modifier = modifier) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                // 极简平面：纯色背景，无星云、无光斑、无粒子、无流光、无 3D 层次。
-                drawRect(color = HoloColors.MinimalBackground)
-            }
+    com.shadow.allthings.ui.components.MinimalAppHost(
+        body = body, rhythm = rhythm, modifier = modifier
+    ) {
+        CompositionLocalProvider(
+            LocalHoloPhase provides 0f,
+            LocalHoloPolicy provides com.shadow.allthings.ui.components.LocalMinimalMotionPolicy.current
+        ) {
             content()
         }
     }
