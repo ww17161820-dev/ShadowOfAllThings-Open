@@ -1,0 +1,57 @@
+package com.shadow.allthings.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DataSanitizerTest {
+
+    @Test
+    fun `剥除维基 HTML 标签残留`() {
+        val s = DataSanitizer.cleanText("<div>南亚</div> <table style=\"width: 100%\"><tr><td>包括8个国家</td></tr></table>")
+        assertEquals("南亚 包括8个国家", s.replace(Regex("\\s+"), " ").trim())
+        assertFalse(s.contains("<div>"))
+        assertFalse(s.contains("</table>"))
+    }
+
+    @Test
+    fun `HTML 实体解码成正常字符`() {
+        assertEquals("A & B <C> 你好", DataSanitizer.cleanText("A &amp; B &lt;C&gt; &#20320;&#22909;"))
+        assertEquals("疑問驚嘆號", DataSanitizer.cleanText("疑問驚嘆號&nbsp;").trim())
+    }
+
+    @Test
+    fun `标点连打压平`() {
+        assertEquals("真的吗！", DataSanitizer.cleanText("真的吗！！！！"))
+        assertEquals("好的，", DataSanitizer.cleanText("好的，，，，"))
+    }
+
+    @Test
+    fun `控制字符清除但保留换行`() {
+        assertEquals("第一行\n第二行", DataSanitizer.cleanText("第一行\u0001\u0002\n第二行\u0007"))
+    }
+
+    @Test
+    fun `损坏字符与乱码判废`() {
+        assertTrue(DataSanitizer.isBroken("这里\uFFFD有\uFFFD损坏"))
+        assertTrue(DataSanitizer.isBroken("ä¸­æ–‡ 乱码"))
+        assertTrue(DataSanitizer.isBroken("文本\u0003含控制符"))
+        assertFalse(DataSanitizer.isBroken("这是完全正常的一段中文知识正文。"))
+    }
+
+    @Test
+    fun `模板占位符识别并降权`() {
+        assertTrue(DataSanitizer.hasPlaceholder("專案實作紀錄：{專案名稱}"))
+        assertTrue(DataSanitizer.hasPlaceholder("TODO: Complete the explanation"))
+        assertEquals(0.4, DataSanitizer.qualityFactor("示例：{名称}"), 0.0001)
+        assertEquals(0.0, DataSanitizer.qualityFactor("\uFFFD\uFFFD乱码"), 0.0001)
+        assertEquals(1.0, DataSanitizer.qualityFactor("规范条目正文"), 0.0001)
+    }
+
+    @Test
+    fun `正常正文不会被净化改写`() {
+        val s = "牛顿第二定律：物体的加速度与所受合外力成正比，与质量成反比。"
+        assertEquals(s, DataSanitizer.cleanText(s))
+    }
+}

@@ -267,16 +267,19 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
 
     // ------------------------------------------------------------------ 知识库只读
 
-    private fun rowsToKnowledge(rows: List<RoRow>): List<KnowledgeEntry> = rows.map { r ->
+    private fun rowsToKnowledge(rows: List<RoRow>): List<KnowledgeEntry> = rows.mapNotNull { r ->
+        val rawContent = unzlib(r.bytes("content"))
+        // 全库校对结果：损坏字符/乱码/控制符行一律隔离，不进入任何召回与展示链路
+        if (DataSanitizer.isBroken(rawContent)) return@mapNotNull null
         val subTags = r.str("sub_tags").split(',').filter { it.isNotBlank() }
         val source = r.str("source")
         KnowledgeEntry(
             id = r.long("id"),
             library = KnowledgeLibrary.from(r.str("library")),
-            title = r.str("title"),
+            title = DataSanitizer.cleanText(r.str("title")),
             stage = KnowledgeStage.of(r.int("stage", 1)),
             tags = r.str("tags").split(',').filter { it.isNotBlank() },
-            content = unzlib(r.bytes("content")),
+            content = DataSanitizer.cleanText(rawContent),
             subTags = subTags,
             source = source,
             verified = r.bool("verified"),
@@ -423,6 +426,8 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
                 if (entry.title.contains("对文本错误进行纠正") || entry.title.contains("歌词生成") || entry.title.contains("商品文案")) {
                     sc *= 0.4
                 }
+                // 模板占位符行降权：不让脏语料压过规范条目
+                sc *= DataSanitizer.qualityFactor(entry.content)
                 scored.add(entry.copy(score = sc))
             }
         }
@@ -463,14 +468,16 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
         for (chunk in chunkedIds(ids.take(400))) {
             val sql = "SELECT id, question, answer FROM chatbook WHERE id IN (${placeholders(chunk.size)})"
             for (row in rawRows(sql, chunk.map { it.toString() }.toTypedArray())) {
-                val q = row.str("question")
-                val a = unzlib(row.bytes("answer"))
+                val rawAnswer = unzlib(row.bytes("answer"))
+                if (DataSanitizer.isBroken(rawAnswer)) continue
+                val q = DataSanitizer.cleanText(row.str("question"))
+                val a = DataSanitizer.cleanText(rawAnswer)
                 if (q.isBlank() || a.isBlank()) continue
                 val hit = terms.count { q.contains(it, ignoreCase = true) }
                 if (hit == 0) continue
                 val coverage = hit.toDouble() / terms.size
                 val penalty = 1.0 + kotlin.math.ln(1.0 + q.length / 40.0)
-                val score = coverage * coverage / penalty
+                val score = coverage * coverage / penalty * DataSanitizer.qualityFactor(a)
                 if (score >= 0.12) scored.add((q to a) to score)
             }
         }
@@ -485,12 +492,12 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
 
     private fun rowsToSkill(row: RoRow): DexEntry = DexEntry(
         id = row.long("id"),
-        name = row.str("name"),
-        desc = row.str("summary"),
+        name = DataSanitizer.cleanText(row.str("name")),
+        desc = DataSanitizer.cleanText(row.str("summary")),
         cat = row.str("cat"),
         src = row.str("src"),
         url = row.str("url"),
-        body = unzlib(row.bytes("body")),
+        body = DataSanitizer.cleanText(unzlib(row.bytes("body"))),
         risk = row.str("risk").ifBlank { "safe" },
         hits = row.str("hits").split("、").filter { it.isNotBlank() }
     )
@@ -583,8 +590,8 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
         scenario = r.str("scenario"),
         goal = r.str("goal"),
         keywords = r.str("keywords").split(',').filter { it.isNotBlank() },
-        sop = unzlib(r.bytes("sop")),
-        script = unzlib(r.bytes("script")),
+        sop = DataSanitizer.cleanText(unzlib(r.bytes("sop"))),
+        script = DataSanitizer.cleanText(unzlib(r.bytes("script"))),
         steps = unzlib(r.bytes("steps")),
         source = r.str("source")
     )
