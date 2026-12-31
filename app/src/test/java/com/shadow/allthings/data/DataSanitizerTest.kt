@@ -38,6 +38,7 @@ class DataSanitizerTest {
         assertTrue(DataSanitizer.isBroken("ä¸­æ–‡ 乱码"))
         assertTrue(DataSanitizer.isBroken("文本\u0003含控制符"))
         assertFalse(DataSanitizer.isBroken("这是完全正常的一段中文知识正文。"))
+        assertFalse(DataSanitizer.isBroken("第一点———第二点：正常中文破折号不是乱码"))
     }
 
     @Test

@@ -269,14 +269,15 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
 
     private fun rowsToKnowledge(rows: List<RoRow>): List<KnowledgeEntry> = rows.mapNotNull { r ->
         val rawContent = unzlib(r.bytes("content"))
+        val rawTitle = r.str("title")
         // 全库校对结果：损坏字符/乱码/控制符行一律隔离，不进入任何召回与展示链路
-        if (DataSanitizer.isBroken(rawContent)) return@mapNotNull null
+        if (DataSanitizer.isBroken(rawContent) || DataSanitizer.isBroken(rawTitle)) return@mapNotNull null
         val subTags = r.str("sub_tags").split(',').filter { it.isNotBlank() }
         val source = r.str("source")
         KnowledgeEntry(
             id = r.long("id"),
             library = KnowledgeLibrary.from(r.str("library")),
-            title = DataSanitizer.cleanText(r.str("title")),
+            title = DataSanitizer.cleanText(rawTitle),
             stage = KnowledgeStage.of(r.int("stage", 1)),
             tags = r.str("tags").split(',').filter { it.isNotBlank() },
             content = DataSanitizer.cleanText(rawContent),
@@ -469,8 +470,9 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
             val sql = "SELECT id, question, answer FROM chatbook WHERE id IN (${placeholders(chunk.size)})"
             for (row in rawRows(sql, chunk.map { it.toString() }.toTypedArray())) {
                 val rawAnswer = unzlib(row.bytes("answer"))
-                if (DataSanitizer.isBroken(rawAnswer)) continue
-                val q = DataSanitizer.cleanText(row.str("question"))
+                val rawQuestion = row.str("question")
+                if (DataSanitizer.isBroken(rawAnswer) || DataSanitizer.isBroken(rawQuestion)) continue
+                val q = DataSanitizer.cleanText(rawQuestion)
                 val a = DataSanitizer.cleanText(rawAnswer)
                 if (q.isBlank() || a.isBlank()) continue
                 val hit = terms.count { q.contains(it, ignoreCase = true) }
@@ -556,10 +558,11 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
             val args = (chunk.map { it.toString() } + if (domain.isNullOrBlank()) emptyList() else listOf(domain))
             rawRows(sql, args.toTypedArray()).forEach { out.add(rowsToSkill(it)) }
         }
-        // 保持 id 集合顺序并按文本相关度重排
+        // 保持 id 集合顺序并按文本相关度重排；乱码行直接隔离
         val order = idList.withIndex().associate { it.value to it.index }
         lastSearchMs = (System.nanoTime() - started) / 1_000_000
-        return out.sortedWith(
+        return out.filter { DataSanitizer.qualityFactor(it.name + it.desc + it.body) > 0.0 }
+            .sortedWith(
             compareByDescending<DexEntry> { TextTokens.score(q, it.name, listOf(it.cat), it.body.take(600)) }
                 .thenBy { order[it.id.toInt()] ?: Int.MAX_VALUE }
         ).take(limit)
@@ -634,6 +637,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
                 val card = rowsToCareer(r)
                 if (!kind.isNullOrBlank() && card.kind != kind) continue
                 if (!industry.isNullOrBlank() && card.industry != industry) continue
+                if (DataSanitizer.isBroken(r.str("name")) || DataSanitizer.isBroken(card.sop)) continue
                 out.add(card)
             }
         }

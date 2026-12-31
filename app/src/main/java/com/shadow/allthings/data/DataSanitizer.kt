@@ -57,9 +57,14 @@ object DataSanitizer {
         if (raw.isEmpty()) return false
         val bad = raw.count { it == '\uFFFD' }
         if (bad >= 2 || bad.toDouble() / raw.length > 0.001) return true
-        if (mojibake.containsMatchIn(raw)) return true
+        if (hasMojibake(raw)) return true
         if (controlChar.containsMatchIn(raw)) return true
         return false
+    }
+
+    /** 乱码串必须含拉丁1字母，避免把中文破折号「———」等正常标点误判为乱码。 */
+    private fun hasMojibake(raw: String): Boolean = mojibake.findAll(raw).any { run ->
+        run.value.any { it in '\u00c0'..'\u00ff' }
     }
 
     fun hasPlaceholder(raw: String): Boolean = placeholder.containsMatchIn(raw)
