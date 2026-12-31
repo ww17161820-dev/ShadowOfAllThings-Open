@@ -1093,11 +1093,13 @@ def phase_real_world_full_drill() -> None:
         ("查知识库：身份证丢了怎么补办", "生活全场景31：证件办理-身份证", "60_life_31_id.png", ("补办", "派出所", "挂失", "户口")),
         ("查知识库：保险理赔被拒怎么办", "生活全场景32：保险理赔-拒赔", "60_life_32_claim.png", ("合同", "条款", "投诉", "材料")),
     ]
+    life_accept = lambda t: ("命中" in t) and len(t) > 25 and ("联网检索" not in t)
     for text, label, shot_name, keys in life_cases:
         ok, got, reply = send_turn(
-            text, label, shot_name, timeout=85,
-            accept=lambda t: ("命中" in t) and len(t) > 25 and ("联网检索" not in t),
+            text, label, shot_name, timeout=85, accept=life_accept,
         )
+        attempt = 1
+        first_ok, first_reply = ok and got, reply
         good = (
             ok and got
             and ("命中" in reply)
@@ -1105,7 +1107,46 @@ def phase_real_world_full_drill() -> None:
             and ("联网检索" not in reply)
             and (any(k in reply for k in keys) or "▍完整介绍" in reply)
         )
-        check(f"{label}：本地库真实作答且正文完整（非几个字摘要）", good, reply[:180])
+        # run 52783214704 实证：L73 空调 / L83 蓝屏首轮 85s 无新答复（TIMEOUT_DUMP 留证），
+        # 但相邻同型题 4s 返回完整长答案，属弱性能云端模拟器单轮调度抖动，不是知识库缺失。
+        # 清场后用同一道原题真实补发一次（不换题、不放宽验收词）；重试仍失败才记 FAIL/软警告。
+        if not good:
+            log(
+                f"生活题首轮未取得合格答复，清场后原题补发重试 1 次：{label}"
+                f"（首轮 got={got} reply_len={len(first_reply)}）"
+            )
+            ensure_agent_idle(label + "重试前清场", timeout=20)
+            ok2, got2, reply2 = send_turn(
+                text,
+                label + "（原题补发重试）",
+                shot_name.replace(".png", "_retry.png"),
+                timeout=150,
+                accept=life_accept,
+            )
+            attempt = 2
+            # 证据优先保留更长的真实答复；第二次彻底空回时保留首轮现场文本
+            if (ok2 and got2) or len(reply2) >= len(reply):
+                ok, got, reply = ok2, got2, reply2
+            else:
+                ok, got, reply = ok2 or ok, got2 or got, reply or reply2
+            good = (
+                ok and got
+                and ("命中" in reply)
+                and len(reply) > 25
+                and ("联网检索" not in reply)
+                and (any(k in reply for k in keys) or "▍完整介绍" in reply)
+            )
+        if attempt == 2:
+            if good:
+                evidence = f"[原题补发重试·第2次真实作答] {reply[:160]}"
+            else:
+                evidence = (
+                    f"[补发重试后仍不合格；首轮 got={first_ok} reply_len={len(first_reply)}] "
+                    f"{reply[:150]}"
+                )
+        else:
+            evidence = reply[:180]
+        check(f"{label}：本地库真实作答且正文完整（非几个字摘要）", good, evidence)
         ensure_agent_idle(label + "之后", timeout=12)
 
     # ---- C. 理工农医 118 学科公式数值计算（现场推理 + 计算验证）----
@@ -1854,7 +1895,18 @@ def main() -> int:
     goto_chat_home()
     ensure_a11y("看屏授权复核前")
     tap_desc("底部导航：浏览器", "底部页签：浏览器（复核看屏授权）", timeout=10)
-    a11y_ui_ok = wait_text(["看屏已授权"], timeout=12, label="浏览器状态条看屏已授权")
+    # run 52783214704 物证：仅等 12s 时判超时，但同一秒截图 43_browser_a11y_granted.png
+    # 顶部状态条与页面绿色大字均已真实显示「看屏已授权」——WebView/Compose 软件渲染下
+    # 节点暴露晚于短等待窗口（每次 uiautomator dump 本身还要 2-5s）。先给足 40s；
+    # 仍未命中再做 3 轮间隔 3s 的真实复核：文本必须真实出现在节点树，绝不放宽断言或拿截图替代。
+    a11y_ui_ok = wait_text(["看屏已授权"], timeout=40, label="浏览器状态条看屏已授权")
+    if not a11y_ui_ok:
+        for recheck in range(1, 4):
+            time.sleep(3)
+            if find_node(["看屏已授权"], timeout=6, by="text") is not None:
+                a11y_ui_ok = True
+                log(f"浏览器状态条延迟渲染：第 {recheck} 次复核真实命中「看屏已授权」（文本断言未放宽）")
+                break
     if not a11y_ui_ok:
         # 区分两类根因：系统侧 bound=True 而 UI 不刷新=App 状态条同步缺陷；bound=False=授权真的掉了
         log(f"WARN 浏览器状态条未显示授权；系统侧 bound={a11y_system_bound()}")
