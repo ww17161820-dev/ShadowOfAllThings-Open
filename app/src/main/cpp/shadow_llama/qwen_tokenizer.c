@@ -397,6 +397,14 @@ static int spm_encode(const sl_tokenizer *tok, const char *text, int *out_ids, i
     return written;
 }
 
+int sl_tok_lookup(const sl_tokenizer *tok, const char *text) {
+    size_t n;
+    if (tok == NULL || !tok->ready || text == NULL) return -1;
+    n = strlen(text);
+    if (n == 0) return -1;
+    return vocab_lookup(tok, text, n);
+}
+
 int sl_tok_encode(const sl_tokenizer *tok, const char *text, int *out_ids, int max_ids) {
     sl_char *chars = NULL;
     int n, i = 0, written = 0;

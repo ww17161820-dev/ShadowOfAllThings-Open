@@ -55,6 +55,10 @@ typedef struct {
 typedef struct {
     void *map;
     size_t size;
+    /* APK 内未压缩资产按 fd + 偏移 mmap 时，逻辑起点可能与页对齐起点不同：
+     * map_raw/map_bytes 保存 munmap 真正需要的原始区间，map 始终指向逻辑文件第 0 字节。 */
+    void *map_raw;
+    size_t map_bytes;
 
     sl_tensor *tensors;
     size_t n_tensors;
@@ -93,6 +97,10 @@ typedef struct {
 
 /* 打开并解析权重；失败返回 NULL，err 写入具体原因（路径为空 / 截断 / 非 GGUF / 架构不支持）。 */
 sl_model *sl_model_open(const char *path, char *err, size_t err_size);
+
+/* 直接从已打开 fd 的 [offset, offset+length) 区间 mmap（用于 APK 内未压缩资产零拷贝加载）。
+ * 不拥有 fd 生命周期，函数返回前完成 mmap，调用方可立即关闭 fd；失败语义同 sl_model_open。 */
+sl_model *sl_model_open_fd(int fd, int64_t offset, int64_t length, char *err, size_t err_size);
 void sl_model_close(sl_model *m);
 
 const sl_tensor *sl_model_tensor(const sl_model *m, const char *name);

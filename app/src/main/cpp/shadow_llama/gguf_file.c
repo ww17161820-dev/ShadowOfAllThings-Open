@@ -535,10 +535,10 @@ static int read_i32_array(cur_t *c, int32_t **out, size_t *count, size_t limit) 
 
 static int match_key(sl_str key, const char *suffix) { return str_ends_with(key, suffix); }
 
-sl_model *sl_model_open(const char *path, char *err, size_t err_size) {
-    int fd;
-    struct stat st;
-    void *map;
+/* 解析已经 mmap 好的逻辑区间：base 指向 GGUF 第 0 字节，size 为逻辑长度；
+ * map_raw/map_bytes 是 munmap 真正需要的页对齐区间（普通整文件 mmap 时二者相同）。 */
+static sl_model *model_from_map(void *base, size_t size, void *map_raw, size_t map_bytes,
+                                char *err, size_t err_size) {
     cur_t cur;
     sl_model *m;
     uint32_t magic, version;
@@ -546,39 +546,16 @@ sl_model *sl_model_open(const char *path, char *err, size_t err_size) {
     uint64_t i;
     uint64_t alignment = 32;
 
-    if (path == NULL || path[0] == '\0') {
-        set_err(err, err_size, "权重路径为空");
-        return NULL;
-    }
-    fd = open(path, O_RDONLY);
-    if (fd < 0) {
-        set_err(err, err_size, "无法打开权重文件（不存在或无权限）");
-        return NULL;
-    }
-    if (fstat(fd, &st) != 0 || st.st_size <= 0) {
-        close(fd);
-        set_err(err, err_size, "权重文件状态异常");
-        return NULL;
-    }
-    if ((uint64_t) st.st_size < 24) {
-        close(fd);
-        set_err(err, err_size, "权重文件过小，不是 GGUF");
-        return NULL;
-    }
-    map = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-    close(fd);
-    if (map == MAP_FAILED) {
-        set_err(err, err_size, "权重文件 mmap 失败（内存不足或文件不可读）");
-        return NULL;
-    }
     m = (sl_model *) calloc(1, sizeof(sl_model));
     if (m == NULL) {
-        munmap(map, (size_t) st.st_size);
+        munmap(map_raw, map_bytes);
         set_err(err, err_size, "模型结构分配失败");
         return NULL;
     }
-    m->map = map;
-    m->size = (size_t) st.st_size;
+    m->map = base;
+    m->size = size;
+    m->map_raw = map_raw;
+    m->map_bytes = map_bytes;
     m->rope_theta = 10000.0f;
     m->rms_eps = 1e-6f;
     m->eos_id = -1;
@@ -586,8 +563,8 @@ sl_model *sl_model_open(const char *path, char *err, size_t err_size) {
     m->eos_im_end = -1;
 
     memset(&cur, 0, sizeof(cur));
-    cur.base = (const uint8_t *) map;
-    cur.size = (size_t) st.st_size;
+    cur.base = (const uint8_t *) base;
+    cur.size = size;
 
     magic = cur_u32(&cur);
     if (cur.bad || magic != SL_GGUF_MAGIC) {
@@ -784,13 +761,82 @@ fail:
     }
 }
 
+sl_model *sl_model_open(const char *path, char *err, size_t err_size) {
+    int fd;
+    struct stat st;
+    void *map;
+
+    if (path == NULL || path[0] == '\0') {
+        set_err(err, err_size, "权重路径为空");
+        return NULL;
+    }
+    fd = open(path, O_RDONLY);
+    if (fd < 0) {
+        set_err(err, err_size, "无法打开权重文件（不存在或无权限）");
+        return NULL;
+    }
+    if (fstat(fd, &st) != 0 || st.st_size <= 0) {
+        close(fd);
+        set_err(err, err_size, "权重文件状态异常");
+        return NULL;
+    }
+    if ((uint64_t) st.st_size < 24) {
+        close(fd);
+        set_err(err, err_size, "权重文件过小，不是 GGUF");
+        return NULL;
+    }
+    map = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    close(fd);
+    if (map == MAP_FAILED) {
+        set_err(err, err_size, "权重文件 mmap 失败（内存不足或文件不可读）");
+        return NULL;
+    }
+    return model_from_map(map, (size_t) st.st_size, map, (size_t) st.st_size, err, err_size);
+}
+
+sl_model *sl_model_open_fd(int fd, int64_t offset, int64_t length, char *err, size_t err_size) {
+    long page;
+    off_t aligned;
+    size_t delta;
+    size_t map_bytes;
+    void *raw;
+
+    if (fd < 0) {
+        set_err(err, err_size, "权重 fd 无效");
+        return NULL;
+    }
+    if (offset < 0 || length < 24) {
+        set_err(err, err_size, "权重区间过小或偏移非法，不是 GGUF");
+        return NULL;
+    }
+    page = sysconf(_SC_PAGESIZE);
+    if (page <= 0) page = 4096;
+    aligned = (off_t) (offset - (offset % (int64_t) page));
+    delta = (size_t) (offset - (int64_t) aligned);
+    if ((uint64_t) length > (uint64_t) SIZE_MAX - (uint64_t) delta) {
+        set_err(err, err_size, "权重区间超出可映射上限");
+        return NULL;
+    }
+    map_bytes = delta + (size_t) length;
+    raw = mmap(NULL, map_bytes, PROT_READ, MAP_PRIVATE, fd, aligned);
+    if (raw == MAP_FAILED) {
+        set_err(err, err_size, "资产权重 mmap 失败（内存不足或资产被压缩）");
+        return NULL;
+    }
+    return model_from_map((uint8_t *) raw + delta, (size_t) length, raw, map_bytes, err, err_size);
+}
+
 void sl_model_close(sl_model *m) {
     if (m == NULL) return;
     if (m->tensors != NULL) free(m->tensors);
     if (m->tokens != NULL) free(m->tokens);
     if (m->merges != NULL) free(m->merges);
     if (m->token_types != NULL) free(m->token_types);
-    if (m->map != NULL) munmap(m->map, m->size);
+    if (m->map_raw != NULL) {
+        munmap(m->map_raw, m->map_bytes);
+    } else if (m->map != NULL) {
+        munmap(m->map, m->size);
+    }
     free(m);
 }
 

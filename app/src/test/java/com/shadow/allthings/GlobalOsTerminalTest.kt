@@ -62,8 +62,8 @@ class GlobalOsTerminalTest {
     @Test
     fun `version bumped and manifest declares home desktop without breaking 3 risks`() {
         val gradle = File("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50202"))
-        assertTrue(gradle.contains("versionName = \"5.2.3-anatomy\""))
+        assertTrue(gradle.contains("versionCode = 50300"))
+        assertTrue(gradle.contains("versionName = \"5.3.0-experts\""))
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android.intent.category.HOME"))
         assertTrue(manifest.contains("android.intent.category.DEFAULT"))

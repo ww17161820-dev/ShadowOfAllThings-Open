@@ -689,18 +689,31 @@ object FullAnatomyCheck {
             context.getSharedPreferences("shadow_settings", Context.MODE_PRIVATE)
                 .getBoolean("model_brain_enabled", true)
         }.getOrDefault(true)
+        val packagedBytes = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
+            context.assets.openFd("models/${spec.fileName}").use { it.length }
+        }.getOrNull() ?: -1L
+        val packaged = packagedBytes >= 16L * 1024 * 1024
+        val weightsOk = packaged || (weights.isFile && weights.length() >= 16L * 1024 * 1024)
         add(
             AnatomyItem(
                 id = "brain:weights", label = "806MB 专属大脑权重",
                 area = AnatomyArea.BRAIN,
-                ok = weights.isFile && weights.length() >= 16L * 1024 * 1024,
-                status = if (weights.isFile) "已落地" else "缺失",
-                detail = if (weights.isFile) "${weights.length() / 1024 / 1024}MB · ${spec.displayName}" else "权重文件不存在，重启应用会从安装包释放",
-                fixLabel = if (weights.isFile) "" else "重启应用释放权重"
+                ok = weightsOk,
+                status = when {
+                    packaged -> "已封入 APK"
+                    weights.isFile -> "已落地"
+                    else -> "缺失"
+                },
+                detail = when {
+                    packaged -> "${packagedBytes / 1024 / 1024}MB · ${spec.displayName} · 未压缩资产，首次对话直接 mmap"
+                    weights.isFile -> "${weights.length() / 1024 / 1024}MB · ${spec.displayName}"
+                    else -> "安装包内未找到权重，且私有目录缺失"
+                },
+                fixLabel = if (weightsOk) "" else "检查安装包完整性"
             )
         )
         val diagnose = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            com.shadow.allthings.dialog.NativeBrainRuntime.diagnose(modelsDir, spec.fileName)
+            com.shadow.allthings.dialog.NativeBrainRuntime.diagnose(modelsDir, spec.fileName, context)
         }.getOrDefault("诊断不可用")
         add(
             AnatomyItem(

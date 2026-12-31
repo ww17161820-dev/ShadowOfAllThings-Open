@@ -637,25 +637,19 @@ static int forward_token(sl_session *s, int token, int pos, int need_logits, cha
     return 1;
 }
 
-sl_session *sl_session_open(const char *path, int n_ctx, char *err, size_t err_size) {
+static sl_session *session_from_model(sl_model *model, int n_ctx, char *err, size_t err_size) {
     sl_session *s;
-    char why[SL_ERR_MAX];
     const sl_tensor *emb;
     size_t max_tensor;
     int ctx;
 
-    why[0] = '\0';
     s = (sl_session *) xcalloc(1, sizeof(sl_session));
     if (s == NULL) {
+        sl_model_close(model);
         fail(err, err_size, "会话分配失败");
         return NULL;
     }
-    s->model = sl_model_open(path, why, sizeof(why));
-    if (s->model == NULL) {
-        fail(err, err_size, why[0] ? why : "GGUF 打开失败");
-        free(s);
-        return NULL;
-    }
+    s->model = model;
     ctx = n_ctx;
     if (ctx <= 0) ctx = s->model->n_ctx_train > 0 ? s->model->n_ctx_train : 2048;
     if (ctx > SL_MAX_CTX) ctx = SL_MAX_CTX;
@@ -748,6 +742,31 @@ sl_session *sl_session_open(const char *path, int n_ctx, char *err, size_t err_s
     }
     if (err != NULL && err_size > 0) err[0] = '\0';
     return s;
+}
+
+sl_session *sl_session_open(const char *path, int n_ctx, char *err, size_t err_size) {
+    sl_model *m;
+    char why[SL_ERR_MAX];
+    why[0] = '\0';
+    m = sl_model_open(path, why, sizeof(why));
+    if (m == NULL) {
+        fail(err, err_size, why[0] ? why : "GGUF 打开失败");
+        return NULL;
+    }
+    return session_from_model(m, n_ctx, err, err_size);
+}
+
+sl_session *sl_session_open_fd(int fd, int64_t offset, int64_t length, int n_ctx, char *err,
+                               size_t err_size) {
+    sl_model *m;
+    char why[SL_ERR_MAX];
+    why[0] = '\0';
+    m = sl_model_open_fd(fd, offset, length, why, sizeof(why));
+    if (m == NULL) {
+        fail(err, err_size, why[0] ? why : "GGUF 打开失败");
+        return NULL;
+    }
+    return session_from_model(m, n_ctx, err, err_size);
 }
 
 void sl_session_close(sl_session *s) {
@@ -852,11 +871,38 @@ int sl_session_generate(sl_session *s, const char *prompt, int max_tokens, sl_de
         fail(err, err_size, "提示为空");
         return -1;
     }
-    if (!ensure_ids(s, (int) strlen(prompt) + 8)) {
+    if (!ensure_ids(s, (int) strlen(prompt) + 32)) {
         fail(err, err_size, "token 缓冲不足");
         return -1;
     }
-    n_prompt = sl_tok_encode(&s->tok, prompt, s->ids, s->ids_cap);
+    /* Gemma 指令模型按官方对话模板构造 token：<bos><start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n。
+     * 缺 BOS 或轮次标记时真实 1B 权重会塌缩成重复符号或只会续写；特殊 token 只能按词表精确 id 写入。 */
+    {
+        int st = sl_tok_lookup(&s->tok, "<start_of_turn>");
+        int et = sl_tok_lookup(&s->tok, "<end_of_turn>");
+        if (s->model->spm && st >= 0 && et >= 0) {
+            int n = 0;
+            if (s->model->bos_id >= 0 && n < s->ids_cap) s->ids[n++] = s->model->bos_id;
+            if (n < s->ids_cap) s->ids[n++] = st;
+            n += sl_tok_encode(&s->tok, "user\n", s->ids + n, s->ids_cap - n);
+            n += sl_tok_encode(&s->tok, prompt, s->ids + n, s->ids_cap - n);
+            if (n < s->ids_cap) s->ids[n++] = et;
+            n += sl_tok_encode(&s->tok, "\n", s->ids + n, s->ids_cap - n);
+            if (n < s->ids_cap) s->ids[n++] = st;
+            n += sl_tok_encode(&s->tok, "model\n", s->ids + n, s->ids_cap - n);
+            if (n >= s->ids_cap) n = s->ids_cap - 1;
+            n_prompt = n;
+        } else {
+            n_prompt = sl_tok_encode(&s->tok, prompt, s->ids, s->ids_cap);
+            /* 其他 SentencePiece 模型至少补 BOS */
+            if (s->model->spm && s->model->bos_id >= 0 &&
+                (n_prompt == 0 || s->ids[0] != s->model->bos_id) && n_prompt + 1 < s->ids_cap) {
+                memmove(s->ids + 1, s->ids, sizeof(int) * (size_t) n_prompt);
+                s->ids[0] = s->model->bos_id;
+                n_prompt++;
+            }
+        }
+    }
     if (n_prompt <= 0) {
         fail(err, err_size, "分词结果为空（提示里没有可识别文本）");
         return -1;

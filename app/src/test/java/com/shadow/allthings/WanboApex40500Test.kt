@@ -359,15 +359,17 @@ class WanboApex40500Test {
         assertTrue(widgetLayout.contains("widget_voice"))
         val foreground = File(root, "app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
         assertTrue(foreground.contains("#00F0FF"))
-        assertTrue(foreground.contains("#FFB800"))
+        // 极简图标（v5.2.5）：去掉机甲/人物/光晕图案，前景只保留单环，背景纯色
+        assertTrue(!foreground.contains("肩甲") && !foreground.contains("胸甲") && !foreground.contains("头盔"))
+        assertTrue(File(root, "app/src/main/res/drawable/ic_launcher_background.xml").readText().contains("#05070B"))
     }
 
     @Test
     fun version_and_data_invariants_for_450_apex() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50202"))
-        assertTrue(gradle.contains("versionName = \"5.2.3-anatomy\""))
+        assertTrue(gradle.contains("versionCode = 50300"))
+        assertTrue(gradle.contains("versionName = \"5.3.0-experts\""))
         val disciplines = com.shadow.allthings.lab.UniversalDisciplineEngine.disciplines
         assertEquals(118, disciplines.size)
         assertEquals(14, disciplines.map { it.category }.distinct().size)

@@ -4,33 +4,10 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 肩甲 -->
-    <path android:fillColor="#1A2230" android:pathData="M28,69 L40,62 L46,78 L34,86 L22,83 Z" />
-    <path android:fillColor="#1A2230" android:pathData="M80,69 L68,62 L62,78 L74,86 L86,83 Z" />
-    <!-- 胸甲 -->
-    <path android:fillColor="#080C14" android:pathData="M40,62 L68,62 L74,84 L54,92 L34,84 Z" />
-    <path android:strokeColor="#00F0FF" android:strokeWidth="1.6" android:fillColor="#00000000" android:pathData="M40,62 L68,62 L74,84 L54,92 L34,84 Z" />
-    <!-- 胸甲刻线 -->
-    <path android:strokeColor="#FFB800" android:strokeWidth="1.5" android:fillColor="#00000000" android:pathData="M42,73 L66,73" />
-    <path android:strokeColor="#00F0FF" android:strokeWidth="1.2" android:strokeAlpha="0.75" android:fillColor="#00000000" android:pathData="M39,64 L33,83" />
-    <path android:strokeColor="#00F0FF" android:strokeWidth="1.2" android:strokeAlpha="0.75" android:fillColor="#00000000" android:pathData="M69,64 L75,83" />
-    <!-- 颈部 -->
-    <path android:fillColor="#1A2230" android:pathData="M51,55 L57,55 L58,64 L50,64 Z" />
-    <!-- 头盔 -->
-    <path android:fillColor="#1A2230" android:pathData="M39,49 L42,33 L54,27 L66,33 L69,49 L63,58 L45,58 Z" />
-    <path android:strokeColor="#00F0FF" android:strokeWidth="1.8" android:fillColor="#00000000" android:pathData="M39,49 L42,33 L54,27 L66,33 L69,49 L63,58 L45,58 Z" />
-    <!-- 头盔顶脊 -->
-    <path android:strokeColor="#FFB800" android:strokeWidth="2" android:fillColor="#00000000" android:pathData="M54,29 L54,40" />
-    <!-- 流光目镜 -->
-    <path android:fillColor="#00F0FF" android:pathData="M42,45 L66,45 L63,50 L45,50 Z" />
-    <path android:fillColor="#FFFFFF" android:fillAlpha="0.9" android:pathData="M48,46 L60,46 L58,48.5 L50,48.5 Z" />
-    <!-- 面罩下颌 -->
-    <path android:fillColor="#080C14" android:pathData="M46,52 L62,52 L60,56.5 L48,56.5 Z" />
-    <path android:strokeColor="#00F0FF" android:strokeWidth="1.2" android:strokeAlpha="0.8" android:fillColor="#00000000" android:pathData="M48,54.2 L60,54.2" />
-    <!-- 胸口方舟反应堆 -->
-    <path android:fillColor="#080C14" android:pathData="M54,73 A8,8 0 1,1 53.9,73 Z" />
-    <path android:strokeColor="#00F0FF" android:strokeWidth="2.4" android:fillColor="#00000000" android:pathData="M54,73 A8,8 0 1,1 53.9,73 Z" />
-    <path android:strokeColor="#FFB800" android:strokeWidth="2" android:strokeAlpha="0.95" android:fillColor="#00000000" android:pathData="M54,66 A7,7 0 1,1 53.9,66 Z" />
-    <path android:fillColor="#00F0FF" android:pathData="M54,70.5 A2.5,2.5 0 1,1 53.9,70.5 Z" />
-    <path android:fillColor="#FFB800" android:fillAlpha="0.85" android:pathData="M54,71.8 A1.2,1.2 0 1,1 53.9,71.8 Z" />
+    <!-- 极简：只保留一个细圆环，去掉全部机甲/人物/光晕图案 -->
+    <path
+        android:strokeColor="#00F0FF"
+        android:strokeWidth="2.4"
+        android:fillColor="#00000000"
+        android:pathData="M54,54 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
 </vector>

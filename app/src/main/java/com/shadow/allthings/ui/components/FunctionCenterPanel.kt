@@ -65,6 +65,7 @@ val functionCategories: List<FunctionCategory> = listOf(
     FunctionCategory("daily", "常用与调度", "全机应用 · 系统体检 · 悬浮球 · 连续语音", ShadowGreen),
     FunctionCategory("a11y_hw", "全平台无障碍与外设", "全端无障碍 · 红外 · 蓝牙 HID · NFC/传感器 · 跨端总线", ShadowCyan),
     FunctionCategory("research", "博士研究院与知识", "1.16 GB 知识库 · 24 门学科 · 自主上网 · 3D 思维图 · 35 卡", ShadowViolet),
+    FunctionCategory("experts", "万物专家中心", "24,560 个画像 · 124 功能专家 · 4 个专家团 · 串行编排", ShadowCyan),
     FunctionCategory("evolve", "自进化与技能库", "口述造技能 · 模板导入导出 · 定时工作流", ShadowAmber),
     FunctionCategory("digital", "数字人 · 语音 · 金标", "六器官总装 · 拟人语音 · 十万金标真实自测", ShadowCyan),
     FunctionCategory("security", "系统与安全", "三道红线 · 审计日志 · 默认桌面 · 设置", ShadowRed)
@@ -157,6 +158,7 @@ fun FunctionCenterPanel(
                     "daily" -> DailyCategory(vm)
                     "a11y_hw" -> A11yHardwareCategory(vm, onClose)
                     "research" -> ResearchCategory(vm, onClose) { researchOpen = true }
+                    "experts" -> ExpertCategory(vm, onClose)
                     "evolve" -> EvolveCategory(vm, onClose, importSkillLauncher, exportSkillLauncher)
                     "digital" -> DigitalCategory(vm, onClose)
                     "security" -> SecurityCategory(vm, onClose)
@@ -211,6 +213,24 @@ fun FunctionCenterPanel(
             }
         }
     }
+}
+
+@Composable
+private fun ExpertCategory(vm: ShadowViewModel, onClose: () -> Unit) {
+    ActionGrid(
+        listOf(
+            ActionItem("打开万物专家中心（搜索 / 收藏 / 专家团）", ShadowCyan) { onClose(); vm.openExpertCenter() },
+            ActionItem("让专家团帮我做方案", ShadowGreen) { onClose(); vm.openExpertCenter(); vm.runExpertTeam("帮我把这个想法做成方案") },
+            ActionItem("叫测试专家检查应用", ShadowAmber) { onClose(); vm.openExpertCenter("测试"); vm.runExpertTeam("叫测试专家检查应用", "team:engineering") },
+            ActionItem("搜索数据专家", ShadowViolet) { onClose(); vm.openExpertCenter("数据") }
+        )
+    )
+    InfoCard(
+        "万物专家中心（口径）",
+        "24,560 个画像 = 118 学科 + 97 行业 + 14,640 职业 + 9,581 技能 + 35 能力卡 + 89 工具；其中 124 个功能专家绑定真实注册表。\n" +
+            "全部为虚拟专家画像 / 专家视角，不是真人专家；骨架与旧版降权标注；高危动作停在「待你确认」。\n" +
+            "也可在对话里直接说：打开专家中心 / 叫测试专家检查应用 / 让专家团帮我做方案。"
+    )
 }
 
 @Composable

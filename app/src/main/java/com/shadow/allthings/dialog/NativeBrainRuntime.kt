@@ -52,6 +52,32 @@ object NativeBrainKernel {
         runCatching { nativeGenerate(prompt, maxTokens) }.getOrElse { "ERR|${it.javaClass.simpleName}" }
     }
 
+    /**
+     * APK 内未压缩资产的零拷贝流式生成：直接 mmap AssetFileDescriptor 区间，
+     * 不向私有目录复制 806MB 权重，不占双份存储。fd 只在本调用内有效，原生侧完成 mmap 后即解除依赖。
+     */
+    fun generateStreamFd(
+        fd: Int,
+        offset: Long,
+        length: Long,
+        prompt: String,
+        maxTokens: Int,
+        sink: NativeTokenSink?
+    ): String = if (!available) {
+        "ERR|NATIVE_LIB_NOT_LOADED"
+    } else {
+        runCatching { nativeGenerateStreamFd(fd, offset, length, prompt, maxTokens, sink) }
+            .getOrElse { "ERR|${it.javaClass.simpleName}:${it.message.orEmpty()}" }
+    }
+
+    /** 资产权重描述与校验：`OK|layers=..|embd=..|...` 或 `ERR|原因`。 */
+    fun describeFd(fd: Int, offset: Long, length: Long): String = if (!available) {
+        "LOAD_FAIL|$loadError"
+    } else {
+        runCatching { nativeDescribeWeightsFd(fd, offset, length) }
+            .getOrElse { "DESCRIBE_FAIL|${it.javaClass.simpleName}" }
+    }
+
     /** 流式生成：逐段回调 [NativeTokenSink.onDelta]，返回 `OK|ms=..|tok=..|正文`。 */
     fun generateStream(path: String, prompt: String, maxTokens: Int, sink: NativeTokenSink?): String =
         if (!available) {
@@ -73,10 +99,21 @@ object NativeBrainKernel {
 
     private external fun nativeDescribeWeights(path: String): String
 
+    private external fun nativeDescribeWeightsFd(fd: Int, offset: Long, length: Long): String
+
     private external fun nativeGenerate(prompt: String, maxTokens: Int): String
 
     private external fun nativeGenerateStream(
         path: String,
+        prompt: String,
+        maxTokens: Int,
+        sink: NativeTokenSink?
+    ): String
+
+    private external fun nativeGenerateStreamFd(
+        fd: Int,
+        offset: Long,
+        length: Long,
         prompt: String,
         maxTokens: Int,
         sink: NativeTokenSink?
@@ -99,15 +136,20 @@ fun interface NativeTokenSink {
 }
 
 /**
- * 本机零网络推理运行时：直接吃应用私有目录（或首次从 assets/models 落地）的 GGUF 权重，
+ * 本机零网络推理运行时：
+ *  · 首选「APK 资产零拷贝」——权重以未压缩资产封包，直接 mmap APK 内区间，0 复制、0 额外存储；
+ *  · 兼容旧路径——应用私有目录（或首次从 assets/models 落地）的 GGUF 权重；
  * 不需要用户填任何端口，也不需要二次下载。
  */
 class NativeBrainRuntime(
-    private val weights: File,
-    private val contextTokens: Int = 2048
+    private val weights: File? = null,
+    private val contextTokens: Int = 2048,
+    private val assetContext: android.content.Context? = null,
+    private val assetPath: String? = null
 ) : ChatRuntime {
 
-    override val label: String get() = "native-gguf:${weights.name}"
+    override val label: String
+        get() = if (assetPath != null) "native-asset:$assetPath" else "native-gguf:${weights?.name}"
 
     @Volatile private var lastElapsedMs: Long = 0L
     @Volatile private var lastTokenCount: Int = 0
@@ -142,7 +184,19 @@ class NativeBrainRuntime(
             append(request.user)
         }
         val budget = request.maxTokens.coerceIn(16, contextTokens.coerceAtMost(512))
-        val raw = NativeBrainKernel.generateStream(weights.absolutePath, prompt, budget, sink)
+        val raw = if (assetPath != null) {
+            val ctx = assetContext ?: throw IllegalStateException("ASSET_CONTEXT_MISSING")
+            ctx.assets.openFd(assetPath).use { afd ->
+                val len = afd.length
+                if (len <= 0L) throw IllegalStateException("ASSET_LENGTH_UNKNOWN（资产被压缩，无法零拷贝映射）")
+                NativeBrainKernel.generateStreamFd(
+                    afd.parcelFileDescriptor.fd, afd.startOffset, len, prompt, budget, sink
+                )
+            }
+        } else {
+            val file = weights ?: throw IllegalStateException("WEIGHTS_MISSING")
+            NativeBrainKernel.generateStream(file.absolutePath, prompt, budget, sink)
+        }
         // 原生内核可能返回空串（未加载/被 abort）：必须给出可诊断的真实原因，禁止只留类名
         if (!raw.startsWith("OK|")) throw IllegalStateException(raw.ifBlank { "NATIVE_EMPTY_RESPONSE（原生内核无返回，权重或 .so 未就绪）" })
         val header = raw.removePrefix("OK|")
@@ -193,15 +247,43 @@ class NativeBrainRuntime(
             return NativeBrainRuntime(weights)
         }
 
-        /** 诊断页展示：把三件事的真实状态一次性说清。 */
-        fun diagnose(modelsDir: File, fileName: String): String {
+        /**
+         * APK 内封装置的零拷贝运行时：openFd 仅对未压缩资产可用（noCompress gguf），
+         * 拿到真实 [offset, length) 后由原生内核直接 mmap，不复制到私有目录、不占双份存储。
+         * 资产缺失（如 E2E 精简包）或存储方式不满足时返回 null，调用方照实回落。
+         */
+        fun forPackaged(context: Context, fileName: String): NativeBrainRuntime? {
+            if (!NativeBrainKernel.available) return null
+            if (!NativeBrainKernel.probe().startsWith("DECODER_READY")) return null
+            val path = "models/$fileName"
+            val length = runCatching {
+                context.assets.openFd(path).use { it.length }
+            }.getOrNull() ?: return null
+            if (length < MIN_WEIGHT_BYTES) return null
+            return NativeBrainRuntime(null, 2048, context.applicationContext, path)
+        }
+
+        /** 诊断页展示：把三件事的真实状态一次性说清（支持 APK 内零拷贝资产与私有目录两种形态）。 */
+        fun diagnose(modelsDir: File, fileName: String, context: Context? = null): String {
             if (!NativeBrainKernel.available) {
                 return "原生内核未编入：${NativeBrainKernel.loadError}（回落端口外援 / 规则大脑）"
             }
             val weights = File(modelsDir, fileName)
             val probe = NativeBrainKernel.probe()
-            val exists = if (weights.isFile) "${weights.length() / 1024 / 1024}MB" else "缺失"
-            val head = if (weights.isFile) NativeBrainKernel.inspect(weights.absolutePath) else "未校验"
+            val assetBytes = context?.let { ctx ->
+                runCatching { ctx.assets.openFd("models/$fileName").use { it.length } }.getOrNull() ?: -1L
+            } ?: -1L
+            val packaged = assetBytes >= MIN_WEIGHT_BYTES
+            val exists = when {
+                packaged -> "APK内资产${assetBytes / 1024 / 1024}MB(零拷贝mmap)"
+                weights.isFile -> "${weights.length() / 1024 / 1024}MB"
+                else -> "缺失"
+            }
+            val head = when {
+                packaged -> "APK内未压缩资产就绪(首条对话按fd校验)"
+                weights.isFile -> NativeBrainKernel.inspect(weights.absolutePath)
+                else -> "未校验"
+            }
             val config = if (weights.isFile) NativeBrainKernel.describe(weights.absolutePath) else "未加载"
             return "内核=$probe｜权重=$exists｜GGUF头=$head｜配置=$config"
         }

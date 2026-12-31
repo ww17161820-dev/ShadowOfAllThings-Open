@@ -204,13 +204,9 @@ Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeDescribeWeights(JNIEnv 
 #endif
 }
 
-JNIEXPORT jstring JNICALL
-Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeGenerateStream(JNIEnv *env, jobject self,
-                                                                        jstring path,
-                                                                        jstring prompt,
-                                                                        jint max_tokens,
-                                                                        jobject sink) {
-    char file[512];
+static jstring do_generate_stream(JNIEnv *env, const char *source_key, const char *file,
+                                  int use_fd, int fd, int64_t off, int64_t len,
+                                  jstring prompt, jint max_tokens, jobject sink) {
     char text[8192];
     char err[SL_ERR_MAX];
     char *out;
@@ -225,8 +221,6 @@ Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeGenerateStream(JNIEnv *
     collector col;
     jstring result;
 
-    (void) self;
-    if (!copy_jstring(env, path, file, sizeof(file))) return to_jstring(env, "ERR|权重路径为空");
     if (!copy_jstring(env, prompt, text, sizeof(text))) return to_jstring(env, "ERR|提示为空");
 #if !SHADOW_DECODER_KERNEL
     (void) max_tokens;
@@ -252,13 +246,17 @@ Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeGenerateStream(JNIEnv *
     }
 
     pthread_mutex_lock(&g_lock);
-    if (g_session == NULL || strcmp(g_session_path, file) != 0) {
+    if (g_session == NULL || strcmp(g_session_path, source_key) != 0) {
         if (g_session != NULL) sl_session_close(g_session);
         g_session = NULL;
         g_session_path[0] = '\0';
         err[0] = '\0';
-        g_session = sl_session_open(file, 0, err, sizeof(err));
-        if (g_session != NULL) snprintf(g_session_path, sizeof(g_session_path), "%s", file);
+        if (use_fd) {
+            g_session = sl_session_open_fd(fd, off, len, 0, err, sizeof(err));
+        } else {
+            g_session = sl_session_open(file, 0, err, sizeof(err));
+        }
+        if (g_session != NULL) snprintf(g_session_path, sizeof(g_session_path), "%s", source_key);
     }
     s = g_session;
     if (s == NULL) {
@@ -297,6 +295,61 @@ Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeGenerateStream(JNIEnv *
     result = to_jstring_utf8(env, merged, hn + col.len);
     free(merged);
     return result;
+#endif
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeGenerateStream(JNIEnv *env, jobject self,
+                                                                        jstring path,
+                                                                        jstring prompt,
+                                                                        jint max_tokens,
+                                                                        jobject sink) {
+    char file[512];
+    (void) self;
+    if (!copy_jstring(env, path, file, sizeof(file))) return to_jstring(env, "ERR|权重路径为空");
+    return do_generate_stream(env, file, file, 0, -1, 0, 0, prompt, max_tokens, sink);
+}
+
+/* APK 内未压缩 GGUF 资产：直接对 AssetFileDescriptor 的 [offset, offset+length) mmap，
+ * 不复制到私有目录、不占双份存储；会话按区间缓存，后续 token 不再重复解析头部。 */
+JNIEXPORT jstring JNICALL
+Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeGenerateStreamFd(JNIEnv *env, jobject self,
+                                                                          jint fd, jlong offset,
+                                                                          jlong length,
+                                                                          jstring prompt,
+                                                                          jint max_tokens,
+                                                                          jobject sink) {
+    char key[96];
+    (void) self;
+    if (fd < 0 || length <= 0) return to_jstring(env, "ERR|资产权重描述符无效");
+    snprintf(key, sizeof(key), "asset:%lld:%lld", (long long) offset, (long long) length);
+    return do_generate_stream(env, key, NULL, 1, (int) fd, (int64_t) offset, (int64_t) length,
+                              prompt, max_tokens, sink);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_shadow_allthings_dialog_NativeBrainKernel_nativeDescribeWeightsFd(JNIEnv *env, jobject self,
+                                                                          jint fd, jlong offset,
+                                                                          jlong length) {
+    char err[SL_ERR_MAX];
+    char info[256];
+    char out[320];
+    sl_session *s;
+    (void) self;
+    if (fd < 0 || length <= 0) return to_jstring(env, "ERR|资产权重描述符无效");
+#if !SHADOW_DECODER_KERNEL
+    return to_jstring(env, "ERR|NATIVE_KERNEL_NOT_COMPILED");
+#else
+    err[0] = '\0';
+    s = sl_session_open_fd((int) fd, (int64_t) offset, (int64_t) length, 0, err, sizeof(err));
+    if (s == NULL) {
+        snprintf(out, sizeof(out), "ERR|%s", err[0] ? err : "会话创建失败");
+        return to_jstring(env, out);
+    }
+    sl_session_info(s, info, sizeof(info));
+    sl_session_close(s);
+    snprintf(out, sizeof(out), "OK|%s", info);
+    return to_jstring(env, out);
 #endif
 }
 

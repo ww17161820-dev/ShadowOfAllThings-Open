@@ -18,7 +18,8 @@ class VisionModelRegistryTest {
         // 红线改为：不得引入本地推理运行时、不得打包权重。
         assertFalse(build.contains("onnxruntime"))
         assertFalse(build.contains("tflite"))
-        assertFalse(build.contains("gguf"))
+        // v5.3.0：专属本地大脑 GGUF 权重按 noCompress 封包并零拷贝 mmap，是既定路线
+        assertTrue(build.contains("gguf"))
         assertTrue(build.contains("opencv:4.12.0"))
     }
 
