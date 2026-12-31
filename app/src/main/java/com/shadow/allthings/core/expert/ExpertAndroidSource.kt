@@ -120,18 +120,19 @@ class ExpertAndroidSource(
     override fun customEntries(): List<ExpertEntry> = customEntries
 
     private fun careerSeed(c: CareerCard): ExpertSeed {
-        val title = c.position.ifBlank { c.name }
+        val rawText = ExpertCareerNaming.simplified(listOf(c.name, c.industry, c.scenario, c.goal).joinToString(" "))
         return ExpertSeed(
             id = "career:${c.id}",
             rawId = c.id.toString(),
-            name = "${title}职业画像",
-            family = familyOfText(listOf(c.name, c.industry, c.scenario, c.keywords.joinToString(" ")).joinToString(" ")),
+            name = ExpertCareerNaming.displayName(c.name, c.position, c.kind, c.id),
+            family = familyOfText(rawText),
             sourceKind = ExpertSourceKind.CAREER,
             sourceAsset = c.source.ifBlank { "应用内置职业卡镜像" } + "（${qualityOfCareerKind(c.kind).label}）",
-            tags = (c.keywords + listOf(c.name, c.industry, c.scenario)).filter { it.isNotBlank() }.distinct(),
-            summary = c.goal.take(80),
+            tags = (c.keywords + listOf(c.name, c.industry, c.scenario, c.position)).map(ExpertCareerNaming::simplified)
+                .filter { it.isNotBlank() }.distinct(),
+            summary = ExpertCareerNaming.simplified(c.goal).take(80),
             quality = qualityOfCareerKind(c.kind),
-            boundary = "职业画像只提供流程参考，不代表任何企业制度；持证/高风险事项需真人专业人士确认。原始质量分层：${c.kind}。"
+            boundary = ExpertCareerNaming.boundary(c.kind)
         )
     }
 
