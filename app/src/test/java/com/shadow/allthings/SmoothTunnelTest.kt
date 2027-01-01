@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** v5.6.7-smooth：真机通道丝滑化 + 批量动作不绕过铁血门禁 + 启动竞态清理。 */
+/** v5.6.8-keepalive：真机通道 keep-alive 背靠背轮询 + 精确文字优先 + 批量动作不绕过铁血门禁 + 启动竞态清理。 */
 class SmoothTunnelTest {
 
     private fun repoRoot(): File {
@@ -23,10 +23,12 @@ class SmoothTunnelTest {
     @Test
     fun tunnel_poll_is_tightened_but_bounded() {
         val tunnel = src("debug/PublicRelayTunnel.kt")
-        assertTrue(tunnel.contains("sleepQuietly(40)"))
+        assertFalse(tunnel.contains("sleepQuietly(40)"))
+        assertFalse(tunnel.contains("sleepQuietly(400)"))
+        assertFalse(tunnel.contains("conn.disconnect()"))
+        assertTrue(tunnel.contains("\"Connection\", \"keep-alive\""))
         assertTrue(tunnel.contains("sleepQuietly(150)"))
         assertTrue(tunnel.contains("2000"))
-        assertFalse(tunnel.contains("sleepQuietly(400)"))
         assertTrue(tunnel.contains("cachedKey"))
         assertTrue(tunnel.contains("private fun waitForKey"))
     }
@@ -50,5 +52,14 @@ class SmoothTunnelTest {
         assertTrue(src("ui/ShadowViewModel.kt").contains("fun refreshVitals() {\n        if (!AppGraph.ready) return"))
         assertTrue(src("ui/ShadowViewModel.kt").contains("if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note"))
         assertTrue(src("ui/pages/SubjectScreen.kt").contains("if (com.shadow.allthings.core.AppGraph.ready)"))
+    }
+
+    @Test
+    fun tap_text_prefers_exact_match_to_avoid_navigation_misclick() {
+        val a11y = src("automation/AccessibilityBridge.kt")
+        assertTrue(a11y.contains("ActionType.TAP_TEXT -> {"))
+        assertTrue(a11y.contains("精确文字优先"))
+        assertTrue(a11y.contains("text.equals(a.trim(), true)"))
+        assertTrue(a11y.contains("exact || tapNode"))
     }
 }

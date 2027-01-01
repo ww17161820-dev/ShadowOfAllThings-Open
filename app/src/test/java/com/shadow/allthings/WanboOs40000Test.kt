@@ -747,8 +747,8 @@ class WanboOs40000Test {
             if (f.exists()) { gradle = f.readText(); break }
             d = d.parentFile!!
         }
-        assertTrue(gradle.contains("versionCode = 50505"))
-        assertTrue(gradle.contains("versionName = \"5.6.7-smooth\""))
+        assertTrue(gradle.contains("versionCode = 50506"))
+        assertTrue(gradle.contains("versionName = \"5.6.8-keepalive\""))
         assertTrue(gradle.contains("shadow-release.jks"))
         assertFalse("签名口令不得明文入库", gradle.contains("storePassword = \"shadow_of_all_things\""))
         assertFalse("不得保留明文 keyPassword", gradle.contains("keyPassword = \"shadow_of_all_things\""))

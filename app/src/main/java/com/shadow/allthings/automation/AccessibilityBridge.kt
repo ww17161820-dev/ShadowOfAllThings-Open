@@ -593,13 +593,21 @@ object AccessibilityBridge {
         }
 
         val ok: Boolean = when (step.type) {
-            ActionType.TAP_TEXT -> tapNode(service, step, { n ->
-                val text = n.text?.toString().orEmpty()
-                val desc = n.contentDescription?.toString().orEmpty()
-                targetAliases(step.target).any {
-                    text.contains(it, true) || desc.contains(it, true)
-                }
-            })
+            ActionType.TAP_TEXT -> {
+                // 精确文字优先，避免网页正文/长句先命中导致误点跳走（如浏览器页正文含「适配器」）；
+                // 精确未命中再退回包含匹配，兼容自然语言按钮文案。
+                val aliases = targetAliases(step.target)
+                val exact = tapNode(service, step, { n ->
+                    val text = n.text?.toString()?.trim().orEmpty()
+                    val desc = n.contentDescription?.toString()?.trim().orEmpty()
+                    aliases.any { a -> text.equals(a.trim(), true) || desc.equals(a.trim(), true) }
+                })
+                exact || tapNode(service, step, { n ->
+                    val text = n.text?.toString().orEmpty()
+                    val desc = n.contentDescription?.toString().orEmpty()
+                    aliases.any { text.contains(it, true) || desc.contains(it, true) }
+                })
+            }
             ActionType.TAP_DESC -> tapNode(service, step, { n ->
                 n.contentDescription?.toString()?.contains(step.target, true) == true
             })

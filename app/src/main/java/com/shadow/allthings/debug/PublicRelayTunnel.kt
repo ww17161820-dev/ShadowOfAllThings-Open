@@ -55,9 +55,10 @@ class HttpPublicRelayTunnel(
 
     private fun pollLoop() {
         try {
-            // v5.6.7 通道丝滑化：中继 /relay/v2/poll 为短轮询（约 130ms 返回空），
-            // 原 400ms 空转睡眠把每次命令往返拖到 ~550ms；压到 40ms 后往返 ~200ms，
-            // 同时 readTimeout 由 10s 收紧到 2s，弱网失败快速重连，不阻塞真机操作。
+            // v5.6.8 通道丝滑化：中继 /relay/v2/poll 自身约 130ms 空返回（天然节流），
+            // 真机实测 v5.6.7 的 40ms 额外睡眠 + 每次新建 TLS 并 disconnect 导致 p50 仍 ~620ms。
+            // 现改为背靠背轮询并复用 HttpURLConnection keep-alive 连接，减少一次 TLS 握手与空转睡眠；
+            // readTimeout 2s，弱网失败快速重连，不阻塞真机操作。
             while (running.get()) {
                 val resp = runCatching {
                     postJson(
@@ -84,7 +85,7 @@ class HttpPublicRelayTunnel(
                 }
                 val req = resp.optJSONObject("req")
                 if (req == null) {
-                    sleepQuietly(40)
+                    // 服务器空返回已等待约 130ms，不再叠加客户端睡眠，直接背靠背轮询
                     continue
                 }
                 val id = req.optString("id", "")
@@ -187,6 +188,7 @@ class HttpPublicRelayTunnel(
             conn.useCaches = false
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("Connection", "keep-alive")
             val bytes = payload.toString().toByteArray(Charsets.UTF_8)
             conn.setFixedLengthStreamingMode(bytes.size)
             conn.outputStream.use { it.write(bytes) }
@@ -197,7 +199,8 @@ class HttpPublicRelayTunnel(
             obj.put("_http", code)
             return obj
         } finally {
-            runCatching { conn.disconnect() }
+            // 不主动断开连接：保留 HttpURLConnection 连接池的 TLS keep-alive 复用，
+            // 避免每次 poll/respond 都重做 TLS 握手；响应流已关闭，连接归还池。
         }
     }
 

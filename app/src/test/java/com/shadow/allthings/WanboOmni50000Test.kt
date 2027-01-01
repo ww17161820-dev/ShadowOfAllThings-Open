@@ -416,8 +416,8 @@ class WanboOmni50000Test {
     fun p5_version_files_wiring_and_data_invariants_hold() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50505"))
-        assertTrue(gradle.contains("versionName = \"5.6.7-smooth\""))
+        assertTrue(gradle.contains("versionCode = 50506"))
+        assertTrue(gradle.contains("versionName = \"5.6.8-keepalive\""))
         // 数据零减少
         val mirror = File(root, "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so")
         assertTrue(mirror.isFile)

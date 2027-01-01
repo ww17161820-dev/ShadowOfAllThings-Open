@@ -1,9 +1,9 @@
 # 万物之影 · Shadow of All Things
 
 > 应用创始人：**李鸿**
-> 版本：**v5.6.7-smooth**（versionCode **50505**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
+> 版本：**v5.6.8-keepalive**（versionCode **50506**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
 > 仓库：https://github.com/ww17161820-dev/ShadowOfAllThings-Open
-> Release（当前版 v5.6.7-smooth，含全量功能规模清单）：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.6.7-smooth
+> Release（当前版 v5.6.8-keepalive，含全量功能规模清单）：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.6.8-keepalive
 
 > **开源许可证：GNU General Public License v3.0（GPL-3.0，纯粹强互惠）**
 > 原始完整版权归应用创始人 **李鸿** 所有，Copyright (C) 2026 李鸿。
