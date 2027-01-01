@@ -81,10 +81,10 @@ class LocalModelMatrixTest {
         val gradle = File(root, "app/build.gradle.kts").readText()
         assertTrue(gradle.contains("libs/onnxruntime-android.jar"))
         assertTrue(gradle.contains("noCompress.addAll(listOf(\"gz\", \"pack\", \"gguf\", \"onnx\"))"))
-        // 签名配方与 5.6.6 完全一致：无额外 v1 文件
-        assertTrue(gradle.contains("storeFile = file(\"shadow-release.jks\")"))
-        assertTrue(gradle.contains("keyAlias = \"shadow\""))
-        assertTrue(!gradle.contains("isV1SigningEnabled") && !gradle.contains("v1SigningEnabled"))
+        // 5.6.14 起钉死 V2+V3：v1 关闭、v3 开启（支持厂商安装器与密钥轮换）
+        assertTrue(gradle.contains("isV1SigningEnabled = false"))
+        assertTrue(gradle.contains("isV2SigningEnabled = true"))
+        assertTrue(gradle.contains("enableV3Signing = true"))
     }
 
     @Test
