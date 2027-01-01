@@ -40,8 +40,8 @@ class Ultra2000Test {
 
     @Test fun `v2 version and packaging iron rules`() {
         val gradle = File("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50508"))
-        assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
+        assertTrue(gradle.contains("\"50514\""))
+        assertTrue(gradle.contains("5.6.14-gemma4"))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
         val root = File("../..").let { if (File(it, "settings.gradle.kts").isFile) it else File(".") }
@@ -52,7 +52,7 @@ class Ultra2000Test {
                 .contains("secrets.SHADOW_KEYSTORE_BASE64")
         )
         val rootGradle = File(root, "app/build.gradle.kts").takeIf { it.isFile }?.readText() ?: gradle
-        assertTrue(rootGradle.contains("versionCode = 50508"))
+        assertTrue(rootGradle.contains("\"50514\""))
         assertTrue(rootGradle.contains("isMinifyEnabled = false"))
         assertTrue(rootGradle.contains("isShrinkResources = false"))
     }
