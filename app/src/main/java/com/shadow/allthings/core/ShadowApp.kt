@@ -1576,6 +1576,47 @@ object AppGraph {
             return latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
         when (action) {
+            // v5.6.7 通道丝滑化：一次加密往返顺序执行多步真机动作（最多 8 步），
+            // 每步都重新过铁血门禁与各自动作级安全检查，任一步 403 立即中止，绝不绕过门禁。
+            "batch" -> {
+                val steps = req.optJSONArray("steps")
+                if (steps == null || steps.length() == 0 || steps.length() > 8) {
+                    return reply(false, action, "batch 需要 1~8 个 steps", 400)
+                }
+                val allow = setOf(
+                    "foreground", "screen", "wait", "back", "home", "scroll", "tap",
+                    "swipe", "click_text", "tap_index", "launch", "screenshot", "screencap"
+                )
+                val results = org.json.JSONArray()
+                var okAll = true
+                for (i in 0 until steps.length()) {
+                    val step = steps.optJSONObject(i)
+                        ?: return reply(false, action, "steps[$i] 不是对象", 400)
+                    val act = step.optString("action", "").trim().lowercase()
+                    if (act !in allow) {
+                        return reply(false, action, "steps[$i] 动作 $act 不在批量白名单", 403)
+                    }
+                    val gateDeny = com.shadow.allthings.debug.DebugGate.check(
+                        "POST", "/v1/debug/control", "", step.toString(), emptyMap<String, String>()
+                    )
+                    if (gateDeny != null) {
+                        return reply(false, action, "steps[$i] 铁血门禁拒绝：$gateDeny", 403)
+                    }
+                    val child = handleDebugControl(step)
+                    val denied = child.optInt("code", 200) == 403
+                    results.put(child)
+                    if (!child.optBoolean("ok", false) || denied) {
+                        okAll = false
+                        if (denied) {
+                            return reply(false, action, "steps[$i] 铁血门禁 403，批量中止", 403,
+                                org.json.JSONObject().put("results", results))
+                        }
+                        break
+                    }
+                }
+                return reply(okAll, action, "批量执行 ${results.length()} 步，全部成功=$okAll",
+                    if (okAll) 200 else 400, org.json.JSONObject().put("results", results))
+            }
             "foreground" -> return reply(true, action, "前台=$fg · 无障碍=${if (com.shadow.allthings.automation.AccessibilityBridge.isReady()) "已开" else "未开"}", data = org.json.JSONObject().apply {
                 put("package", fg)
                 put("appPackage", appPkg)

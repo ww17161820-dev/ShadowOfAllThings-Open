@@ -125,9 +125,11 @@ fun SubjectScreen(vm: ShadowViewModel) {
     }
 
     val worldGraph = androidx.compose.runtime.remember(vm.messages.size, vm.thinking, vm.hub.revision) {
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SubjectScreen") {
-            com.shadow.allthings.core.AppGraph.world.graphSnapshot(48)
-        }.getOrDefault(emptyList<String>() to emptyList<Pair<Int, Int>>())
+        if (com.shadow.allthings.core.AppGraph.ready)
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SubjectScreen") {
+                com.shadow.allthings.core.AppGraph.world.graphSnapshot(48)
+            }.getOrDefault(emptyList<String>() to emptyList<Pair<Int, Int>>())
+        else emptyList<String>() to emptyList<Pair<Int, Int>>()
     }
 
     Box(Modifier.fillMaxSize()) {

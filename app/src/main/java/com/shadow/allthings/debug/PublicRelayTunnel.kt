@@ -55,18 +55,20 @@ class HttpPublicRelayTunnel(
 
     private fun pollLoop() {
         try {
-            sleepQuietly(60)
+            // v5.6.7 通道丝滑化：中继 /relay/v2/poll 为短轮询（约 130ms 返回空），
+            // 原 400ms 空转睡眠把每次命令往返拖到 ~550ms；压到 40ms 后往返 ~200ms，
+            // 同时 readTimeout 由 10s 收紧到 2s，弱网失败快速重连，不阻塞真机操作。
             while (running.get()) {
                 val resp = runCatching {
                     postJson(
                         "/relay/v2/poll",
                         JSONObject().put("sid", sessionId).put("token", linkToken),
-                        10000
+                        2000
                     )
                 }.getOrNull()
                 if (resp == null) {
                     lastError = "poll_network_error"
-                    sleepQuietly(600)
+                    sleepQuietly(150)
                     continue
                 }
                 val http = resp.optInt("_http", 0)
@@ -77,18 +79,18 @@ class HttpPublicRelayTunnel(
                 }
                 if (http !in 200..299) {
                     lastError = resp.optString("error", "poll_http_$http")
-                    sleepQuietly(500)
+                    sleepQuietly(200)
                     continue
                 }
                 val req = resp.optJSONObject("req")
                 if (req == null) {
-                    sleepQuietly(400)
+                    sleepQuietly(40)
                     continue
                 }
                 val id = req.optString("id", "")
                 val blob = req.optString("blob", "")
                 if (id.isBlank() || blob.isBlank()) {
-                    sleepQuietly(120)
+                    sleepQuietly(20)
                     continue
                 }
                 val key = waitForKey(2000)
@@ -123,7 +125,6 @@ class HttpPublicRelayTunnel(
                         )
                     }
                 }
-                sleepQuietly(20)
             }
         } finally {
             running.set(false)
@@ -159,12 +160,19 @@ class HttpPublicRelayTunnel(
         }.getOrNull()
     }
 
+    @Volatile
+    private var cachedKey: String = ""
+
     private fun waitForKey(timeoutMs: Long): String {
+        if (cachedKey.isNotBlank()) return cachedKey
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             val key = runCatching { keyProvider() }.getOrNull().orEmpty()
-            if (key.isNotBlank()) return key
-            sleepQuietly(25)
+            if (key.isNotBlank()) {
+                cachedKey = key
+                return key
+            }
+            sleepQuietly(10)
         }
         return ""
     }

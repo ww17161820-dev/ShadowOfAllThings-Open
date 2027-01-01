@@ -1668,6 +1668,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshVitals() {
+        if (!AppGraph.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             val s = AppGraph.guard.snapshot()
             batteryPercent = s.batteryPercent
@@ -1820,7 +1821,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             wasA11yReady = a11yReady
             onboardingVisible = com.shadow.allthings.ui.controllers.A11yOnboardingController
                 .onboardingVisible(AppGraph.settings.onboardingDone)
-            resourceNote = AppGraph.guard.currentPolicy().note
+            if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note
             refreshVitals()
             voiceEnabled = AppGraph.settings.voiceEnabled
             swarmEnabled = AppGraph.settings.swarmEnabled
@@ -2008,7 +2009,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
         visionReady = VisionHub.isCaptureReady()
         AppGraph.network.refresh()
-        resourceNote = AppGraph.guard.currentPolicy().note
+        if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note
         ghostPipOn = com.shadow.allthings.vision.GhostPipService.isRunning
         if (devices.isEmpty()) devices = AppGraph.devices.all()
         // 从系统授权页切回来：立刻刷新所有「绿灯」并衔接被权限打断的任务
