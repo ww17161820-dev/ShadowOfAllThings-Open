@@ -89,6 +89,13 @@ object ExpertWorkbench {
             ?: return null
         val q = (query.ifBlank { topic }).trim().take(60)
         val parts = ArrayList<String>()
+        // v5.6.4：进化层优先——联网吸收的新知识最先返回（镜像兜底）。
+        runCatching {
+            com.shadow.allthings.core.evolution.EvolutionEngine.search(context, topic, limit = 3).take(3)
+                .forEach { e ->
+                    parts.add("进化层新知识《${e.title}》（来源 ${e.source}）：${e.content.replace("\n", " ").take(180)}")
+                }
+        }
         runCatching {
             mirror.knowledgeSearch(topic, limit = 3).take(3).forEach { k ->
                 parts.add("知识《${k.title}》：${k.content.replace("\n", " ").take(180)}")
@@ -109,10 +116,12 @@ object ExpertWorkbench {
     }
 
     /**
-     * 全体专家大会诊（v5.6.3）：没有固定 11 席——全库 24,584 位画像按议题实检召回，
+     * 全体专家大会诊（v5.6.4）：没有固定 11 席——全库 24,584 位画像按议题实检召回，
      * 每位以「专家议员」身份入席，用与自己 11 席议会完全相同的专业规格陈述
      * （立场/证据/假设/反例/明确不知道/置信度/执业边界），证据一律来自本人真实执行器回执；
      * 另设魔鬼代言人 / 跨学科翻译官 / 伦理安全议员 / 主持元魂 4 个特别席位做交叉拆台与收敛。
+     * v5.6.4 固化开源机制（CouncilDebate）：辩论轮复跑核验（程序保证终止）→ 规范化投票
+     * （票比 < 0.75 自动升级仲裁）→ MetaGPT 式 SOP 会诊处方 → 检查点落盘可回放。
      * 召回不到 / 执行失败都如实标注，不伪造席位、不伪造结论。绝不接云端。
      */
     /** 全体专家大会诊：供专家中心一键召开；所有入席专家用真实执行器回执陈述。 */
@@ -147,6 +156,8 @@ object ExpertWorkbench {
 
         val detail = StringBuilder()
         var executed = 0
+        val positions = ArrayList<CouncilDebate.CouncilPosition>()
+        val entryByName = LinkedHashMap<String, ExpertEntry>()
         detail.append("【专家议员 · 全库召回实跑 ").append(picked.size).append(" 席】\n")
         for ((idx, e) in picked.withIndex()) {
             val o = runCatching { run(context, e, query) }.getOrElse {
@@ -160,6 +171,15 @@ object ExpertWorkbench {
                 ExpertEvidence.MODEL_ADVICE -> 55
                 else -> 30
             }
+            positions += CouncilDebate.CouncilPosition(
+                expertName = e.name,
+                bindingLabel = e.bindingLabel,
+                stance = CouncilDebate.CouncilStanceCode.fromEvidence(o.evidence, o.ok),
+                confidence = confidence,
+                executed = o.ok,
+                keyPoint = o.detail.replace("\n", " ").trim().take(100)
+            )
+            entryByName[e.name] = e
             detail.append("·【专家议员｜").append(e.name).append("】（").append(e.bindingLabel).append("）\n")
             detail.append("  立场：").append(
                 if (o.ok) "基于本人绑定的真实执行器回执给出判断，回执见证据栏"
@@ -174,6 +194,33 @@ object ExpertWorkbench {
             if (idx == picked.lastIndex) detail.append("\n")
         }
 
+        // ── v5.6.4 辩论轮（Multi-Agent Debate 固化）：轮数由代码钉死保证终止，
+        //    只对前 4 席成功席位复跑核验；复跑仍走本人真实执行器，失败如实降级，绝不空转。
+        val revisions = ArrayList<CouncilDebate.CouncilRevision>()
+        val debatable = positions.filter { it.executed }.take(CouncilDebate.DEBATE_MAX_SEATS)
+        if (debatable.isNotEmpty()) {
+            detail.append("【辩论轮 · 议员互看立场，本人执行器复跑核验（固定 ")
+                .append(CouncilDebate.DEBATE_ROUNDS).append(" 轮，程序保证终止）】\n")
+            for (p in debatable) {
+                val entry = entryByName[p.expertName] ?: continue
+                val prompt = CouncilDebate.debatePrompt(p, positions, query)
+                val rerun = runCatching { run(context, entry, prompt) }.getOrElse {
+                    Outcome(false, "复跑异常", it.message.orEmpty().take(80), ExpertEvidence.UNVERIFIED)
+                }
+                val rev = CouncilDebate.revise(p, rerun)
+                revisions += rev
+                detail.append("  · ").append(p.expertName).append("：")
+                    .append(if (rev.maintained) "维持" else "修正").append("——")
+                    .append(rev.reason.replace("\n", " ").take(160)).append("\n")
+            }
+            detail.append("\n")
+        }
+
+        // ── 规范化投票（Self-Consistency / Selector 固化）：立场归一固定枚举 + 置信度加权，
+        //    票比 < 0.75 自动升级特别席位仲裁；绝不把分歧说成全票通过。
+        val voteResult = CouncilDebate.vote(positions)
+        detail.append("【规范化投票】").append(voteResult.note).append("\n")
+
         detail.append("【特别席位 · 交叉拆台】\n")
         detail.append(special.devilAdvocate.render()).append("\n")
         detail.append(special.translator.render()).append("\n")
@@ -184,8 +231,35 @@ object ExpertWorkbench {
         }
         detail.append("【行动审查】").append(special.actionReview.render())
 
+        // ── 会诊联动进化（v5.6.4「联网=进化」固化）：议员说「明确不知道」什么，
+        //    引擎就定向去现实世界实查什么；抓到即吸收进本地进化层，失败如实标注。
+        if (special.unknowns.isNotEmpty()) {
+            val blindReports = runCatching {
+                com.shadow.allthings.core.evolution.EvolutionEngine.evolveFromBlindSpots(
+                    context, special.unknowns.take(3).map { it.toString() })
+            }.getOrDefault(emptyList())
+            if (blindReports.isNotEmpty()) {
+                detail.append("\n【会诊联动进化 · 盲区定向补新】\n")
+                blindReports.forEach { r ->
+                    detail.append("  ").append(r.render().replace("\n", "\n  ")).append("\n")
+                }
+            }
+        }
+
+        // ── MetaGPT SOP 结构化交付物：会诊处方（目标/成员分工/依赖序/验收标准/风险边界）。
+        detail.append(CouncilDebate.prescription(query, positions, revisions, voteResult,
+            special.unknowns.take(3).map { it.toString() }))
+
         val ok = executed > 0 || picked.isEmpty()
-        return Outcome(ok, "全体专家会诊（专家议员实跑 ${picked.size} 席，成功 $executed + 4 特别席位）",
+
+        // ── 检查点落盘（LangGraph checkpointer 固化）：整场简报存档可回放；失败不影响结果。
+        val archived = CouncilArchive.save(context, query, detail.toString().trim())
+        if (archived != null) detail.append("\n【检查点存档】").append(archived.name)
+            .append("（本场简报已落盘，可在进化档案中回放审计）")
+
+        return Outcome(ok,
+            "全体专家会诊（议员实跑 ${picked.size} 席成功 $executed，辩论复跑 ${revisions.size} 席，" +
+                if (voteResult.escalated) "投票分歧已升级仲裁" else "投票收敛）",
             detail.toString().trim(),
             if (ok) ExpertEvidence.LOCAL_KB else ExpertEvidence.UNVERIFIED,
             System.currentTimeMillis() - started)

@@ -323,8 +323,8 @@ class Ultra2050Test {
     @Test
     fun `version is 20005 2_0_5 ultra with packaging iron rules intact`() {
         val gradle = locate("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50501"))
-        assertTrue(gradle.contains("versionName = \"5.6.3-experts\""))
+        assertTrue(gradle.contains("versionCode = 50502"))
+        assertTrue(gradle.contains("versionName = \"5.6.4-evolve\""))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
     }

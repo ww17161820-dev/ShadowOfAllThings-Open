@@ -1,7 +1,7 @@
 # 万物之影 · Shadow of All Things
 
 > 应用创始人：**李鸿**
-> 版本：**v5.5.0-minimal**（versionCode **50500**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
+> 版本：**v5.6.4-evolve**（versionCode **50502**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
 > 仓库：https://github.com/ww17161820-dev/ShadowOfAllThings-Open
 > Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.5.0-minimal
 
@@ -160,11 +160,13 @@ gradle :app:assembleRelease --console=plain
 BUILD SUCCESSFUL
 ```
 
-- APK：`ShadowOfAllThings-5.5.0-minimal-arm64.apk`，约 1.86 GB（1.74 GiB，未超 GitHub 2 GiB 单文件上限，含 1.20 GB 物理纯净只读镜像与 806 MB 原版 Gemma 3 1B 权重，100% 功能不裁剪）
+- APK：`ShadowOfAllThings-5.6.4-evolve-arm64.apk`，约 1.87 GB（未超 GitHub 2 GiB 单文件上限，含 1.20 GB 物理纯净只读镜像与 806 MB 原版 Gemma 3 1B 权重，100% 功能不裁剪）
+- v5.6.3 全体专家大会诊：24,584 位专家全绑定真实本地执行器（学科/职业·行业卡Python脚本/技能/能力自检/白名单工具），全库按议题召回入席 + 4 特别席位；医院式召唤专家芯片；兜底回执链（588,438 知识 FTS 实查）
+- v5.6.4 辩论收敛 + 自进化：Multi-Agent Debate 辩论轮（程序保证终止）→ 规范化投票（票比<0.75 升级仲裁）→ MetaGPT 式 SOP 会诊处方 → 检查点落盘回放；自进化引擎「离线=固化，联网=进化」（维基百科/Hacker News/GitHub 公开实查 → diff 去重 → 吸收本地进化层，检索时进化层优先、镜像兜底；会诊「明确不知道」盲区自动定向进化；全程零云端大模型 API）
 - APK SHA-256：`2af476a5848fab8e2dbabb3b2e21b31234f15d28c7c05a0fac5bd95adc8080ec`
 - 专属大脑：`shadow-wanbo-gemma.gguf` 806,058,272 字节，SHA-256 `8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd`（Gemma 3 1B 指令模型 Q4_K_M，以 Stored 未压缩方式封入 `assets/models/`，运行时 `openFd + mmap` 零拷贝加载，不复制到私有目录）
 - 签名证书 SHA-256：`495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43`（APK Signature Scheme v2 / zipalign 4 对齐均验签通过）
-- 版本实测：`versionCode=50500` / `versionName=5.5.0-minimal` / `native-code=arm64-v8a` / `application-label=万物之影`
+- 版本实测：`versionCode=50502` / `versionName=5.6.4-evolve` / `native-code=arm64-v8a` / `application-label=万物之影`
 - 单元测试：1,047 项全部通过（0 失败 / 0 错误 / 0 跳过，本机 2026-12-31 实测）；原生 Qwen2 与 Gemma3 主机逐元素对账均 PASS
 - 端侧真权重试跑（主机 x86_64，非手机实测）：真实 Gemma 3 1B 权重加载 9 ms，对话模板下生成“你好！我是一个大型语言模型…”；JSON 协议提示下输出 `{"say":"你好！","plan":[],"citations":[]}`。主机标量 C 解码约 20–55 秒/10–40 token，手机端 token/s、冷启动与内存占用**待真机实测**，不作速度承诺
 - APK 内镜像：1,282,318,336 字节，SHA-256 `096025b3137f335e66a280b6ba2f771fd1024bdd927069ff8e5c713c427f83ee`（与 `assets/system_mirror_manifest.json` 同源）

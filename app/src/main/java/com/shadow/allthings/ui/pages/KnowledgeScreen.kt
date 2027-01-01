@@ -68,6 +68,10 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
     var labEngineId by androidx.compose.runtime.remember(vm.library) {
         androidx.compose.runtime.mutableStateOf<String?>(null)
     }
+    // v5.6.4：自进化引擎入口（离线=固化，联网=进化）
+    var evolutionOpen by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     // 只订阅唯一权威源：不再本地旁路查询各库条数（旧 liveCounts 已删除）
     Column(Modifier.fillMaxSize()) {
         com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "knowledge")
@@ -223,6 +227,15 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                     unfocusedIndicatorColor = Color.Transparent
                 )
             )
+            // v5.6.4 自进化引擎入口：联网自动吸收现实世界新知识
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(ShadowGreen.copy(alpha = 0.14f))
+                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                    .clickable { evolutionOpen = true }
+                    .padding(horizontal = 14.dp, vertical = 11.dp)
+            ) { Text("⚡进化", color = ShadowGreen, fontSize = 12.sp) }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
@@ -461,6 +474,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
     }
 
     if (vm.showDistill) DistillDialog(vm)
+    if (evolutionOpen) EvolutionDialog(vm) { evolutionOpen = false }
     labEngineId?.let { id ->
         DisciplineQuickDialog(vm, id) { labEngineId = null }
     }
@@ -639,6 +653,130 @@ private fun DistillDialog(vm: ShadowViewModel) {
                         .clip(RoundedCornerShape(50))
                         .background(ShadowSurfaceHigh)
                         .clickable { if (!vm.distillBusy) vm.showDistill = false }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EvolutionDialog(vm: ShadowViewModel, onClose: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var topic by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var history by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var total by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+
+    fun refreshHistory() {
+        val m = com.shadow.allthings.core.evolution.EvolutionEngine.history(ctx)
+        val arr = m.optJSONArray("sessions")
+        total = m.optInt("total", 0)
+        history = buildString {
+            if (arr == null || arr.length() == 0) {
+                append("（还没有进化记录——联网首次进化后会在这里留下快照）")
+            } else {
+                append("进化档案（最近 5 次快照）：\n")
+                for (i in (arr.length() - 1).coerceAtMost(4) downTo 0) {
+                    val s = arr.optJSONObject(i) ?: continue
+                    val at = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.ROOT)
+                        .format(java.util.Date(s.optLong("at", s.optLong("fetchedAt", 0))))
+                    append("  · ").append(at).append(" 「").append(s.optString("topic").take(24))
+                    if (s.has("blocked")) {
+                        append("」进化暂停：").append(s.optString("blocked").take(30))
+                    } else {
+                        append("」抓 ").append(s.optInt("fetched", 0))
+                            .append(" 条 · 吸收 ").append(s.optInt("absorbed", 0)).append(" 条")
+                    }
+                    append("\n")
+                }
+            }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) { refreshHistory() }
+
+    Dialog(onDismissRequest = { if (!busy) onClose() }) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(22.dp))
+                .background(ShadowSurface)
+                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .padding(18.dp)
+        ) {
+            Text("⚡ 自进化引擎", color = ShadowGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "离线=固化：镜像+引擎+脚本完整可用，一条不少。\n" +
+                    "联网=进化：自动实查现实世界公开网页（维基百科 / Hacker News / GitHub），" +
+                    "与本地知识 diff 去重后吸收进进化层，越用越强。\n" +
+                    "全程零云端大模型 API；会诊「明确不知道」的盲区也会自动定向进化补新。",
+                color = ShadowMuted, fontSize = 11.sp, lineHeight = 17.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = topic,
+                onValueChange = { topic = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("进化主题，如：量子计算 最新进展", fontSize = 12.sp) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(14.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowSurfaceHigh,
+                    unfocusedContainerColor = ShadowSurfaceHigh,
+                    focusedIndicatorColor = ShadowGreen.copy(alpha = 0.4f),
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+            if (report.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    report,
+                    color = if (report.contains("未吸收任何新知识") || report.contains("暂停")) ShadowAmber else ShadowGreen,
+                    fontSize = 10.5.sp, lineHeight = 16.sp
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(history, color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 15.sp)
+            Text(
+                "进化层现有 $total 条新知识（检索时进化层优先、只读镜像兜底，镜像永不改写）",
+                color = ShadowCyan, fontSize = 9.5.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(ShadowGreen.copy(alpha = 0.18f))
+                        .clickable {
+                            if (busy) return@clickable
+                            busy = true
+                            scope.launch {
+                                val r = withContext(Dispatchers.IO) {
+                                    if (!vm.capabilityOn("web_skills")) null
+                                    else com.shadow.allthings.core.evolution.EvolutionEngine.evolve(ctx, topic)
+                                }
+                                report = r?.render()
+                                    ?: "全网能力卡总闸已关闭，进化暂停——固化能力完整可用，不受影响。"
+                                busy = false
+                                refreshHistory()
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        if (busy) "进化中（真实联网实查）…" else "开始进化",
+                        color = ShadowGreen, fontSize = 12.sp
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(ShadowSurfaceHigh)
+                        .clickable { if (!busy) onClose() }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
             }

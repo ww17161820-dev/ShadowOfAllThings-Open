@@ -446,8 +446,8 @@ class WanboComplete40300Test {
     fun version_and_data_invariants_for_430_complete() {
         val root = repoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50501"))
-        assertTrue(gradle.contains("versionName = \"5.6.3-experts\""))
+        assertTrue(gradle.contains("versionCode = 50502"))
+        assertTrue(gradle.contains("versionName = \"5.6.4-evolve\""))
         val disciplines = UniversalDisciplineEngine.disciplines
         assertEquals(118, disciplines.size)
         assertEquals(14, disciplines.map { it.category }.distinct().size)
