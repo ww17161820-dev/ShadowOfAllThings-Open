@@ -386,6 +386,8 @@ jobs:
             | grep -q "native-code: 'x86_64'"
           sha256sum /tmp/official-e2e/ShadowOfAllThings-${SHADOW_VERSION_NAME}-x86_64.apk
           rm -f app/build/outputs/apk/release/*.apk || true
+          # x86_64 E2E 包已构建完毕；恢复被剥离的 assets/models，避免后续全量单测读不到权重锁文件。
+          git checkout -- app/src/main/assets/models
           df -h
 
       - name: Start real Android emulator and run official APK E2E with screenshots
