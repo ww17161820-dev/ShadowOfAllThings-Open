@@ -14,6 +14,7 @@ import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.accessibilityservice.AccessibilityServiceInfo
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
@@ -84,6 +85,21 @@ class ShadowAccessibilityService : AccessibilityService() {
         // v5.2.1 防崩：任何回调都不允许把异常抛回系统，否则 vivo/小米会把服务标记为「出现故障」
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
             super.onServiceConnected()
+        }
+        // ARTEMIS 对标：Android 14+ 声明 FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES，
+        // 避免 UiAutomation 会话把本服务顶掉，强杀重启后仍稳定回连。
+        // 该常量在 public SDK 中隐藏，运行时反射读取，失败回退 AOSP 定义值 0x00200000。
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
+            if (Build.VERSION.SDK_INT >= 34) {
+                serviceInfo?.let { info ->
+                    val flag = runCatching {
+                        AccessibilityServiceInfo::class.java
+                            .getField("FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES").getInt(null)
+                    }.getOrDefault(0x00200000)
+                    info.flags = info.flags or flag
+                    serviceInfo = info
+                }
+            }
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
             AccessibilityBridge.attach(this)

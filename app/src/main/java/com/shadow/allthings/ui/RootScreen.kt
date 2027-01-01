@@ -790,6 +790,9 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     ConfirmPill("应用权限页", ShadowMuted) { vm.openAppDetailsSettings() }
                 }
                 Text(vm.permissionGuideNote, color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp)
+                if (vm.ossParityNote.isNotBlank()) {
+                    Text(vm.ossParityNote, color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp)
+                }
                 Text(
                     "代聊仅生成建议通知，遇转账/红包/验证码自动刹车；全自动发送未开放。" +
                         "免提需要麦克风与通知权限，识别与回答全在本地。",

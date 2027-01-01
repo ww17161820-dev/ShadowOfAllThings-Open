@@ -1853,6 +1853,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             setupAssistant()
             // v2.3.0：把真实本机执行回调挂到 GlobalOsTerminalHub，保证工具调用不假成功
             ensureTerminalAdapterWired()
+            refreshOssParity()
             // 首帧后按需异步加载：不阻塞 0.2 秒直进主页
             viewModelScope.launch(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshCatalogStats() }
@@ -4321,6 +4322,33 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                     onFailure = { "装配失败：${it.message}" }
                 )
             }
+        }
+    }
+
+    // ---------- 九大开源全超集补齐：ToolPkg 插件市场 / AppFunctions 协商 / 端侧 delegate 探测 ----------
+    var ossParityNote by mutableStateOf("")
+        private set
+
+    fun installOssPlugin(json: String): String =
+        com.shadow.allthings.automation.LocalPluginMarket.installFromJson(json)
+            .fold(onSuccess = { "已安装本地插件包：${it.name}（SHA-256 锁定）" },
+                  onFailure = { "插件包安装失败：${it.message}" })
+
+    fun runOssPlugin(id: String): String = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+        val sandbox = com.shadow.allthings.automation.VirtualLinuxSandbox.forAppFiles(getApplication<Application>().filesDir)
+        com.shadow.allthings.automation.LocalPluginMarket.execute(id, sandbox)
+    }.fold(onSuccess = { it.getOrElse { e -> "插件执行失败：${e.message}" } },
+           onFailure = { "插件执行失败：${it.message}" })
+
+    fun refreshOssParity() {
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+            val ctx = getApplication<Application>()
+            com.shadow.allthings.automation.LocalPluginMarket.attach(ctx.filesDir)
+            val appFn = com.shadow.allthings.core.AppFunctionsBridge.probe(ctx)
+            com.shadow.allthings.core.AppFunctionsBridge.syncToDisk(ctx.filesDir)
+            val delegates = com.shadow.allthings.vision.LocalDelegateProbe.probe(ctx)
+            ossParityNote = "${com.shadow.allthings.automation.LocalPluginMarket.summary()} · " +
+                appFn.detail + " · " + delegates.joinToString("/") { it.label }
         }
     }
 

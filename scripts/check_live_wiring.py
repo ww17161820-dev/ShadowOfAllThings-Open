@@ -85,6 +85,10 @@ OSS_PARITY = {
     "OpenClaw 技能市场 / 技能挖掘与导入导出": "skill/SkillMiner.kt",
     "Mika / OpenClaw 多智能体并行编排": "swarm/SwarmCoordinator.kt",
     "Eta / AppAgent 本地编码智能体": "codegen/LocalCodeSmith.kt",
+    "Operit ToolPkg / dsh-Go 本地插件包市场": "automation/LocalPluginMarket.kt",
+    "Eta Android 16 AppFunctions 能力协商桥接": "core/AppFunctionsBridge.kt",
+    "MobileClaw LiteRT-LM 端侧 delegate 能力探测": "vision/LocalDelegateProbe.kt",
+    "ARTEMIS 无障碍服务不被系统抑制标志": "automation/ShadowAccessibilityService.kt",
 }
 
 
