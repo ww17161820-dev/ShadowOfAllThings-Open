@@ -419,7 +419,11 @@ class WanboRelease5100Test {
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
         assertTrue(holo.contains("HoloMotionPolicyResolver"))
         assertTrue(File(root, "app/src/test/resources/omni_gold_10k.json").exists())
-        assertTrue(File(root, "app/shadow-release.jks").isFile)
+        // 签名私钥不入库：私钥只经 CI Secret 注入，仓库内不再提交 .jks
+        assertTrue(
+            File(root, ".github/workflows/official-ci-release.yml").readText()
+                .contains("secrets.SHADOW_KEYSTORE_BASE64")
+        )
 
         // manifest 计数与证据分级
         val manifest = JSONObject(File(root, "app/src/main/assets/knowledge/gold_manifest.json").readText())

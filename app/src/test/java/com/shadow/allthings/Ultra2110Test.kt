@@ -545,7 +545,11 @@ class Ultra2110Test {
         assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
-        assertTrue(locate("shadow-release.jks").isFile)
+        // 签名私钥不入库：私钥只经 CI Secret 注入，仓库内不再提交 .jks
+        assertTrue(
+            locate(".github/workflows/official-ci-release.yml").readText()
+                .contains("secrets.SHADOW_KEYSTORE_BASE64")
+        )
         assertEquals(3, HighRiskKind.entries.size)
     }
 }

@@ -44,8 +44,13 @@ class Ultra2000Test {
         assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
-        assertTrue(File("shadow-release.jks").isFile)
         val root = File("../..").let { if (File(it, "settings.gradle.kts").isFile) it else File(".") }
+        // 签名私钥不入库：仓库内只保留签名配方，私钥仅由 CI Secret 注入
+        assertTrue(gradle.contains("storeFile = file(\"shadow-release.jks\")"))
+        assertTrue(
+            File(root, ".github/workflows/official-ci-release.yml").readText()
+                .contains("secrets.SHADOW_KEYSTORE_BASE64")
+        )
         val rootGradle = File(root, "app/build.gradle.kts").takeIf { it.isFile }?.readText() ?: gradle
         assertTrue(rootGradle.contains("versionCode = 50508"))
         assertTrue(rootGradle.contains("isMinifyEnabled = false"))

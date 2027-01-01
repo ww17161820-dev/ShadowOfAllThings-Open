@@ -153,20 +153,21 @@ jobs:
           test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282318336"
           df -h
 
-      - name: Prepare signing keystore (secret or in-repo open-source key)
+      - name: Prepare signing keystore (CI Secret only, repo never stores the key)
         env:
           SHADOW_KEYSTORE_BASE64: ${{ secrets.SHADOW_KEYSTORE_BASE64 }}
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
         run: |
           set -euo pipefail
-          # 仓库内已提交与 5.6.6 同证书的 app/shadow-release.jks；仅当 secret 解码出有效 JKS 时才覆盖。
-          if [ -n "${SHADOW_KEYSTORE_BASE64:-}" ]; then
-            printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > /tmp/secret-release.jks || true
-            if [ -s /tmp/secret-release.jks ] && keytool -list -keystore /tmp/secret-release.jks -storepass "${SHADOW_STORE_PASSWORD_SECRET:-shadowlocal}" >/dev/null 2>&1; then
-              cp -f /tmp/secret-release.jks app/shadow-release.jks
-              echo "SHADOW_STORE_PASSWORD=${SHADOW_STORE_PASSWORD_SECRET}" >> "$GITHUB_ENV"
-            fi
+          # 私钥永不入库：app/shadow-release.jks 只在 runner 上由 CI Secret 解码生成，缺失即失败。
+          if [ -z "${SHADOW_KEYSTORE_BASE64:-}" ]; then
+            echo "ERROR: 缺少 secrets.SHADOW_KEYSTORE_BASE64（本地生成：base64 -w0 app/shadow-release.jks）" >&2
+            exit 1
           fi
+          printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > app/shadow-release.jks
           test -s app/shadow-release.jks
+          keytool -list -keystore app/shadow-release.jks \
+            -storepass "${SHADOW_STORE_PASSWORD:?缺少 secrets.SHADOW_STORE_PASSWORD}" >/dev/null
           chmod 600 app/shadow-release.jks
 
       - name: Verify Gemma 4 unified multimodal brain lock (no legacy text brain)
@@ -204,8 +205,8 @@ jobs:
 
       - name: Official signed release build
         env:
-          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD || 'shadowlocal' }}
-          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD || 'shadowlocal' }}
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
+          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           ./gradlew :app:assembleRelease --console=plain --no-daemon --no-build-cache
@@ -218,7 +219,10 @@ jobs:
           APK=app/build/outputs/apk/release/ShadowOfAllThings-${SHADOW_VERSION_NAME}-arm64.apk
           BT="${ANDROID_HOME}/build-tools/35.0.0"
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/apksigner.txt
+          # 签名配方钉死：v1 关 / v2 开 / v3 开（2+3 双签），任何漂移立即失败，避免同名包字节不一致
+          grep -q "Verified using v1 scheme (JAR signing): false" /tmp/apksigner.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/apksigner.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/apksigner.txt
           grep -q "495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43" /tmp/apksigner.txt
           "$BT/zipalign" -c 4 "$APK"
           BADGING="$("$BT/aapt" dump badging "$APK")"
@@ -364,8 +368,8 @@ jobs:
 
       - name: Build same-source x86_64 APK for real emulator E2E
         env:
-          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD || 'shadowlocal' }}
-          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD || 'shadowlocal' }}
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
+          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           # 云端模拟器是 x86_64：arm64 安装包只能走 ndk_translation，加载 arm64 libpython3/libquickjs

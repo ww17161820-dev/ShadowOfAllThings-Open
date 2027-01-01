@@ -69,12 +69,17 @@ android {
 
     signingConfigs {
         create("release") {
+            // 私钥不入库：app/shadow-release.jks 只在构建机/CI 上由 Secret 生成，仓库内不提交。
             storeFile = file("shadow-release.jks")
             // 证书本体保持不变以实现无缝覆盖升级；口令仅从环境变量读取，不再明文入库。
             storePassword = System.getenv("SHADOW_STORE_PASSWORD")
             keyAlias = "shadow"
             keyPassword = System.getenv("SHADOW_KEY_PASSWORD") ?: System.getenv("SHADOW_STORE_PASSWORD")
-            // v5.6.9 重建：签名配置与 5.6.6（真机验证可安装版）完全一致，不做任何额外改动。
+            // v5.6.15：签名配方一次性钉死 —— v1 关、v2 开、v3 开（即 2+3 双签）。
+            // v1 对 minSdk 26 无意义；v3 是将来轮换密钥时平滑覆盖升级的唯一通道，现在开好就不再改。
+            isV1SigningEnabled = false
+            isV2SigningEnabled = true
+            enableV3Signing = true
         }
     }
 
