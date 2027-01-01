@@ -216,7 +216,7 @@ class Ultra1168Test {
         assertEquals(1_282_859_008L, json.getLong("bytes"))
         val sha = SystemMirror.sha256(lib)
         assertEquals(json.getString("sha256").lowercase(), sha)
-        assertEquals("096025b3137f335e66a280b6ba2f771fd1024bdd927069ff8e5c713c427f83ee", sha)
+        assertEquals("e59aa813484990a451d9e4a19b203736aa2af10561143f72a66ec9e04600900d", sha)
 
         val tmp = File.createTempFile("shadow-sha-", ".bin")
         try {

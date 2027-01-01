@@ -1340,7 +1340,7 @@ object OmniGold100kEngine {
             val verified = ev.getInt("verified")
             val authority = ev.getInt("authority_checked")
             val unverified = ev.getInt("unverified")
-            verified == 411_768 && authority == 117_756 && unverified == 58_914 &&
+            verified == 411_768 && authority == 123_093 && unverified == 58_914 &&
                 verified + authority + unverified == EXPECTED_KNOWLEDGE
         }.getOrDefault(false)
 

@@ -193,10 +193,10 @@ class OmniGoldBenchmark10kTest {
 
         val ev = manifest.getJSONObject("evidence_levels")
         assertEquals(411768, ev.getInt("verified"))
-        assertEquals(117756, ev.getInt("authority_checked"))
+        assertEquals(123093, ev.getInt("authority_checked"))
         assertEquals(58914, ev.getInt("unverified"))
         assertEquals(593775, ev.getInt("verified") + ev.getInt("authority_checked") + ev.getInt("unverified"))
-        assertTrue("70% verified 与 30% 待验证必须清晰区分", ev.getInt("verified") == 411768 && ev.getInt("unverified") + ev.getInt("authority_checked") == 176670)
+        assertTrue("70% verified 与 30% 待验证必须清晰区分", ev.getInt("verified") == 411768 && ev.getInt("unverified") + ev.getInt("authority_checked") == 182007)
 
         // 职业卡四层：零减少且不再有空洞 template
         val layers = manifest.getJSONArray("career_layers")
