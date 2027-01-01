@@ -145,7 +145,7 @@ class ModelBrain(
             lastRouteText = "local:BARGE_IN"
             return local.reply(input)
         }
-        val answer = ModelProtocol.parse(text, maxSteps = 256)
+        val answer = ModelProtocol.parse(text, maxSteps = 600)
         if (!answer.ok) {
             lastRouteText = "local:PROTOCOL_${answer.error}"
             return local.reply(input)

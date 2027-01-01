@@ -179,7 +179,7 @@ object UnknownUiNavigator {
      */
     suspend fun run(
         goal: String,
-        maxSteps: Int = 256,
+        maxSteps: Int = 600,
         maxPaths: Int = 2,
         maxDeadTaps: Int = 2,
         width: Int = 1080,

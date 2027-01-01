@@ -217,7 +217,7 @@ class LiveRuntimeConfig(
                 "vision.fps" -> v.toIntOrNull()?.let { it in 1..30 } == true
                 "a11y.tapOffsetX", "a11y.tapOffsetY" -> v.toIntOrNull()?.let { it in -80..80 } == true
                 "a11y.swipeOffsetY" -> v.toIntOrNull()?.let { it in -200..200 } == true
-                "skill.maxSteps" -> v.toIntOrNull()?.let { it in 1..256 } == true
+                "skill.maxSteps" -> v.toIntOrNull()?.let { it in 1..600 } == true
                 "skill.strictVerify", "skill.autoLearn" -> v.lowercase() in setOf("true", "false", "1", "0", "yes", "no", "on", "off")
                 "skill.retryCount" -> v.toIntOrNull()?.let { it in 0..3 } == true
                 else -> false
@@ -250,7 +250,7 @@ class LiveRuntimeConfig(
                 "a11y.tapOffsetX" -> v.toIntOrNull()?.takeIf { it in -80..80 }?.let { c.copy(a11yTapOffsetX = it) } ?: c
                 "a11y.tapOffsetY" -> v.toIntOrNull()?.takeIf { it in -80..80 }?.let { c.copy(a11yTapOffsetY = it) } ?: c
                 "a11y.swipeOffsetY" -> v.toIntOrNull()?.takeIf { it in -200..200 }?.let { c.copy(a11ySwipeOffsetY = it) } ?: c
-                "skill.maxSteps" -> v.toIntOrNull()?.takeIf { it in 1..256 }?.let { c.copy(skillMaxSteps = it) } ?: c
+                "skill.maxSteps" -> v.toIntOrNull()?.takeIf { it in 1..600 }?.let { c.copy(skillMaxSteps = it) } ?: c
                 "skill.strictVerify" -> v.lowercase().takeIf { it in setOf("true", "false", "1", "0", "yes", "no", "on", "off") }
                     ?.let { c.copy(skillStrictVerify = it in setOf("true", "1", "yes", "on")) } ?: c
                 "skill.autoLearn" -> v.lowercase().takeIf { it in setOf("true", "false", "1", "0", "yes", "no", "on", "off") }

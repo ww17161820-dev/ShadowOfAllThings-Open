@@ -54,17 +54,18 @@ class OpenSourceParityGapTest {
 
     @Test
     fun longHorizonExceedsArtemis100Steps() {
-        val sentinel = com.shadow.allthings.runtime.AgentLoopSentinel(maxSteps = 256)
-        repeat(150) { i ->
+        val sentinel = com.shadow.allthings.runtime.AgentLoopSentinel(maxSteps = 600)
+        repeat(600) { i ->
             val fp = "screen-$i"
             val gate = sentinel.gate(fp, "tap:target-$i")
             assertTrue("第 $i 步不应被步数上限阻断：${gate.reason}", gate.allowed)
             sentinel.commit(fp, "tap:target-$i")
         }
+        assertFalse("第 601 步必须被步数上限阻断", sentinel.gate("screen-600", "tap:target-600").allowed)
         val plan = com.shadow.allthings.model.ModelProtocol.parse(
             buildString {
                 append("{\"say\":\"长程执行\",\"plan\":[")
-                repeat(150) { i ->
+                repeat(650) { i ->
                     if (i > 0) append(',')
                     append("{\"type\":\"tap\",\"target\":\"t$i\"}")
                 }
@@ -72,7 +73,7 @@ class OpenSourceParityGapTest {
             }
         )
         assertTrue(plan.ok)
-        assertEquals(150, plan.steps.size)
+        assertEquals(600, plan.steps.size)
     }
 
     @Test

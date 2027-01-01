@@ -69,7 +69,7 @@ data class AgentStep(
 class UniversalAgentLoop(
     private val goal: String,
     private val memoryHints: List<String> = emptyList(),
-    private val maxSteps: Int = 256,
+    private val maxSteps: Int = 600,
     private val decide: (String) -> UniversalExperienceLoop.Decision =
         { raw -> UniversalExperienceLoop.parseDecision(raw) },
     private val sentinel: AgentLoopSentinel = AgentLoopSentinel(maxSteps = maxSteps),

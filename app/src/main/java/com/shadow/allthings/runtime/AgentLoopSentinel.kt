@@ -25,7 +25,7 @@ data class StepGate(
 
 class AgentLoopSentinel(
     private val window: Int = 4,
-    private val maxSteps: Int = 256
+    private val maxSteps: Int = 600
 ) {
     private val recent = ArrayDeque<String>()
     private var executed = 0

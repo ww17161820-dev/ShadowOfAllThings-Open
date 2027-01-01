@@ -182,9 +182,10 @@ class V520OrchestratorTest {
     }
 
     @Test
-    fun `计划编译器最多二百五十六步且高危自动挂号`() {
+    fun `计划编译器最多六百步且高危自动挂号`() {
+        assertEquals(600, PlanCompiler.MAX_STEPS)
         assertTrue("长程步数必须超过 ARTEMIS 100 步", PlanCompiler.MAX_STEPS > 100)
-        val calls = (0 until 300).map { index ->
+        val calls = (0 until 650).map { index ->
             CapabilityCall(
                 name = "tool.$index",
                 risk = if (index == 0) RiskLevel.DESTRUCTIVE else RiskLevel.SAFE

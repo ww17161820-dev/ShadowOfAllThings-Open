@@ -165,7 +165,7 @@ object SkillCodec {
     private const val MAGIC = "SHADOWSKILL3"
     private const val VERSION = 1
     private const val MAX_SKILLS = 2000
-    private const val MAX_STEPS = 256
+    private const val MAX_STEPS = 600
 
     fun encode(skills: List<SkillDraft>): ByteArray {
         val out = java.io.ByteArrayOutputStream()

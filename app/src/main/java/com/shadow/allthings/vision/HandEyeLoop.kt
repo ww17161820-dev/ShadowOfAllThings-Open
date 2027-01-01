@@ -145,7 +145,7 @@ object HandEyeLoop {
      */
     suspend fun runUnknownNavigation(
         goal: String,
-        maxSteps: Int = 256,
+        maxSteps: Int = 600,
         maxPaths: Int = 2,
         maxDeadTaps: Int = 2,
         screenWidth: Int = 1080,
