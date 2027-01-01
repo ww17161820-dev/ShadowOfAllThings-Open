@@ -31,10 +31,18 @@ class LocalModelMatrixTest {
             "shadow-yolo26n.onnx"
         )
         assertEquals(expected, models.keySet())
+        // 3.4 GB Gemma 4 权重受 GitHub 单文件 2 GiB 限制，按分卷随 Release 发布、
+        // 由设置页 Gemma4OneTapInstaller 一键下载校验装配；云端 CI 检出的源码树不含这两个大文件。
+        val releaseSplit = setOf("shadow-gemma4-e2b.gguf", "shadow-gemma4-mmproj.gguf")
         for (name in expected) {
             val entry = models.getJSONObject(name)
+            assertTrue("锁条目缺哈希 $name", entry.getString("sha256").length == 64)
+            assertTrue("锁条目缺体积 $name", entry.getLong("bytes") > 0)
             val file = File(assets, name)
-            assertTrue("缺权重 $name", file.isFile)
+            if (!file.isFile) {
+                assertTrue("分卷权重 $name 必须有应用内一键装配入口", name in releaseSplit)
+                continue
+            }
             assertEquals("体积不符 $name", entry.getLong("bytes"), file.length())
             val md = MessageDigest.getInstance("SHA-256")
             file.inputStream().use { input ->
@@ -47,6 +55,9 @@ class LocalModelMatrixTest {
             }
             assertEquals("哈希不符 $name", entry.getString("sha256"), md.digest().joinToString("") { "%02x".format(it) })
         }
+        val installer = File(root, "app/src/main/java/com/shadow/allthings/vision/Gemma4OneTapInstaller.kt")
+        assertTrue("缺少 Gemma 4 一键装配器", installer.isFile)
+        assertTrue("一键装配器必须含分卷哈希校验", installer.readText().contains("6330ba2fd2e41dfbb56d95e338beb860c8ec16507052cb4e60efe3d9d284643b"))
         val violations = LivingIronLaw.weightViolations(assets)
         assertTrue("白名单模型铁律违规：$violations", violations.isEmpty())
         val scan = LivingIronLaw.scan(File(root, "app/src/main/java"), includeBuildScript = true)
