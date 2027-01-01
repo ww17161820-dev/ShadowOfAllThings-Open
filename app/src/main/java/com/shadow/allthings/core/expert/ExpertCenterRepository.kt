@@ -2,6 +2,7 @@ package com.shadow.allthings.core.expert
 
 import android.content.Context
 import com.shadow.allthings.automation.ToolRegistry
+import com.shadow.allthings.data.AuthorityAnchorIndex
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -219,4 +220,28 @@ class ExpertCenterRepository(private val context: Context) {
     }
 
     fun lastPerf(label: String): Long = prefs.getLong("perf_$label", -1L)
+
+    // ---------------- 官方真数据（只读镜像 authority_anchor）----------------
+
+    /** 专家详情里展示的官方依据：全部来自镜像内的权威原文，不做任何生成。 */
+    data class OfficialBrief(
+        val system: String,
+        val code: String,
+        val name: String,
+        val description: String
+    ) {
+        val source: String get() = "$system $code"
+    }
+
+    /**
+     * 按专家名称取主题词，去 authority_anchor 检索官方定义（ISCO-08 / O*NET / 大典 / ISCED-F）。
+     * 只返回正文 ≥30 字的条目，避免把空壳或短标签当官方依据。
+     */
+    fun officialBrief(entryName: String, limit: Int = 3): List<OfficialBrief> {
+        val topic = ExpertCareerNaming.extractTopic(entryName).ifBlank { entryName }
+        if (topic.isBlank()) return emptyList()
+        return AuthorityAnchorIndex.search(topic, limit)
+            .filter { it.description.trim().length >= 30 }
+            .map { OfficialBrief(it.system, it.code, it.name, it.description.trim()) }
+    }
 }

@@ -270,6 +270,16 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 DetailLine("示例问题", entry.sampleQuestions.joinToString("；"))
                 DetailLine("能力边界", entry.boundary)
                 DetailLine("免责声明", entry.disclaimer)
+                val officialBriefs = remember(entry.id) { repo.officialBrief(entry.name) }
+                if (officialBriefs.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("官方依据（${officialBriefs.size} 条，来自只读镜像原文）", color = ShadowGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    officialBriefs.forEach { brief ->
+                        Spacer(Modifier.height(4.dp))
+                        Text("${brief.name}　${brief.code}", color = ShadowCyan, fontSize = 10.sp)
+                        Text(brief.description, color = ShadowMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallPill("进工作台干活", ShadowGreen) {
