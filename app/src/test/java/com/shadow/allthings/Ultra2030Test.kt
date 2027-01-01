@@ -155,12 +155,12 @@ class Ultra2030Test {
             "programming" to 8758, "game" to 4965, "troubleshooting" to 1492, "security" to 644
         )
         val packs = JSONObject(locate("src/main/assets/knowledge/packs.json").readText())
-        assertEquals(588438, packs.getInt("total"))
+        assertEquals(593775, packs.getInt("total"))
         val libs = packs.getJSONObject("libraries")
         expected.forEach { (k, v) -> assertEquals(k, v, libs.getInt(k)) }
 
         val cov = JSONObject(locate("src/main/assets/knowledge/coverage.json").readText())
-        assertEquals(588438, cov.getInt("total"))
+        assertEquals(593775, cov.getInt("total"))
         val covLibs = cov.getJSONObject("libraries")
         expected.forEach { (k, v) ->
             val sec = covLibs.getJSONObject(k)
@@ -198,7 +198,7 @@ class Ultra2030Test {
 
         val recovered = GlobalUiStateHub.reduce(
             GlobalUiStateHub.Action.Counts(
-                selfSkills = 3, presetSkills = 9581, sevenLibrary = 588438,
+                selfSkills = 3, presetSkills = 9581, sevenLibrary = 593775,
                 encyclopedia = 420000, careers = 14640
             )
         )

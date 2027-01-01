@@ -400,7 +400,7 @@ class WanboRelease5100Test {
         assertTrue(mirror.isFile)
         assertEquals(1_282_318_336L, mirror.length())
         assertEquals(9581, GlobalUiStateHub.PRESET_SKILL_COUNT)
-        assertEquals(588438, GlobalUiStateHub.SEVEN_LIBRARY_COUNT)
+        assertEquals(593775, GlobalUiStateHub.SEVEN_LIBRARY_COUNT)
         assertEquals(420000, GlobalUiStateHub.ENCYCLOPEDIA_COUNT)
         assertEquals(14640, GlobalUiStateHub.CAREER_CARD_COUNT)
         assertEquals(35, GlobalUiStateHub.CAPABILITY_CARD_COUNT)
@@ -428,7 +428,7 @@ class WanboRelease5100Test {
         // manifest 计数与证据分级
         val manifest = JSONObject(File(root, "app/src/main/assets/knowledge/gold_manifest.json").readText())
         val counts = manifest.getJSONObject("counts")
-        assertEquals(588438, counts.getInt("knowledge"))
+        assertEquals(593775, counts.getInt("knowledge"))
         assertEquals(420000, counts.getInt("chatbook"))
         assertEquals(9581, counts.getInt("skills"))
         assertEquals(14640, counts.getInt("career_cards"))
@@ -463,7 +463,7 @@ class WanboRelease5100Test {
         val script = File(root, "scripts/release_gate.sh")
         assertTrue(script.isFile)
         val scriptText = script.readText()
-        for (token in listOf("testDebugUnitTest", "OmniGold100kTest", "WanboRelease5100Test", "forbiddenTokens", "588438")) {
+        for (token in listOf("testDebugUnitTest", "OmniGold100kTest", "WanboRelease5100Test", "forbiddenTokens", "593775")) {
             assertTrue("发布门禁脚本缺少 $token", scriptText.contains(token))
         }
 

@@ -28,7 +28,7 @@ object GlobalUiStateHub {
     const val CAPABILITY_CARD_COUNT = 35
 
     const val PRESET_SKILL_COUNT = 9581
-    const val SEVEN_LIBRARY_COUNT = 588438
+    const val SEVEN_LIBRARY_COUNT = 593775
     const val ENCYCLOPEDIA_COUNT = 420000
     const val CAREER_CARD_COUNT = 14640
 

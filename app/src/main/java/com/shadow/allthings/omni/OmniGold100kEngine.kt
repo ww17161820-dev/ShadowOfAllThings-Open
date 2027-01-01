@@ -129,7 +129,7 @@ object OmniGold100kEngine {
     const val DEFAULT_SEED = 510_100L
     const val REVIEW_STATUS = "确定性生成器自动质检（种子规则），非人工复核、非真机实测"
     const val EXPECTED_MIRROR_BYTES = 1_282_318_336L
-    const val EXPECTED_KNOWLEDGE = 588_438
+    const val EXPECTED_KNOWLEDGE = 593_775
     const val EXPECTED_ENCYCLOPEDIA = 420_000
     const val EXPECTED_SKILLS = 9_581
     const val EXPECTED_CAREERS = 14_640

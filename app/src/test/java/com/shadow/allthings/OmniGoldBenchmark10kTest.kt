@@ -186,7 +186,7 @@ class OmniGoldBenchmark10kTest {
     @Test fun goldManifestProvesZeroLossAndDataSurgeryCompleted() {
         val manifest = JSONObject(locate("src/main/assets/knowledge/gold_manifest.json").readText())
         val counts = manifest.getJSONObject("counts")
-        assertEquals(588438, counts.getInt("knowledge"))
+        assertEquals(593775, counts.getInt("knowledge"))
         assertEquals(420000, counts.getInt("chatbook"))
         assertEquals(9581, counts.getInt("skills"))
         assertEquals(14640, counts.getInt("career_cards"))
@@ -195,7 +195,7 @@ class OmniGoldBenchmark10kTest {
         assertEquals(411768, ev.getInt("verified"))
         assertEquals(117756, ev.getInt("authority_checked"))
         assertEquals(58914, ev.getInt("unverified"))
-        assertEquals(588438, ev.getInt("verified") + ev.getInt("authority_checked") + ev.getInt("unverified"))
+        assertEquals(593775, ev.getInt("verified") + ev.getInt("authority_checked") + ev.getInt("unverified"))
         assertTrue("70% verified 与 30% 待验证必须清晰区分", ev.getInt("verified") == 411768 && ev.getInt("unverified") + ev.getInt("authority_checked") == 176670)
 
         // 职业卡四层：零减少且不再有空洞 template

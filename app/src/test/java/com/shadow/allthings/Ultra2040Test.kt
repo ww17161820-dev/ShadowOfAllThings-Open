@@ -311,8 +311,8 @@ class Ultra2040Test {
         val packs = JSONObject(locate("src/main/assets/knowledge/packs.json").readText())
         val verified = packs.getJSONObject("verified_libraries")
         expected.forEach { (k, v) -> assertEquals("$k verified", v, verified.getInt(k)) }
-        assertEquals(588438, cov.getInt("total"))
-        assertEquals(588438, packs.getInt("total"))
+        assertEquals(593775, cov.getInt("total"))
+        assertEquals(593775, packs.getInt("total"))
     }
 
     @Test

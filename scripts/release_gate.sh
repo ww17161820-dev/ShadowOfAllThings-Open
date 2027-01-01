@@ -210,12 +210,12 @@ expected = json.loads(pathlib.Path('app/src/main/assets/system_mirror_manifest.j
 assert size == expected, f'系统镜像字节数变化: {size} 期望 {expected}'
 manifest = json.loads(pathlib.Path('app/src/main/assets/knowledge/gold_manifest.json').read_text(encoding='utf-8'))
 counts = manifest['counts']
-assert counts['knowledge'] == 588438, counts
+assert counts['knowledge'] == 593775, counts
 assert counts['chatbook'] == 420000, counts
 assert counts['skills'] == 9581, counts
 assert counts['career_cards'] == 14640, counts
 ev = manifest['evidence_levels']
-assert ev['verified'] + ev['authority_checked'] + ev['unverified'] == 588438
+assert ev['verified'] + ev['authority_checked'] + ev['unverified'] == 593775
 career_layers = {x['kind']: x['count'] for x in manifest['career_layers']}
 assert sum(career_layers.values()) == 14640 and 'template' not in career_layers
 assert sum(int(v) for v in manifest['chatbook_tags'].values()) == 420000
@@ -280,7 +280,7 @@ assert 'IndustryCardsPanel' in arsenal and '"行业卡"' in arsenal, '武器库�
 card_audit = pathlib.Path('app/src/main/java/com/shadow/allthings/omni/IndustryCardAudit.kt')
 assert card_audit.is_file and 'PythonRuntime.run' in card_audit.read_text(encoding='utf-8'), '行业卡 97/97 实跑未接 PythonRuntime'
 hub = pathlib.Path('app/src/main/java/com/shadow/allthings/core/GlobalUiStateHub.kt').read_text(encoding='utf-8')
-for token in ['CAPABILITY_CARD_COUNT = 35', 'PRESET_SKILL_COUNT = 9581', 'SEVEN_LIBRARY_COUNT = 588438', 'ENCYCLOPEDIA_COUNT = 420000', 'CAREER_CARD_COUNT = 14640']:
+for token in ['CAPABILITY_CARD_COUNT = 35', 'PRESET_SKILL_COUNT = 9581', 'SEVEN_LIBRARY_COUNT = 593775', 'ENCYCLOPEDIA_COUNT = 420000', 'CAREER_CARD_COUNT = 14640']:
     assert token in hub, f'GlobalUiStateHub 缺少 {token}'
 for forbidden in ['app/src/main/assets/omni_gold_10k.json', 'app/src/main/assets/omni_gold_100k.json']:
     assert not pathlib.Path(forbidden).exists(), f'主程序 assets 含金标数据: {forbidden}'

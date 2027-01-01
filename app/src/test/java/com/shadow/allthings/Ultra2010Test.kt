@@ -25,12 +25,12 @@ class Ultra2010Test {
     fun `hub keeps preset and self-built skills separated`() {
         GlobalUiStateHub.resetForTest()
         val s = GlobalUiStateHub.reduce(
-            GlobalUiStateHub.Action.Counts(selfSkills = 7, sevenLibrary = 588438, encyclopedia = 420000, careers = 14640)
+            GlobalUiStateHub.Action.Counts(selfSkills = 7, sevenLibrary = 593775, encyclopedia = 420000, careers = 14640)
         )
         assertEquals(GlobalUiStateHub.PRESET_SKILL_COUNT, s.presetSkills)
         assertEquals(7, s.selfSkills)
         assertEquals(9588, s.skillTotal)
-        assertEquals(588438, s.sevenLibraryCount)
+        assertEquals(593775, s.sevenLibraryCount)
         assertEquals(420000, s.encyclopediaCount)
         assertEquals(1008438, s.knowledgeTotal)
         assertEquals(14640, s.careerCount)

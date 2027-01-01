@@ -2,14 +2,14 @@
   "version": "2.3.2-gold-knowledge",
   "generated_at": "2026-12-26T12:00:00+08:00",
   "counts": {
-    "knowledge": 588438,
+    "knowledge": 593775,
     "chatbook": 420000,
     "skills": 9581,
     "career_cards": 14640
   },
   "evidence_levels": {
     "verified": 411768,
-    "authority_checked": 117756,
+    "authority_checked": 123093,
     "unverified": 58914
   },
   "fixed_entries": [

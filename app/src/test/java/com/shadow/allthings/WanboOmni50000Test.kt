@@ -423,7 +423,7 @@ class WanboOmni50000Test {
         assertTrue(mirror.isFile)
         assertEquals(1_282_318_336L, mirror.length())
         assertEquals(9581, GlobalUiStateHub.PRESET_SKILL_COUNT)
-        assertEquals(588438, GlobalUiStateHub.SEVEN_LIBRARY_COUNT)
+        assertEquals(593775, GlobalUiStateHub.SEVEN_LIBRARY_COUNT)
         assertEquals(420000, GlobalUiStateHub.ENCYCLOPEDIA_COUNT)
         assertEquals(14640, GlobalUiStateHub.CAREER_CARD_COUNT)
         val disciplines = com.shadow.allthings.lab.UniversalDisciplineEngine.disciplines

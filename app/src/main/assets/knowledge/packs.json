@@ -1,6 +1,6 @@
 {
   "version": 1150,
-  "total": 588438,
+  "total": 593775,
   "volume_size": 100000,
   "volumes": [
     {
@@ -53,7 +53,7 @@
   },
   "evidence_levels": {
     "verified": 411768,
-    "authority_checked": 117756,
+    "authority_checked": 123093,
     "unverified": 58914
   },
   "gold_version": "2.3.2-gold-knowledge",
