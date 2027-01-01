@@ -65,26 +65,36 @@ object EvolutionEngine {
         private val dataFile: File get() = File(dir, "knowledge.jsonl")
         private val manifestFile: File get() = File(dir, "manifest.json")
 
+        // v5.6.5 内存缓存：避免每次 isDuplicate/search 全文件重读（JSONL 逐行解析是 O(n)，循环里会放大成 O(n²)）
+        @Volatile
+        private var cache: ArrayList<EvolutionEntry>? = null
+
         init { if (!dir.exists()) dir.mkdirs() }
 
         @Synchronized
-        fun all(): List<EvolutionEntry> = runCatching {
-            if (!dataFile.isFile) return@runCatching emptyList()
-            dataFile.readLines().mapNotNull { line ->
-                runCatching {
-                    val o = JSONObject(line)
-                    EvolutionEntry(
-                        id = o.optLong("id", 0L),
-                        title = o.optString("title"),
-                        content = o.optString("content"),
-                        source = o.optString("source"),
-                        url = o.optString("url"),
-                        topic = o.optString("topic"),
-                        fetchedAt = o.optLong("fetchedAt", 0L)
-                    )
-                }.getOrNull()
-            }
-        }.getOrDefault(emptyList())
+        fun all(): List<EvolutionEntry> {
+            cache?.let { return it }
+            val loaded = runCatching {
+                if (!dataFile.isFile) return@runCatching emptyList<EvolutionEntry>()
+                dataFile.readLines().mapNotNull { line ->
+                    runCatching {
+                        val o = JSONObject(line)
+                        EvolutionEntry(
+                            id = o.optLong("id", 0L),
+                            title = o.optString("title"),
+                            content = o.optString("content"),
+                            source = o.optString("source"),
+                            url = o.optString("url"),
+                            topic = o.optString("topic"),
+                            fetchedAt = o.optLong("fetchedAt", 0L)
+                        )
+                    }.getOrNull()
+                }
+            }.getOrDefault(emptyList())
+            val c = ArrayList(loaded)
+            cache = c
+            return c
+        }
 
         /** 与进化层 diff：URL 或标题已存在即重复。 */
         @Synchronized
@@ -94,7 +104,7 @@ object EvolutionEngine {
             return known.any { it.title == title && title.isNotBlank() }
         }
 
-        /** 吸收：追加写盘，返回新条目。失败如实返回 null。 */
+        /** 吸收：追加写盘 + 更新内存缓存；写盘失败如实返回 null（缓存不追加）。 */
         @Synchronized
         fun absorb(entry: EvolutionEntry): EvolutionEntry? = runCatching {
             val nextId = (all().maxOfOrNull { it.id } ?: 0L) + 1L
@@ -109,6 +119,8 @@ object EvolutionEngine {
                 o.put("fetchedAt", e.fetchedAt)
                 o.toString()
             } + "\n")
+            val c = cache ?: ArrayList<EvolutionEntry>(all().size + 1).also { cache = it }
+            c.add(e)
             e
         }.getOrNull()
 
@@ -235,11 +247,22 @@ object EvolutionEngine {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // 安全阀（v5.6.5）：进化层不是无底洞——单次吸收上限 + 总量上限，防无限膨胀。
+    // ─────────────────────────────────────────────────────────────────────────
+    /** 单次进化最多吸收条数：超出部分计入 skipped，报告如实注明。 */
+    const val MAX_ABSORB_PER_RUN = 30
+    /** 进化层总容量上限：达到后进化暂停并提示清理（固化能力不受影响）。 */
+    const val MAX_TOTAL = 2000
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 进化主流程：联网实查 → diff → 吸收 → 快照。
     // ─────────────────────────────────────────────────────────────────────────
 
-    /** 可达性前置检查：私有模式禁网（复用应用既有安全语义）。 */
+    /** 可达性前置检查：独立能力卡 + 私有模式禁网（复用应用既有安全语义）。 */
     private fun netBlocked(): String? {
+        if (!com.shadow.allthings.core.CapabilityGuard.isOn("web_evolution", defaultOn = true)) {
+            return "自进化能力卡已关闭（web_evolution），进化暂停（固化能力不受影响）"
+        }
         if (runCatching { AppGraph.settings.privateMode }.getOrDefault(false)) {
             return "私有模式已开启，禁止联网，进化暂停（固化能力不受影响）"
         }
@@ -281,12 +304,19 @@ object EvolutionEngine {
             st.snapshot(JSONObject().put("topic", t).put("absorbed", 0).put("blocked", blocked))
             return r
         }
+        // v5.6.5 总量安全阀：进化层已满时如实暂停，不覆盖不丢数据
+        if (st.count() >= MAX_TOTAL) {
+            val reason = "进化层已达总容量上限 $MAX_TOTAL 条，本次进化暂停（可清理进化档案后继续；固化能力不受影响）"
+            st.snapshot(JSONObject().put("topic", t).put("absorbed", 0).put("blocked", reason))
+            return EvolutionReport(t, 0, 0, 0, listOf(reason), System.currentTimeMillis() - started, st.count())
+        }
         val (cands, errors) = runCatching { fetcher.fetch(t, limit) }
             .getOrElse { emptyList<Candidate>() to listOf("fetcher:${(it.message ?: it.javaClass.simpleName).take(60)}") }
         var absorbed = 0
         var skipped = 0
         for (c in cands) {
             if (st.isDuplicate(c.url, c.title)) { skipped++; continue }
+            if (absorbed >= MAX_ABSORB_PER_RUN) { skipped++; continue }
             val e = st.absorb(EvolutionEntry(
                 id = 0L,
                 title = c.title,
@@ -308,7 +338,8 @@ object EvolutionEngine {
 
     /**
      * 会诊联动进化：把大会诊的「明确不知道」清单变成定向进化任务——
-     * 议会说不知道什么，引擎就去现实世界查什么。有真实吸收才进报告，否则如实标注。
+     * 议会说不知道什么，引擎就去现实世界查什么。
+     * v5.6.5 限流：只取第一（最相关）盲区做定向实查，避免弱网下拖慢会诊；其余盲区如实标注未进化。
      */
     fun evolveFromBlindSpots(
         context: Context,
@@ -316,8 +347,8 @@ object EvolutionEngine {
         fetcher: Fetcher = realFetcher
     ): List<EvolutionReport> {
         val st = runCatching { store(context) }.getOrNull() ?: return emptyList()
-        return unknowns.map { it.trim() }.filter { it.length >= 4 }.take(3)
-            .map { evolveWithStore(st, it, limit = 4, fetcher = fetcher) }
+        val first = unknowns.map { it.trim() }.filter { it.length >= 4 }.take(1)
+        return first.map { evolveWithStore(st, it, limit = 4, fetcher = fetcher) }
     }
 
     /** 进化层检索：与只读镜像互补（镜像兜底，进化层优先返回新知识）。 */

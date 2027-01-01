@@ -177,6 +177,8 @@ object CouncilDebate {
 object CouncilArchive {
 
     private const val DIR = "council_sessions"
+    /** v5.6.5 容量控制：会诊存档最多保留份数，超出自动清理最旧（防无限堆积）。 */
+    const val KEEP = 50
 
     fun save(context: Context, query: String, briefing: String): File? = runCatching {
         val dir = File(context.filesDir, DIR).apply { if (!exists()) mkdirs() }
@@ -186,8 +188,19 @@ object CouncilArchive {
             .ifBlank { "session" }
         val f = File(dir, "council-$ts-$safe.txt")
         f.writeText(briefing)
+        prune(dir, KEEP)
         f
     }.getOrNull()
+
+    /** 清理：按文件名倒序保留最近 [keep] 份，删最旧。独立函数 JVM 可测。 */
+    internal fun prune(dir: File, keep: Int): Int {
+        val files = dir.listFiles()?.sortedByDescending { it.name } ?: return 0
+        var removed = 0
+        files.drop(keep.coerceAtLeast(0)).forEach { f ->
+            if (f.isFile && f.delete()) removed++
+        }
+        return removed
+    }
 
     /** 回放：列出最近 N 份存档（新→旧）。 */
     fun list(context: Context, limit: Int = 10): List<File> = runCatching {

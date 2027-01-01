@@ -179,7 +179,8 @@ object ExpertWorkbench {
                 executed = o.ok,
                 keyPoint = o.detail.replace("\n", " ").trim().take(100)
             )
-            entryByName[e.name] = e
+            // v5.6.5：同名专家保留首个绑定（putIfAbsent），辩论轮复跑不会串席
+            entryByName.putIfAbsent(e.name, e)
             detail.append("·【专家议员｜").append(e.name).append("】（").append(e.bindingLabel).append("）\n")
             detail.append("  立场：").append(
                 if (o.ok) "基于本人绑定的真实执行器回执给出判断，回执见证据栏"

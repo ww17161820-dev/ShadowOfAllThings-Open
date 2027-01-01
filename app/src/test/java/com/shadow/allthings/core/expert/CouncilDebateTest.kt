@@ -151,4 +151,38 @@ class CouncilDebateTest {
         assertEquals(0.75, CouncilDebate.ESCALATION_RATIO, 0.0001)
         assertEquals(4, CouncilDebate.DEBATE_MAX_SEATS)
     }
+
+    @Test
+    fun archivePruneKeepsNewestAndDeletesOldest() {
+        // v5.6.5 容量控制：保留最近 KEEP 份，删最旧
+        val dir = org.junit.rules.TemporaryFolder().apply { create() }
+        try {
+            val keep = 5
+            for (i in 1..8) {
+                java.io.File(dir.root, "council-20270101-0000%02d-topic.txt".format(i)).writeText("简报$i")
+            }
+            val removed = CouncilArchive.prune(dir.root, keep)
+            assertEquals(3, removed)
+            val remain = dir.root.listFiles()!!.map { it.name }.sorted()
+            assertEquals(5, remain.size)
+            // 最旧的 1-3 被删，最新 4-8 保留
+            assertTrue(remain.first().contains("000004"))
+            assertTrue(remain.last().contains("000008"))
+        } finally {
+            dir.delete()
+        }
+    }
+
+    @Test
+    fun archivePruneNeverDeletesWhenUnderLimit() {
+        val dir = org.junit.rules.TemporaryFolder().apply { create() }
+        try {
+            java.io.File(dir.root, "council-a.txt").writeText("x")
+            java.io.File(dir.root, "council-b.txt").writeText("y")
+            assertEquals(0, CouncilArchive.prune(dir.root, CouncilArchive.KEEP))
+            assertEquals(2, dir.root.listFiles()!!.size)
+        } finally {
+            dir.delete()
+        }
+    }
 }
