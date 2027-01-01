@@ -56,10 +56,7 @@ android {
             storePassword = System.getenv("SHADOW_STORE_PASSWORD")
             keyAlias = "shadow"
             keyPassword = System.getenv("SHADOW_KEY_PASSWORD") ?: System.getenv("SHADOW_STORE_PASSWORD")
-            // v5.6.9：启用 v1(JAR)+v2 全签名方案，兼容 vivo/OPPO 等厂商安装器的证书读取；
-            // 证书本体仍是 shadow-release.jks，与历史版本完全一致，无缝覆盖升级。
-            isV1SigningEnabled = true
-            isV2SigningEnabled = true
+            // v5.6.9 重建：签名配置与 5.6.6（真机验证可安装版）完全一致，不做任何额外改动。
         }
     }
 
