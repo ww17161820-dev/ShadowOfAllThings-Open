@@ -63,7 +63,8 @@ class ConsciousnessIdentityTest {
         assertTrue("lastSpokenLine = speakable" in vm)
         assertTrue("UniversalAgentRunner.run(" in vm)
         assertTrue("VoiceStreamBridge.gate" in vm)
-        for (token in listOf("vm.digitalPhase.label", "vm.consciousnessCommand", "vm.lastSpokenLine", "vm.consciousnessAction")) {
+        // 5.6.11 极简单行：相位 / 真实发声 / 真实执行链均读唯一真源；用户指令不再在顶栏重复占行
+        for (token in listOf("vm.digitalPhase.label", "vm.lastSpokenLine", "vm.consciousnessAction")) {
             assertTrue("状态条未读真源 $token", token in frame)
         }
         // 意识页内容区不得再重复占 30%，顶部 30% 只归图纸与本体状态条

@@ -141,20 +141,13 @@ fun MinimalAppHost(
     }
 }
 
-/** 五页共用的通用极简外壳：纯色平面 + 发丝线，自适应宽屏限宽由调用方决定。 */
+/** 五页共用的通用极简外壳：纯黑平面，零圆角、零卡片底、零描边，自适应宽屏限宽由调用方决定。 */
 @Composable
 fun MinimalPageShell(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(ShadowSurface)
-            .border(1.dp, ShadowHairline, shape),
-        content = content
-    )
+    Box(modifier = modifier.background(ShadowVoid), content = content)
 }
 
 /** 页内标准极简卡片：与外壳同一套令牌，五页视觉密度统一。 */
@@ -188,9 +181,7 @@ fun MinimalStructureCard(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(ShadowSurface)
-            .padding(12.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = ShadowText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

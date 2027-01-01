@@ -229,10 +229,13 @@ class Ultra2100Test {
 
     @Test
     fun `five hubs all wire the spatial engine`() {
+        // 5.6.11 极简首页不渲染 3D/世界图；引擎仍在 spatial 层且其余中枢真实接线
         val subject = locate("src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
-        assertTrue(subject.contains("Spatial3DMode.AVATAR"))
-        assertTrue(subject.contains("Spatial3DMode.WORLD_MODEL"))
-        assertTrue(subject.contains("graphSnapshot"))
+        assertFalse(subject.contains("Spatial3DEngine("))
+        val spatial = locate("src/main/java/com/shadow/allthings/spatial/Spatial3DEngine.kt").readText()
+        assertTrue(spatial.contains("AVATAR"))
+        assertTrue(spatial.contains("WORLD_MODEL"))
+        assertTrue(locate("src/main/java/com/shadow/allthings/world/UiWorldModel.kt").readText().contains("graphSnapshot"))
 
         val browser = locate("src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt").readText()
         assertTrue(browser.contains("Spatial3DMode.INTEL_WALL"))
@@ -297,8 +300,8 @@ class Ultra2100Test {
     @Test
     fun `version 20100 and three confirm iron rules intact`() {
         val gradle = locate("build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50507"))
-        assertTrue(gradle.contains("versionName = \"5.6.9-installfix\""))
+        assertTrue(gradle.contains("versionCode = 50508"))
+        assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
 

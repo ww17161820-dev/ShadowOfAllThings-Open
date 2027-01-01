@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +26,7 @@ import com.shadow.allthings.ui.theme.ShadowSurface
 
 /**
  * 通用极简模板组件：全应用唯一的卡片 / 标签 / 统计块 / 分节标题实现。
- * 平面白底 + 发丝分隔线，无渐变、无玻璃拟态、无发光描边、无 3D 层次。
+ * 纯黑平面 + 发丝分隔线，零圆角、零卡片底、零描边、零阴影、零渐变、零 3D。
  */
 @Composable
 fun GlassCard(
@@ -41,26 +42,21 @@ fun MinimalCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(ShadowSurface)
-            .padding(14.dp)
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         content()
+        MinimalDivider()
     }
 }
 
 @Composable
 fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF1E2126))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-    }
+    Text(
+        text,
+        color = color,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = modifier.padding(end = 8.dp)
+    )
 }
 
 @Composable
@@ -72,13 +68,8 @@ fun StatPill(
 ) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(ShadowSurface)
-            .then(
-                if (onClick != null) Modifier.clickable { onClick() }
-                else Modifier
-            )
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(vertical = 4.dp)
     ) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -117,6 +108,7 @@ fun MinimalDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(1.dp)
             .background(ShadowHairline)
     )
 }

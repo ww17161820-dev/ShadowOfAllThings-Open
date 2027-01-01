@@ -63,11 +63,14 @@ import com.shadow.allthings.ui.pages.SubjectScreen
 import com.shadow.allthings.ui.theme.ShadowAmber
 import com.shadow.allthings.ui.theme.ShadowCyan
 import com.shadow.allthings.ui.theme.ShadowGreen
+import com.shadow.allthings.ui.theme.ShadowHairline
 import com.shadow.allthings.ui.theme.ShadowMuted
 import com.shadow.allthings.ui.theme.ShadowRed
 import com.shadow.allthings.ui.theme.ShadowSurface
 import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
+import com.shadow.allthings.ui.theme.ShadowText
 import com.shadow.allthings.ui.theme.ShadowViolet
+import com.shadow.allthings.ui.theme.ShadowVoid
 
 @Composable
 fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
@@ -304,112 +307,85 @@ private fun ShadowTopBar(vm: ShadowViewModel) {
         else -> { phaseLabel = "待机"; phaseColor = ShadowGreen }
     }
     val ready = vm.corePermissionsReady()
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF1E2126))
+            .background(ShadowVoid)
             .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 "万物之影",
                 color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.width(9.dp))
-            Box(
-                Modifier.size(7.dp).clip(CircleShape).background(phaseColor)
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(phaseLabel, color = phaseColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-        }
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background((if (ready) ShadowGreen else ShadowAmber).copy(alpha = 0.14f))
-                .border(
-                    1.dp,
-                    (if (ready) ShadowGreen else ShadowAmber).copy(alpha = 0.45f),
-                    RoundedCornerShape(50)
-                )
-                .clickable { vm.openPermissionCenter() }
-                .semantics { contentDescription = if (ready) "核心权限已就绪，打开权限总控台" else "一键启动，打开权限总控台" }
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
+            Spacer(Modifier.width(10.dp))
+            Text(phaseLabel, color = phaseColor, fontSize = 11.sp)
+            Spacer(Modifier.weight(1f))
             Text(
                 if (ready) "已就绪" else "一键启动",
                 color = if (ready) ShadowGreen else ShadowAmber,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
+                modifier = Modifier
+                    .clickable { vm.openPermissionCenter() }
+                    .semantics { contentDescription = if (ready) "核心权限已就绪，打开权限总控台" else "一键启动，打开权限总控台" }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+            Text(
+                "设置",
+                color = ShadowCyan,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .clickable { vm.openSettings() }
+                    .semantics { contentDescription = "打开设置" }
+                    .padding(start = 8.dp, end = 2.dp, top = 2.dp, bottom = 2.dp)
             )
         }
-        Spacer(Modifier.width(6.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(ShadowSurfaceHigh)
-                .border(1.dp, Color(0xFF1E2126), RoundedCornerShape(50))
-                .clickable { vm.openSettings() }
-                .semantics { contentDescription = "打开设置" }
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
-            Text("设置", color = ShadowCyan, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
     }
 }
 
 @Composable
 private fun ShadowBottomBar(vm: ShadowViewModel) {
-    // 虚拟宇宙悬浮星环导航：半透明玻璃坞，不再像传统底部标签栏
-    Box(
+    // 极简平面黑五行导航：一条发丝线 + 五个纯文字页名，无圆角坞、无胶囊、无图标、无底色。
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF1E2126))
-            .navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .background(ShadowVoid)
     ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF1E2126))
-                .border(1.dp, ShadowCyan.copy(alpha = 0.18f), RoundedCornerShape(24.dp))
-                .padding(horizontal = 4.dp, vertical = 5.dp),
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Page.entries.forEach { p ->
                 val selected = vm.page == p
-                Row(
+                Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (selected) ShadowViolet.copy(alpha = 0.12f) else Color.Transparent)
                         .clickable { vm.switchPage(p) }
                         .semantics {
                             contentDescription = "底部导航：${p.label}" + if (selected) "，当前页" else ""
                         }
-                        .padding(horizontal = 2.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(vertical = 4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        p.icon,
-                        color = if (selected) ShadowViolet else ShadowMuted,
-                        fontSize = 13.sp,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
                         p.label,
-                        color = if (selected) ShadowViolet else ShadowMuted,
-                        fontSize = 10.5.sp,
+                        color = if (selected) ShadowText else ShadowMuted,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }

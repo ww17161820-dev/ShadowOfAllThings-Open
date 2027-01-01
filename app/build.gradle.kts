@@ -15,10 +15,10 @@ android {
         applicationId = "com.shadow.allthings"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50507").toInt() // 版本唯一真源；env 可覆盖
-        versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.9-installfix"
-        // versionCode = 50507
-        // versionName = "5.6.9-installfix"
+        versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50508").toInt() // 版本唯一真源；env 可覆盖
+        versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.10-keyfix"
+        // versionCode = 50508
+        // versionName = "5.6.10-keyfix"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 默认只出 arm64 正式包；云端 E2E 用 -PshadowAbis=x86_64 出同源 x86_64 包，

@@ -57,7 +57,7 @@ import kotlin.math.sin
 /**
  * 5.5.0 通用极简平面令牌。
  * 旧的冷青/琥珀金令牌仅保留为兼容常量（历史单测校验其存在），渲染链路一律不再使用，
- * 全应用改用下方 Minimal 系列：白底、墨色文字、发丝线，无渐变、无粒子、无 3D。
+ * 全应用改用下方 Minimal 系列：纯黑底、浅色文字、发丝线，无渐变、无粒子、无 3D。
  */
 object HoloColors {
     val Cyan = Color(0xFF8AA6FF)
@@ -75,9 +75,9 @@ object HoloColors {
     val Green = Color(0xFF63B98C)
     val Red = Color(0xFFE07A7A)
 
-    // 极简平面渲染实际使用的令牌
+    // 极简平面渲染实际使用的令牌：平面黑底 + 深灰表面 + 高对比浅字，无白底白字
     val MinimalBackground = Color(0xFF0B0C0E)
-    val MinimalSurface = Color(0xFFF2F3F5)
+    val MinimalSurface = Color(0xFF15181D)
     val MinimalHairline = Color(0xFF2A2E33)
     val MinimalInk = Color(0xFFF2F3F5)
     val MinimalMuted = Color(0xFF9BA1A9)
@@ -179,22 +179,15 @@ fun HoloAmbientHost(
     }
 }
 
-/** 通用极简平面卡片：白底 + 发丝线，无玻璃拟态、无流光描边。 */
+/** 通用极简平面容器：纯黑平面，无圆角、无卡片底、无描边、无玻璃拟态。 */
 @Composable
 fun HoloGlassBox(
     modifier: Modifier = Modifier,
     accent: Color = HoloColors.MinimalAccent,
-    corner: Dp = 10.dp,
+    corner: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(corner)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(HoloColors.MinimalSurface)
-            .border(1.dp, HoloColors.MinimalHairline, shape),
-        content = content
-    )
+    Box(modifier = modifier, content = content)
 }
 
 /** 静态状态点：工具/外设/链路状态统一使用，无呼吸动画。 */
@@ -241,7 +234,7 @@ fun HoloRadarScan(
     }
 }
 
-/** 首页/面板快捷品格：极简白底小格。 */
+/** 二级面板快捷入口：纯文字，无底色、无圆角、无描边。 */
 @Composable
 fun HoloQuickPill(
     label: String,
@@ -249,22 +242,13 @@ fun HoloQuickPill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    HoloGlassBox(
-        modifier = modifier,
-        accent = accent,
-        corner = 20.dp
-    ) {
-        Box(
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 7.dp)
-        ) {
-            Text(
-                text = label,
-                color = HoloColors.MinimalInk,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
+    Text(
+        text = label,
+        color = accent,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    )
 }

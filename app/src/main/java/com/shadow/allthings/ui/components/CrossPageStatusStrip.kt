@@ -35,26 +35,14 @@ fun CrossPageStatusStrip(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 3.dp)
-            .background(ShadowSurfaceHigh.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
-            .border(1.dp, ShadowCyan.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = 14.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .background(
-                    if (ui.adapterActive) ShadowCyan.copy(alpha = 0.18f) else Color(0xFF1E2126),
-                    RoundedCornerShape(50)
-                )
-                .padding(horizontal = 5.dp, vertical = 1.dp)
-        ) {
-            Text(ui.pageName, color = ShadowCyan, fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
-        }
+        Text(ui.pageName, color = ShadowCyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
         Text(
             "  ${ui.summary}",
             color = ShadowMuted,
-            fontSize = 8.5.sp,
+            fontSize = 9.sp,
             maxLines = 1,
             modifier = Modifier.weight(1f)
         )

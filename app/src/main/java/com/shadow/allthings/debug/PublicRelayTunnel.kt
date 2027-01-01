@@ -99,12 +99,29 @@ class HttpPublicRelayTunnel(
                     sleepQuietly(200)
                     continue
                 }
-                val plaintext = runCatching {
+                // v5.6.10 修复：通道重新生成后 secretKey 会轮换，缓存旧钥匙会导致
+                // 新钥匙请求全部被判 BAD_KEY(401)。解密失败时立即刷新钥匙重试一次，
+                // 保证通道换钥匙后无需重启应用即可继续接管。
+                var effectiveKey = key
+                var plaintext = runCatching {
                     String(
                         TunnelCrypto.decrypt(Base64.getDecoder().decode(blob), key),
                         Charsets.UTF_8
                     )
                 }.getOrNull()
+                if (plaintext == null) {
+                    val freshKey = runCatching { keyProvider() }.getOrNull().orEmpty()
+                    if (freshKey.isNotBlank() && freshKey != key) {
+                        cachedKey = freshKey
+                        effectiveKey = freshKey
+                        plaintext = runCatching {
+                            String(
+                                TunnelCrypto.decrypt(Base64.getDecoder().decode(blob), freshKey),
+                                Charsets.UTF_8
+                            )
+                        }.getOrNull()
+                    }
+                }
                 val response = if (plaintext == null) {
                     DebugHttpResponse(400, "{\"ok\":false,\"error\":\"bad_envelope\"}")
                 } else {
@@ -112,7 +129,7 @@ class HttpPublicRelayTunnel(
                         DebugHttpResponse(500, "{\"ok\":false,\"error\":\"relay_dispatch_error\"}")
                     }
                 }
-                val responseBlob = encryptResponse(response, key)
+                val responseBlob = encryptResponse(response, effectiveKey)
                 if (responseBlob != null) {
                     runCatching {
                         postJson(

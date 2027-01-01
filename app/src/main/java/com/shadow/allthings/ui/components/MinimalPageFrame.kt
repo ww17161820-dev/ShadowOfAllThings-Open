@@ -82,12 +82,8 @@ fun MinimalPageFrame(
                     ConsciousnessTurnStrip(vm, Modifier.fillMaxWidth().weight(0.26f))
                 }
             }
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(page.label, color = ShadowText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Text(semanticHint(page), color = ShadowMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
-            }
-            SemanticTemplateBar(page)
-            BoxDivider()
+            // 极简平面黑：顶栏已有应用名、底栏已有页名，不再重复标题与说明行；
+            // 一屏只留真实内容与真实入口，发丝线统一归位到各内容区。
             androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
                 content()
             }
@@ -96,75 +92,21 @@ fun MinimalPageFrame(
 }
 
 /**
- * 影子意识本体的回合状态条（仍在顶部 30% 之内，纯文字、平面、无动画）。
- * 四行分别来自唯一权威真源：生命相位 / 用户指令 / 真实发声原话 / 真实执行链末步。
+ * 影子意识本体的单行状态：仍属地图纸 30% 之内，纯文字、平面、无动画。
+ * 相位 / 发声 / 执行来自唯一权威真源，其余细节收进二级，不占一级屏幕。
  */
 @Composable
 private fun ConsciousnessTurnStrip(vm: ShadowViewModel, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 3.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "影子意识 · ${vm.digitalPhase.label}",
-                color = ShadowText, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f), maxLines = 1
-            )
-            Text(if (vm.voiceListening) "正在听" else "轻触说话", color = ShadowMuted, fontSize = 9.5.sp)
-        }
-        Text(
-            "你：${vm.consciousnessCommand.ifBlank { "直接说话或输入指令" }}",
-            color = ShadowMuted, fontSize = 9.sp, maxLines = 1
-        )
-        Text(
-            "它说：${vm.lastSpokenLine.ifBlank { "待命中" }}",
-            color = com.shadow.allthings.ui.theme.ShadowCyan, fontSize = 9.sp, maxLines = 1
-        )
-        Text(
-            "它做：${vm.consciousnessAction.ifBlank { "待命" }}",
-            color = com.shadow.allthings.ui.theme.ShadowViolet, fontSize = 9.sp, maxLines = 1
-        )
-    }
-}
-
-/** 每页按自身语义给出一行说明，让浏览器像浏览器、图书馆像图书馆。 */
-private fun semanticHint(page: Page): String = when (page) {
-    Page.SUBJECT -> "意识 · 本地对话与记忆，端侧 Gemma 3 1B 实时推理"
-    Page.BROWSER -> "浏览器 · 地址栏、网页渲染与本地检索"
-    Page.LINK -> "适配器 · 链路、设备与连接状态"
-    Page.KNOWLEDGE -> "知识库 · 图书馆式目录、书架与全文检索"
-    Page.ARSENAL -> "武器库 · 工具分类、能力清单与调用记录"
-}
-
-/** 极简语义模板条：纯文字标签，无控件、无假交互。 */
-@Composable
-private fun SemanticTemplateBar(page: Page) {
-    val fields = when (page) {
-        Page.SUBJECT -> listOf("对话", "记忆", "推理")
-        Page.BROWSER -> listOf("地址栏", "网页", "前进 / 后退", "刷新")
-        Page.LINK -> listOf("链路", "设备", "状态")
-        Page.KNOWLEDGE -> listOf("目录", "书架", "检索")
-        Page.ARSENAL -> listOf("分类", "工具", "调用")
-    }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        fields.forEach { label ->
-            Text(
-                text = label,
-                color = ShadowMuted,
-                fontSize = 10.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(ShadowSurfaceHigh)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
-        }
+        Text(
+            "${vm.digitalPhase.label} · ${vm.lastSpokenLine.ifBlank { vm.consciousnessAction.ifBlank { "待命" } }}",
+            color = ShadowText, fontSize = 10.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f), maxLines = 1
+        )
+        Text(if (vm.voiceListening) "正在听" else "轻触说话", color = ShadowMuted, fontSize = 9.sp)
     }
 }
 

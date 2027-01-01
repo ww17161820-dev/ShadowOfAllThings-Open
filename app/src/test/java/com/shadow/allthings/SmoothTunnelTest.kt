@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** v5.6.9-installfix：真机通道 keep-alive 背靠背轮询 + 精确文字优先 + 批量动作不绕过铁血门禁 + 启动竞态清理。 */
+/** v5.6.10-keyfix：真机通道 keep-alive 背靠背轮询 + 精确文字优先 + 批量动作不绕过铁血门禁 + 启动竞态清理。 */
 class SmoothTunnelTest {
 
     private fun repoRoot(): File {
@@ -51,7 +51,8 @@ class SmoothTunnelTest {
     fun ui_startup_race_no_longer_logs_uninitialized_errors() {
         assertTrue(src("ui/ShadowViewModel.kt").contains("fun refreshVitals() {\n        if (!AppGraph.ready) return"))
         assertTrue(src("ui/ShadowViewModel.kt").contains("if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note"))
-        assertTrue(src("ui/pages/SubjectScreen.kt").contains("if (com.shadow.allthings.core.AppGraph.ready)"))
+        // 极简首页不再在页面层直接读 AppGraph.world，冷启动守卫集中在 ViewModel
+        assertFalse(src("ui/pages/SubjectScreen.kt").contains("AppGraph.world.graphSnapshot"))
     }
 
     @Test
@@ -70,7 +71,40 @@ class SmoothTunnelTest {
         // 与 5.6.6 可安装版完全一致：不额外启用 v1 签名
         assertFalse(gradle.contains("isV1SigningEnabled"))
         assertFalse(gradle.contains("isV3SigningEnabled"))
-        assertTrue(gradle.contains("versionCode = (System.getenv(\"SHADOW_VERSION_CODE\") ?: \"50507\")"))
-        assertTrue(gradle.contains("\"5.6.9-installfix\""))
+        assertTrue(gradle.contains("versionCode = (System.getenv(\"SHADOW_VERSION_CODE\") ?: \"50508\")"))
+        assertTrue(gradle.contains("\"5.6.10-keyfix\""))
+    }
+
+    @Test
+    fun tunnel_refreshes_rotated_key_without_restart() {
+        val tunnel = src("debug/PublicRelayTunnel.kt")
+        assertTrue(tunnel.contains("var effectiveKey = key"))
+        assertTrue(tunnel.contains("keyProvider()"))
+        assertTrue(tunnel.contains("cachedKey = freshKey"))
+        assertTrue(tunnel.contains("encryptResponse(response, effectiveKey)"))
+    }
+
+    @Test
+    fun minimal_flat_black_ui_has_no_white_on_white_pills_or_decorative_strips() {
+        val visuals = src("ui/holo/HoloVisuals.kt")
+        assertTrue(visuals.contains("val MinimalSurface = Color(0xFF15181D)"))
+        assertTrue(visuals.contains("val MinimalInk = Color(0xFFF2F3F5)"))
+        val frame = src("ui/components/MinimalPageFrame.kt")
+        assertFalse(frame.contains("SemanticTemplateBar(page)"))
+        val home = src("ui/pages/SubjectScreen.kt")
+        assertFalse(home.contains("BrainStatusStrip(vm)"))
+        assertFalse(home.contains("看屏理解 · 端侧决策 · 现学现记"))
+        // 5.6.11 一屏一事：首页一级只承载对话，功能入口全部收进二级；全局平面黑无卡片
+        val shell = src("ui/components/MinimalShell.kt")
+        assertTrue(shell.contains("Box(modifier = modifier.background(ShadowVoid), content = content)"))
+        assertFalse(shell.substringAfter("fun MinimalPageShell(").substringBefore("MinimalFlatCard").contains("RoundedCornerShape"))
+        val root = src("ui/RootScreen.kt")
+        val bottom = root.substringAfter("private fun ShadowBottomBar(")
+            .substringBefore("private fun ConfirmPill(")
+        assertFalse(bottom.contains("RoundedCornerShape"))
+        assertFalse(bottom.contains("p.icon"))
+        val common = src("ui/components/Common.kt")
+        assertTrue(common.contains(".height(1.dp)"))
+        assertFalse(common.substringAfter("fun MinimalCard(").substringBefore("fun Pill(").contains("RoundedCornerShape"))
     }
 }

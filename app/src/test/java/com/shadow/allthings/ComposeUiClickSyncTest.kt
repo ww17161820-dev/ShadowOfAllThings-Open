@@ -255,6 +255,7 @@ class ComposeUiClickSyncTest {
         // 首页：点击「＋ 全部功能」→ 选择数字人分类 → 返回博士
         compose.runOnIdle { vm.switchPage(Page.SUBJECT) }
         compose.waitForIdle()
+        clickFirstText("更多")
         clickFirstText("＋ 全部功能")
         assertTrue("应打开功能中心分类面板", hasVisibleText("常用与调度", substring = true))
         clickFirstText("数字人 · 语音 · 金标")

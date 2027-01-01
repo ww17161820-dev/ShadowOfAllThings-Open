@@ -55,15 +55,22 @@ class CleanOsTest {
         val subject = src("ui/pages/SubjectScreen.kt")
         val main = subject.substringAfter("fun SubjectScreen(vm: ShadowViewModel) {")
             .substringBefore("@Composable\nprivate fun DigitalTaskCard")
-        // 5.6.3：顶部 30% 归外壳图纸与本体回合状态条；内容区只留一行真实入口，对话流吃满剩余高度
-        assertTrue(main.contains("height(if (imeVisible) 26.dp else 46.dp)"))
+        // 5.6.11：顶部 30% 归外壳图纸与本体回合状态条；一级只留「对话流 + 一行输入 + 更多」，
+        // 全部功能入口收进二级 entryDrawer / FunctionCenterPanel，功能零删除。
+        assertTrue(main.contains("var entryDrawer by remember"))
         assertTrue(main.contains("weight(1f)"))
+        val primary = main.substringBefore("// 二级「更多」")
+        assertTrue(primary.contains("CrossPageStatusStrip(vm, \"home\")"))
+        assertFalse(primary.contains("ApexQuickPills"))
+        assertFalse(primary.contains("WorldLivingPanel"))
+        assertFalse(primary.contains("＋ 全部功能"))
+        assertFalse(primary.contains("RoundedCornerShape(50)"))
         assertFalse(main.contains("weight(if (imeVisible) 0.12f else 0.30f)"))
         assertFalse(main.contains("weight(0.70f)"))
         val frame = src("ui/components/MinimalPageFrame.kt")
         assertTrue(frame.contains("val bannerHeight = maxHeight * 0.3f"))
         assertTrue(frame.contains("R.drawable.shadow_consciousness"))
-        // 底部极简交互栏三件套
+        // 二级入口三件套仍然存在，功能一个不少
         assertTrue(main.contains("＋ 全部功能"))
         assertTrue(main.contains("navigationBarsPadding()"))
         assertTrue(main.contains("vm.toggleHandsFree()"))
@@ -186,7 +193,7 @@ class CleanOsTest {
         assertTrue(manifest.contains("android.intent.category.HOME"))
         assertTrue(manifest.contains("android.intent.category.DEFAULT"))
         val gradle = locate("app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50507"))
-        assertTrue(gradle.contains("versionName = \"5.6.9-installfix\""))
+        assertTrue(gradle.contains("versionCode = 50508"))
+        assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
     }
 }
