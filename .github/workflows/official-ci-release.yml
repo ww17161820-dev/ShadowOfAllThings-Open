@@ -296,8 +296,15 @@ jobs:
           # 2026-12-30 run 52774538174：内置 GITHUB_TOKEN（Contents:write）POST /releases 仍被
           # 403 "Resource not accessible by integration" 挡下；改用仓库 ADMIN PAT，secret 缺失时回退内置令牌。
           GH_TOKEN: ${{ secrets.OMNI_RELEASE_PAT || github.token }}
+          FALLBACK_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # 仓库 ADMIN PAT 可能过期（如 401 Bad credentials）：探测失效即回退内置 GITHUB_TOKEN，
+          # 避免硬门禁全绿后仅因上传凭据过期而让整条 CI 变红。
+          if ! curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/user >/dev/null 2>&1; then
+            echo "OMNI_RELEASE_PAT 已失效，回退内置 GITHUB_TOKEN 发布"
+            export GH_TOKEN="${FALLBACK_TOKEN}"
+          fi
           STAGE=/tmp/release-assets
           TAG="v${SHADOW_VERSION_NAME}"
           test -n "$(ls -A "$STAGE")"
