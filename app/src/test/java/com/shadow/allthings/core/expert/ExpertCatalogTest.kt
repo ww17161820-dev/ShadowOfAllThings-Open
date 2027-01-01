@@ -65,6 +65,29 @@ class ExpertCatalogTest {
     }
 
     @Test
+    fun everyProfileIsBoundToARealLocalExecutor() {
+        val c = catalog()
+        // 24,560 目录画像 + 24 P0 专家：全部必须有真实能力绑定，且绑定校验 0 错误
+        val all = c.resident + c.functional
+        assertTrue("目录不应为空", all.isNotEmpty())
+        all.forEach { e ->
+            assertTrue("画像未绑定真实能力：${e.id}", e.bound)
+            val errs = com.shadow.allthings.core.expert.ExpertWorkbench.validate(e)
+            assertTrue("绑定校验失败：${e.id} -> $errs", errs.isEmpty())
+        }
+        val byKind = all.groupBy { it.binding.kind }
+        assertTrue("应存在学科引擎绑定", (byKind[ExpertBindingKind.DISCIPLINE_ENGINE]?.size ?: 0) >= 118)
+        assertTrue("应存在行业卡绑定", (byKind[ExpertBindingKind.INDUSTRY_SCRIPT]?.size ?: 0) >= 97)
+        assertTrue("应存在能力卡/工具绑定", (byKind[ExpertBindingKind.CAPABILITY]?.size ?: 0) >= 30)
+        assertTrue("应存在工具绑定", (byKind[ExpertBindingKind.TOOL]?.size ?: 0) >= 89)
+        c.p0.forEach { e ->
+            assertTrue("P0 专家未绑定：${e.id}", e.bound)
+            val errs = com.shadow.allthings.core.expert.ExpertWorkbench.validate(e)
+            assertTrue("P0 绑定校验失败：${e.id} -> $errs", errs.isEmpty())
+        }
+    }
+
+    @Test
     fun idsAreUniqueAndCategoriesPresent() {
         val c = catalog()
         val ids = c.resident.map { it.id }

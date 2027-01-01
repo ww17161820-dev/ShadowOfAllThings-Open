@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "seed": 20270101,
+  "scope": "offline-capability-coverage",
+  "notice": "固定任务集，用于可复现的离线能力覆盖基准；不是 AndroidWorld 式的在线任务成功率评测。",
+  "tasks": [
+    {"id": "A01", "category": "硬规格", "name": "端侧原版 Gemma 推理内核", "path": "app/src/main/java/com/shadow/allthings/dialog/NativeBrainRuntime.kt", "anchor": "object NativeBrainKernel", "gate": "check_live_wiring.py"},
+    {"id": "A02", "category": "硬规格", "name": "权重与镜像 noCompress 零拷贝", "path": "app/build.gradle.kts", "anchor": "noCompress", "gate": "check_live_wiring.py"},
+    {"id": "A03", "category": "硬规格", "name": "1.28GB 只读权威镜像解析", "path": "app/src/main/java/com/shadow/allthings/data/SystemMirror.kt", "anchor": "class RoRow", "gate": "check_live_wiring.py"},
+    {"id": "A04", "category": "硬规格", "name": "FTS5 海马体检索", "path": "app/src/main/java/com/shadow/allthings/assistant/AssistantCore.kt", "anchor": "FTS5", "gate": "check_live_wiring.py"},
+    {"id": "A05", "category": "页面", "name": "五页名称唯一真源", "path": "app/src/main/java/com/shadow/allthings/core/PageOpenSourceParity.kt", "anchor": "object PageOpenSourceParity", "gate": "check_page_parity.py"},
+    {"id": "A06", "category": "页面", "name": "极简平面黑静态门禁", "path": "scripts/check_page_parity.py", "anchor": "minimal-flat-dark", "gate": "check_page_parity.py"},
+    {"id": "A07", "category": "本体", "name": "顶部 30% 本体既说又做", "path": "app/src/main/java/com/shadow/allthings/core/ConsciousnessIdentity.kt", "anchor": "object ConsciousnessIdentity", "gate": "check_conscious_agent.py"},
+    {"id": "A08", "category": "小窗", "name": "整屏实时镜像小窗", "path": "app/src/main/java/com/shadow/allthings/ui/components/OperationMiniWindow.kt", "anchor": "ScreenCaptureService.currentFrame()", "gate": "check_operation_window.py"},
+    {"id": "A09", "category": "小窗", "name": "点击同步映射与反算", "path": "app/src/main/java/com/shadow/allthings/core/ScreenMirrorMapping.kt", "anchor": "fun map", "gate": "check_operation_window.py", "test": "app/src/test/java/com/shadow/allthings/core/ScreenMirrorMappingTest.kt"},
+    {"id": "A10", "category": "A档P0", "name": "节点失明纯视觉锚点回落", "path": "app/src/main/java/com/shadow/allthings/vision/VisualAnchorFallback.kt", "anchor": "fun plan(", "gate": "check_visual_fallback.py", "test": "app/src/test/java/com/shadow/allthings/vision/VisualAnchorFallbackTest.kt"},
+    {"id": "A11", "category": "A档P0", "name": "主循环接入视觉回落契约", "path": "app/src/main/java/com/shadow/allthings/runtime/UniversalAgentRunner.kt", "anchor": "VisualAnchorFallback.verify()", "gate": "check_visual_fallback.py"},
+    {"id": "A12", "category": "运行时", "name": "通用闭环 observe/execute/reflect", "path": "app/src/main/java/com/shadow/allthings/runtime/UniversalAgentRunner.kt", "anchor": "val step = loop.execute(raw)", "gate": "check_live_wiring.py"},
+    {"id": "A13", "category": "运行时", "name": "独立证据验收防假成功", "path": "app/src/main/java/com/shadow/allthings/runtime/GoalChecker.kt", "anchor": "object GoalChecker", "gate": "check_live_wiring.py"},
+    {"id": "A14", "category": "运行时", "name": "防卡壳与死循环指纹", "path": "app/src/main/java/com/shadow/allthings/runtime/AgentLoopSentinel.kt", "anchor": "class AgentLoopSentinel", "gate": "check_live_wiring.py"},
+    {"id": "A15", "category": "运行时", "name": "上下文确定性压缩", "path": "app/src/main/java/com/shadow/allthings/runtime/ContextCompactor.kt", "anchor": "fun compactObservations", "gate": "check_live_wiring.py"},
+    {"id": "A16", "category": "运行时", "name": "分类重试退避", "path": "app/src/main/java/com/shadow/allthings/data/RetryPolicy.kt", "anchor": "fun shouldRetry", "gate": "check_live_wiring.py"},
+    {"id": "A17", "category": "能力总线", "name": "工具契约与结构化参数", "path": "app/src/main/java/com/shadow/allthings/automation/ToolContracts.kt", "anchor": "object ToolContracts", "gate": "check_live_wiring.py"},
+    {"id": "A18", "category": "能力总线", "name": "动作前安全网与审批", "path": "app/src/main/java/com/shadow/allthings/omni/SafetyNet.kt", "anchor": "object SafetyNet", "gate": "check_live_wiring.py"},
+    {"id": "A19", "category": "能力总线", "name": "逐步轨迹回放账本", "path": "app/src/main/java/com/shadow/allthings/runtime/AgentRunReplay.kt", "anchor": "fun sealOut", "gate": "check_live_wiring.py"},
+    {"id": "A20", "category": "能力总线", "name": "语音流式桥与回合互斥", "path": "app/src/main/java/com/shadow/allthings/voice/VoiceStreamBridge.kt", "anchor": "fun beginTurn", "gate": "check_live_wiring.py"}
+  ]
+}

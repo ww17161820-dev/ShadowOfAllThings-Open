@@ -274,8 +274,8 @@ class WorldLivingOsTest {
 
         // 版本与页面标签
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 50500"))
-        assertTrue(gradle.contains("5.5.0-minimal"))
+        assertTrue(gradle.contains("versionCode = 50501"))
+        assertTrue(gradle.contains("5.6.3-experts"))
         assertEquals("我的世界", Page.SUBJECT.label)
 
         // 0 模型 / 0 云端接口源码扫描（保留浏览器与网页检索）
@@ -343,8 +343,8 @@ class WorldLivingOsTest {
         assertTrue(debugPanel.contains("复制全部"))
         assertTrue(debugPanel.contains("立即吊销并断开"))
         assertTrue(rootScreen.contains("DebugBridgeMonitorBar"))
-        assertTrue(gradle.contains("versionCode = 50500"))
-        assertTrue(gradle.contains("versionName = \"5.5.0-minimal\""))
+        assertTrue(gradle.contains("versionCode = 50501"))
+        assertTrue(gradle.contains("versionName = \"5.6.3-experts\""))
     }
 
     @Test

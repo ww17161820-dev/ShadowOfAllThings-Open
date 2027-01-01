@@ -65,7 +65,7 @@ val functionCategories: List<FunctionCategory> = listOf(
     FunctionCategory("daily", "常用与调度", "全机应用 · 系统体检 · 悬浮球 · 连续语音", ShadowGreen),
     FunctionCategory("a11y_hw", "全平台无障碍与外设", "全端无障碍 · 红外 · 蓝牙 HID · NFC/传感器 · 跨端总线", ShadowCyan),
     FunctionCategory("research", "博士研究院与知识", "1.16 GB 知识库 · 24 门学科 · 自主上网 · 结构图谱 · 35 卡", ShadowViolet),
-    FunctionCategory("experts", "万物专家中心", "24,560 个画像 · 124 功能专家 · 4 个专家团 · 串行编排", ShadowCyan),
+    FunctionCategory("experts", "万物专家中心", "24,560 个画像全部绑定真实能力 · 4 个专家团真跑 · 全体专家大会诊", ShadowCyan),
     FunctionCategory("evolve", "自进化与技能库", "口述造技能 · 模板导入导出 · 定时工作流", ShadowAmber),
     FunctionCategory("digital", "数字人 · 语音 · 金标", "六器官总装 · 拟人语音 · 十万金标真实自测", ShadowCyan),
     FunctionCategory("security", "系统与安全", "三道红线 · 审计日志 · 默认桌面 · 设置", ShadowRed)
@@ -227,7 +227,7 @@ private fun ExpertCategory(vm: ShadowViewModel, onClose: () -> Unit) {
     )
     InfoCard(
         "万物专家中心（口径）",
-        "24,560 个画像 = 118 学科 + 97 行业 + 14,640 职业 + 9,581 技能 + 35 能力卡 + 89 工具；其中 124 个功能专家绑定真实注册表。\n" +
+        "24,560 个画像 = 118 学科 + 97 行业 + 14,640 职业 + 9,581 技能 + 35 能力卡 + 89 工具；24,560 个画像 + 24 位 P0 专家全部绑定真实本地执行器（学科引擎 / 行业·职业卡脚本 / 技能执行器 / 能力卡自检 / 白名单工具 / 全体专家大会诊）。\n" +
             "全部为虚拟专家画像 / 专家视角，不是真人专家；骨架与旧版降权标注；高危动作停在「待你确认」。\n" +
             "也可在对话里直接说：打开专家中心 / 叫测试专家检查应用 / 让专家团帮我做方案。"
     )

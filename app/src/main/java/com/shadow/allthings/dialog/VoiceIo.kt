@@ -147,7 +147,7 @@ class VoiceIo(private val context: Context) {
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 // 不强制离线：vivo 在线中文识别明显强于端侧离线包，「听不到→你好，听得到吗？」
                 // 这类纠错多出在离线模型上；联网时让系统走在线识别，断网再由系统自身回落。
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("VoiceIo") {

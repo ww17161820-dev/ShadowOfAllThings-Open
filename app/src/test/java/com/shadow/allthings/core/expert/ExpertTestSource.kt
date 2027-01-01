@@ -26,8 +26,9 @@ class ExpertTestSource(
     }
 
     override fun industries(): List<ExpertSeed> = (1..97).map { i ->
+        val code = "%02d".format(i)
         ExpertSeed(
-            id = "industry:i$i", rawId = "i$i", name = "行业$i 画像",
+            id = "industry:i$i", rawId = code, name = "行业$i 画像",
             family = ExpertFamily.BACKEND_OPS,
             sourceKind = ExpertSourceKind.INDUSTRY,
             sourceAsset = "industry_cards.pack",

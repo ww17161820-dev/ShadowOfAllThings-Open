@@ -949,6 +949,50 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
     var expertTeamRunning by mutableStateOf(false)
         private set
 
+
+    // ---------------- 专家芯片：把专家召唤进对话 ----------------
+    /** 已召唤进对话的专家；不为空时，用户消息由该专家绑定的真实本地执行器接单。 */
+    var pinnedExpert by mutableStateOf<com.shadow.allthings.core.expert.ExpertEntry?>(null)
+    var expertPickerOpen by mutableStateOf(false)
+
+    /** 召唤专家进对话（医院式：叫号入会，随时可摘）。 */
+    fun pinExpert(entry: com.shadow.allthings.core.expert.ExpertEntry) {
+        pinnedExpert = entry
+        expertPickerOpen = false
+        appendShadow("🧑‍⚕️ 已召唤「${entry.name}」进对话；绑定能力：${entry.bindingLabel}。接下来你说的话由它的真实本地执行器接单。")
+    }
+
+    /** 摘掉专家芯片，回归主脑接单。 */
+    fun clearPinnedExpert() {
+        val n = pinnedExpert?.name ?: return
+        pinnedExpert = null
+        appendShadow("「$n」已退出对话，回归主脑接单。")
+    }
+
+    /** 专家选择器检索（常驻目录，轻量）。 */
+    fun searchExpertsForPicker(query: String): List<com.shadow.allthings.core.expert.ExpertEntry> =
+        runCatching { expertCenterRepo.catalog().searchResident(query, limit = 12).map { it.entry } }
+            .getOrDefault(emptyList())
+
+    private fun sendToPinnedExpert(text: String) {
+        val expert = pinnedExpert ?: return
+        messages = messages + ChatMessage(0, ChatMessage.ROLE_USER, "【${expert.name}】$text", System.currentTimeMillis())
+        thinking = true
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching { expertCenterRepo.runWorkbench(expert, text) }.getOrElse {
+                    com.shadow.allthings.core.expert.ExpertWorkbench.Outcome(
+                        false, "工作台异常",
+                        "${it.javaClass.simpleName}: ${it.message.orEmpty().take(120)}",
+                        com.shadow.allthings.core.expert.ExpertEvidence.UNVERIFIED
+                    )
+                }
+            }
+            thinking = false
+            appendShadow("【${expert.name} · ${outcome.executor}】\n${outcome.render()}")
+        }
+    }
+
     private val expertCenterRepo by lazy {
         com.shadow.allthings.core.expert.ExpertCenterRepository(getApplication())
     }
@@ -1988,6 +2032,12 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         // P1-8：超长输入截断至 4096 字符，避免主线程被百万字文本拖死
         val rawText = if (composed.length > 4096) composed.take(4096) else composed
         if (rawText.isBlank()) return
+        // 专家芯片：已召唤的专家优先接单，走它绑定的真实本地执行器（不经主脑分流）
+        if (pinnedExpert != null) {
+            input = ""
+            sendToPinnedExpert(rawText)
+            return
+        }
         // v5.1 阶段 7：数字人条件反射弧 + 全脑工作空间广播（只做观测与遥测，不改变原有业务分支）
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             if (com.shadow.allthings.omni.OmniCapabilityFabric.isReady()) {

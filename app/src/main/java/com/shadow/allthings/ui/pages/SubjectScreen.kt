@@ -355,6 +355,48 @@ fun SubjectScreen(vm: ShadowViewModel) {
                             )
                         }
                     }
+                    // 专家芯片行（医院式叫号）：召唤专家进对话，芯片可摘
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val pinned = vm.pinnedExpert
+                        if (pinned != null) {
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(ShadowViolet.copy(alpha = 0.18f))
+                                    .border(1.dp, ShadowViolet, RoundedCornerShape(16.dp))
+                                    .clickable { vm.clearPinnedExpert() }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    "${pinned.name} · 接单中 ✕",
+                                    color = ShadowViolet, fontSize = 10.5.sp, fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(ShadowSurfaceHigh)
+                                .border(1.dp, ShadowCyan.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                .clickable { vm.expertPickerOpen = true }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                if (pinned == null) "＋ 召唤专家" else "换一位",
+                                color = ShadowCyan, fontSize = 10.5.sp, maxLines = 1
+                            )
+                        }
+                        Text(
+                            if (pinned == null) "专家可随时叫进来干活，说话就由它接单" else "对话由「${pinned.name}」绑定的真实执行器接单",
+                            color = ShadowMuted, fontSize = 9.5.sp, maxLines = 1
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
@@ -426,6 +468,90 @@ fun SubjectScreen(vm: ShadowViewModel) {
                 onSelect = { universeCategory = it },
                 onClose = { universePanel = false }
             )
+        }
+    }
+
+    // 召唤专家选择器（医院式叫号）：从 24,560 画像常驻目录挑一位拉进对话
+    if (vm.expertPickerOpen) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { vm.expertPickerOpen = false }) {
+            var q by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+            var results by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf(vm.searchExpertsForPicker(""))
+            }
+            Column(
+                Modifier
+                    .fillMaxWidth(0.94f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF1E2126))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .padding(14.dp)
+            ) {
+                Text("召唤专家进对话", color = ShadowViolet, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    "选中后芯片挂在输入框上方；你说的话由该专家绑定的真实本地执行器接单，回执原样展示。",
+                    color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = {
+                        q = it
+                        results = vm.searchExpertsForPicker(it)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("搜专家 / 职业 / 技能 / 学科，如 测试、法律、Python", fontSize = 9.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = ShadowSurfaceHigh,
+                        unfocusedContainerColor = ShadowSurfaceHigh,
+                        focusedIndicatorColor = ShadowViolet.copy(alpha = 0.5f),
+                        unfocusedIndicatorColor = Color.Transparent,
+                        cursorColor = ShadowCyan
+                    )
+                )
+                Spacer(Modifier.height(8.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(260.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    if (results.isEmpty()) {
+                        Text("没有命中，换个关键词。", color = ShadowMuted, fontSize = 10.sp)
+                    } else {
+                        results.forEach { e ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { vm.pinExpert(e) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(e.name, color = Color(0xFFF2F3F5), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        e.bindingLabel + " · " + (if (e.offline) "离线可用" else "需联网"),
+                                        color = ShadowMuted, fontSize = 9.sp, maxLines = 1
+                                    )
+                                }
+                                Text("召唤", color = ShadowViolet, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ShadowSurfaceHigh)
+                            .clickable { vm.expertPickerOpen = false }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) { Text("关闭", color = ShadowMuted, fontSize = 10.5.sp) }
+                }
+            }
         }
     }
 }

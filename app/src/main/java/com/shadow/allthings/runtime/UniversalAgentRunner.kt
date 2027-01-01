@@ -6,6 +6,8 @@ import com.shadow.allthings.core.HeavyWork
 import com.shadow.allthings.diagnostics.ErrorCenter
 import com.shadow.allthings.voice.VoiceTurnGate
 import com.shadow.allthings.voice.VoiceTurnSource
+import com.shadow.allthings.vision.ScreenCaptureService
+import com.shadow.allthings.vision.VisualAnchorFallback
 import com.shadow.allthings.vision.VisionHub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -189,8 +191,11 @@ object UniversalAgentRunner {
     }
 
     /**
-     * 按语义锚点执行单个动作：不写死包名、不写死坐标、不做 fixed 脚本。
-     * 对标 ARTEMIS 三路定位：先无障碍树按文本/描述找节点，失败才由服务自身做像素级兜底。
+     * 按语义锚点执行单个动作：不写死包名、不写死坐标白名单、不做 fixed 脚本。
+     * 对标 ARTEMIS 三路定位 + AppAgent/Mobile-Agent 的 Set-of-Mark 纯视觉路线：
+     * 先无障碍树按文本/描述找节点；节点失明时由 [VisualAnchorFallback] 从真实画面
+     * 找 OCR/图标锚点，坐标显式换算回真机像素后才允许注入；整屏无节点且画面无命中时
+     * 才采信模型自带的归一化坐标。任何一路都拿不到可靠锚点就不点，如实回报。
      */
     private suspend fun act(d: UniversalExperienceLoop.Decision): String =
         withContext(Dispatchers.Main.immediate) {
@@ -207,9 +212,35 @@ object UniversalAgentRunner {
                             t.equals(label, true) || desc.equals(label, true) ||
                                 t.contains(label, true) || desc.contains(label, true)
                         }
-                        if (node == null) "未找到语义锚点「$label」"
-                        else if (service.clickNode(node)) "已点击锚点「$label」"
-                        else "锚点「$label」点击未生效"
+                        if (node != null) {
+                            if (service.clickNode(node)) "已点击锚点「$label」" else "锚点「$label」点击未生效"
+                        } else {
+                            // 无障碍树失明（Canvas / 游戏 / 纯图标 / 自绘界面）→ 纯视觉回落。
+                            // 画面来自已有投屏连续帧或无障碍原生缩略帧，坐标一律显式换算回真机像素。
+                            val (candidates, frameSize) = VisualAnchorFallback.collect()
+                            val metrics = service.resources.displayMetrics
+                            val blind = AccessibilityBridge.snapshot()?.elements.isNullOrEmpty()
+                            when (val p = VisualAnchorFallback.plan(
+                                label, candidates, blind, d.nx, d.ny,
+                                metrics.widthPixels, metrics.heightPixels
+                            )) {
+                                is VisualAnchorFallback.Plan.Visual -> {
+                                    val pt = VisualAnchorFallback.toScreen(
+                                        p.candidate.x, p.candidate.y,
+                                        frameSize.first, frameSize.second,
+                                        metrics.widthPixels, metrics.heightPixels
+                                    )
+                                    if (pt == null) "视觉锚点坐标换算失败，未点击"
+                                    else if (service.tap(pt.first, pt.second)) {
+                                        "视觉回落命中「${p.candidate.label}」@${pt.first.toInt()},${pt.second.toInt()}（${p.candidate.source}）"
+                                    } else "视觉回落点击未生效"
+                                }
+                                is VisualAnchorFallback.Plan.Coordinate ->
+                                    if (service.tap(p.x, p.y)) "无节点纯视觉坐标回落" else "坐标回落点击未生效"
+                                VisualAnchorFallback.Plan.None ->
+                                    "未找到语义锚点「$label」，视觉回落亦无可靠命中，未点击"
+                            }
+                        }
                     }
                     is UniversalExperienceLoop.Decision.Type -> {
                         val node = service.findNode { n -> n.isEditable && n.isEnabled }
@@ -235,6 +266,7 @@ object UniversalAgentRunner {
         issues += UniversalAgentLoop(goal = "verify").verify()
         issues += VoiceTurnGate().verify()
         issues += GoalChecker.verify()
+        issues += VisualAnchorFallback.verify()
         return issues
     }
 }

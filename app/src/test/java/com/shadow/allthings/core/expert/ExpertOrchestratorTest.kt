@@ -133,16 +133,19 @@ class ExpertOrchestratorTest {
     }
 
     @Test
-    fun advisorOnlyTeamProducesAdvisorySteps() {
+    fun contentTeamAlsoBindsRealLocalExecution() {
         val c = catalog()
-        val run = ExpertOrchestrator.run("写一段产品介绍", c, teamId = "team:content")
-        val advisory = run.steps.filter { it.status == ExpertStepStatus.ADVISORY }
-        assertTrue("内容团应有顾问建议步骤", advisory.isNotEmpty())
-        advisory.forEach {
-            assertTrue(it.output.contains("顾问建议"))
-            assertTrue(it.output.contains("未调用任何工具"))
+        val calls = ArrayList<String>()
+        val workbench: (ExpertEntry, String) -> ExpertWorkbench.Outcome = { e, g ->
+            calls += e.id
+            ExpertWorkbench.Outcome(true, "全体专家大会诊", "会诊：$g", ExpertEvidence.LOCAL_KB)
         }
-        assertTrue(run.steps.none { it.status == ExpertStepStatus.NEEDS_CONFIRM })
+        val run = ExpertOrchestrator.run("写一段产品介绍", c, teamId = "team:content", workbench = workbench)
+        assertTrue("内容团成员也必须走真实执行器", calls.isNotEmpty())
+        val advisory = run.steps.filter { it.status == ExpertStepStatus.ADVISORY }
+        assertTrue("不再输出空转顾问建议步骤", advisory.isEmpty())
+        assertTrue("内容团成员全部绑定真实能力", c.find("expert:p0:copy_director")!!.bound)
+        assertTrue(run.steps.any { it.title.contains("会诊") || it.title.contains("工作台") })
     }
 
     @Test

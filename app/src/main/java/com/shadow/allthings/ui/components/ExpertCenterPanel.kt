@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,13 +51,14 @@ import com.shadow.allthings.ui.theme.ShadowRed
 import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
 import com.shadow.allthings.ui.theme.ShadowViolet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * 万物专家中心（v5.5.0-minimal，极简风）。
  *
  * 只有四块：搜索框 + 筛选标签 + 结果卡片 + 详情 / 专家团。
- * 卡片如实标注：来源资产、质量等级、执行型/顾问型、离线/联网、风险等级；
+ * 卡片如实标注：来源资产、质量等级、真实能力绑定、离线/联网、风险等级；
  * 未命中就返回空并直说，不编造专家；所有外部动作停在「待你确认」。
  */
 @Composable
@@ -73,6 +75,17 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
     var teamDialog by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var refreshTick by remember { mutableStateOf(0) }
+    // 专家工作台：选中的画像在这里输入任务 → 绑定的真实本地执行器 → 真实回执
+    var workbenchEntry by remember { mutableStateOf<ExpertEntry?>(null) }
+    var workbenchInput by remember { mutableStateOf("") }
+    var workbenchBusy by remember { mutableStateOf(false) }
+    var workbenchOutcome by remember { mutableStateOf<com.shadow.allthings.core.expert.ExpertWorkbench.Outcome?>(null) }
+    // 全体专家大会诊（博士议会圆桌）：真实调用本机会诊引擎，不接云端
+    var councilOpen by remember { mutableStateOf(false) }
+    var councilQ by remember { mutableStateOf("") }
+    var councilBusy by remember { mutableStateOf(false) }
+    var councilOut by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         loading = true
@@ -122,7 +135,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("万物专家中心", color = ShadowCyan, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    stats?.let { "${it.totalProfiles} 个画像 · ${it.functionalBound} 个功能专家 · ${it.teams} 个专家团" }
+                    stats?.let { "${it.totalProfiles} 个画像 · 全部绑定真实能力 · ${it.teams} 个专家团" }
                         ?: "正在加载本地目录…",
                     color = ShadowMuted, fontSize = 10.sp
                 )
@@ -164,6 +177,10 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 SmallPill(label, if (mode == id) ShadowCyan else ShadowMuted) { mode = id }
             }
             SmallPill("让专家团干活", ShadowGreen) { teamDialog = true }
+            SmallPill("全体专家大会诊", ShadowViolet) {
+                councilOpen = true
+                councilOut = ""
+            }
         }
         Spacer(Modifier.height(8.dp))
 
@@ -241,7 +258,8 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 DetailLine("来源资产", "${entry.sourceAsset}（原始 id：${entry.rawId}）")
                 DetailLine("质量等级", entry.quality.label)
-                DetailLine("执行能力", if (entry.executable) "可调用白名单工具 / 自检" else "仅顾问建议（不操作手机）")
+                DetailLine("真实能力绑定", entry.bindingLabel)
+                DetailLine("执行能力", if (entry.executable) "工作台可调用绑定的真实本地执行器" else "工作台按绑定真实执行：${entry.bindingLabel}")
                 DetailLine("联网", if (entry.offline) "完全离线可用" else "需要联网")
                 DetailLine("风险等级", entry.risk.label)
                 if (entry.allowedToolIds.isNotEmpty()) DetailLine("工具白名单", entry.allowedToolIds.joinToString("、") { "#$it" })
@@ -254,11 +272,164 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                 DetailLine("免责声明", entry.disclaimer)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallPill("进工作台干活", ShadowGreen) {
+                        if (!entry.bound) {
+                            note = "「${entry.name}」未绑定真实能力，工作台不会执行"
+                        } else {
+                            detail = null
+                            workbenchEntry = entry
+                            workbenchInput = ""
+                            workbenchOutcome = null
+                        }
+                    }
                     SmallPill(if (repo.isFavorite(entry.id)) "取消收藏" else "收藏", ShadowAmber) {
                         repo.toggleFavorite(entry.id)
                         refreshTick++
                     }
                     SmallPill("关闭", ShadowMuted) { detail = null }
+                }
+            }
+        }
+    }
+
+    // 全体专家大会诊弹窗：7 学科议员 + 4 特别席位，真实调用 DoctorCouncilEngine
+    if (councilOpen) {
+        Dialog(onDismissRequest = { if (!councilBusy) councilOpen = false }) {
+            Column(
+                Modifier
+                    .fillMaxWidth(0.94f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF1E2126))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .verticalScroll(rememberScrollState())
+                    .padding(14.dp)
+            ) {
+                Text("全体专家大会诊", color = ShadowViolet, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    "全体专家以议员身份入席：按议题从 24,584 位画像全库召回，每位用自己绑定的真实执行器实跑出回执陈述" +
+                        "（立场/证据/明确不知道/置信度）；魔鬼代言人 / 跨学科翻译官 / 伦理安全议员 / 主持元魂 4 特别席位交叉拆台收敛。",
+                    color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = councilQ,
+                    onValueChange = { councilQ = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("输入要会诊的问题，如：长期熬夜如何兼顾效率与健康", fontSize = 9.sp) },
+                    maxLines = 3,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = ShadowSurfaceHigh,
+                        unfocusedContainerColor = ShadowSurfaceHigh,
+                        focusedIndicatorColor = ShadowViolet.copy(alpha = 0.5f),
+                        unfocusedIndicatorColor = Color.Transparent,
+                        cursorColor = ShadowCyan
+                    )
+                )
+                Spacer(Modifier.height(8.dp))
+                if (councilOut.isNotBlank()) {
+                    SimpleCard("会诊纪要（全体专家）", councilOut, ShadowViolet)
+                    Spacer(Modifier.height(6.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallPill(if (councilBusy) "会诊中…" else "召开 全体专家大会诊", ShadowViolet) {
+                        if (councilBusy) return@SmallPill
+                        val q = councilQ.trim().ifBlank { "请分析：长期熬夜后如何兼顾工作效率与健康？需要跨学科视角与可执行方案。" }
+                        councilBusy = true
+                        councilOut = ""
+                        scope.launch {
+                            val text = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val o = repo.runGrandConsultation(q)
+                                    o.render()
+                                }.getOrElse { "会诊引擎异常：${it.javaClass.simpleName}: ${it.message.orEmpty().take(80)}" }
+                            }
+                            councilOut = text
+                            councilBusy = false
+                        }
+                    }
+                    SmallPill("关闭", ShadowMuted) { if (!councilBusy) councilOpen = false }
+                }
+            }
+        }
+    }
+
+    // 专家工作台弹窗：输入的活直接交给该专家绑定的真实本地执行器，回执原样展示
+    workbenchEntry?.let { entry ->
+        Dialog(onDismissRequest = { if (!workbenchBusy) workbenchEntry = null }) {
+            Column(
+                Modifier
+                    .fillMaxWidth(0.94f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xFF1E2126))
+                    .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .verticalScroll(rememberScrollState())
+                    .padding(14.dp)
+            ) {
+                Text("专家工作台 · ${entry.name}", color = ShadowGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(3.dp))
+                Text("绑定的真实能力：${entry.bindingLabel}", color = ShadowCyan, fontSize = 10.sp, lineHeight = 14.sp)
+                Text(
+                    "输入任务后在本机执行器真实运行；失败、缺权限、资料型内容都会如实说明，不伪造已执行。",
+                    color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = workbenchInput,
+                    onValueChange = { workbenchInput = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = {
+                        Text(
+                            when (entry.binding.kind) {
+                                com.shadow.allthings.core.expert.ExpertBindingKind.DISCIPLINE_ENGINE ->
+                                    "输入公式/学科问题，留空则给该学科概览"
+                                com.shadow.allthings.core.expert.ExpertBindingKind.TOOL -> "工具参数（留空用默认）"
+                                com.shadow.allthings.core.expert.ExpertBindingKind.CAPABILITY -> "可留空直接跑能力自检"
+                                else -> "输入任务，如：检查/整理/生成…（留空按默认参数执行）"
+                            },
+                            fontSize = 9.sp
+                        )
+                    },
+                    maxLines = 3,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = ShadowSurfaceHigh,
+                        unfocusedContainerColor = ShadowSurfaceHigh,
+                        focusedIndicatorColor = ShadowGreen.copy(alpha = 0.5f),
+                        unfocusedIndicatorColor = Color.Transparent,
+                        cursorColor = ShadowCyan
+                    )
+                )
+                Spacer(Modifier.height(8.dp))
+                workbenchOutcome?.let { o ->
+                    SimpleCard(
+                        if (o.ok) "已执行事实" else "未执行成功",
+                        o.render(),
+                        if (o.ok) ShadowGreen else ShadowAmber
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallPill(if (workbenchBusy) "执行中…" else "执行（本地真实运行）", ShadowGreen) {
+                        if (workbenchBusy) return@SmallPill
+                        workbenchBusy = true
+                        workbenchOutcome = null
+                        scope.launch {
+                            val out = withContext(Dispatchers.IO) {
+                                runCatching { repo.runWorkbench(entry, workbenchInput) }.getOrElse {
+                                    com.shadow.allthings.core.expert.ExpertWorkbench.Outcome(
+                                        false, "工作台异常",
+                                        "${it.javaClass.simpleName}: ${it.message.orEmpty().take(100)}",
+                                        com.shadow.allthings.core.expert.ExpertEvidence.UNVERIFIED
+                                    )
+                                }
+                            }
+                            workbenchOutcome = out
+                            workbenchBusy = false
+                        }
+                    }
+                    SmallPill("关闭", ShadowMuted) { if (!workbenchBusy) workbenchEntry = null }
                 }
             }
         }

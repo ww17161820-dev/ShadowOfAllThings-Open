@@ -22,7 +22,7 @@ fun interface ExpertToolExecutor {
  *  - 每个专家只能调用自己白名单里的工具（[gateTool]）；白名单外的工具直接拦截；
  *  - 高风险动作（转账/支付、删除清空、安装卸载、授权限、改系统设置、覆盖写文件、底层直连等）
  *    先经 [RiskTriplePolicy] 与 [HighRiskPolicy] 判定，命中即停在「待你确认」，绝不自动执行；
- *  - 顾问型专家、没有真实执行器时，只能输出「顾问建议 / 未验证」，不假装已经操作手机。
+ *  - 顾问型专家、没有真实执行器时，只能输出「未验证」，不假装已经操作手机。
  */
 object ExpertOrchestrator {
 
@@ -87,7 +87,8 @@ object ExpertOrchestrator {
         goal: String,
         catalog: ExpertCatalog,
         teamId: String? = null,
-        executor: ExpertToolExecutor? = null
+        executor: ExpertToolExecutor? = null,
+        workbench: ((ExpertEntry, String) -> ExpertWorkbench.Outcome)? = null
     ): ExpertTeamRun {
         val started = System.currentTimeMillis()
         val g = goal.trim()
@@ -160,24 +161,6 @@ object ExpertOrchestrator {
         val pendingConfirm = ArrayList<String>()
         for (e in assignable) {
             if (e.id == lead.id) continue
-            if (e.advisoryOnly) {
-                steps += ExpertTeamStep(
-                    index = ++index,
-                    expertId = e.id,
-                    expertName = e.name,
-                    title = "${e.name} · 顾问建议",
-                    mode = "串行",
-                    status = ExpertStepStatus.ADVISORY,
-                    evidence = listOf(ExpertEvidence.MODEL_ADVICE),
-                    output = buildString {
-                        append("【顾问建议】未调用任何工具，未操作手机。\n")
-                        append("方法论：").append(e.methodology.joinToString("；")).append("\n")
-                        append("能力边界：").append(e.boundary)
-                    }
-                )
-                continue
-            }
-            // 执行型专家
             val caps = e.allowedCapabilityIds
             val tools = e.allowedToolIds
             if (risk.requiresConfirm) {
@@ -222,6 +205,23 @@ object ExpertOrchestrator {
                 }
                 continue
             }
+            // 所有画像都已绑定真实本地能力（学科引擎 / 行业卡 / 职业卡 / 技能执行器 / 能力卡自检 /
+            // 全体专家大会诊）：工作台回调存在就真实执行并回执；失败照实标注，不假装成功。
+            if (workbench != null && e.bound) {
+                val outcome = runCatching { workbench(e, g) }.getOrElse {
+                    ExpertWorkbench.Outcome(false, "工作台异常", "${it.javaClass.simpleName}: ${it.message.orEmpty().take(100)}",
+                        ExpertEvidence.UNVERIFIED)
+                }
+                steps += ExpertTeamStep(
+                    index = ++index, expertId = e.id, expertName = e.name,
+                    title = if (e.binding.kind == ExpertBindingKind.COUNCIL) "${e.name} · 全体专家大会诊" else "${e.name} · 工作台执行", mode = "串行",
+                    toolIds = tools, capabilityIds = caps,
+                    status = if (outcome.ok) ExpertStepStatus.DONE else ExpertStepStatus.UNVERIFIED,
+                    evidence = if (outcome.ok) listOf(outcome.evidence) else listOf(ExpertEvidence.UNVERIFIED),
+                    output = "【绑定】${e.bindingLabel}\n" + outcome.render()
+                )
+                continue
+            }
             // 没有执行器 / 仅绑定能力卡：如实标「未验证」，不假装执行
             steps += ExpertTeamStep(
                 index = ++index, expertId = e.id, expertName = e.name,
@@ -260,14 +260,14 @@ object ExpertOrchestrator {
             title = "安全 / QA 复核",
             mode = "串行",
             status = if (hasPending) ExpertStepStatus.NEEDS_CONFIRM else if (hasBlocked) ExpertStepStatus.BLOCKED else ExpertStepStatus.DONE,
-            evidence = if (hasPending) listOf(ExpertEvidence.EXECUTED_FACT, ExpertEvidence.NEEDS_CONFIRM) else listOf(ExpertEvidence.EXECUTED_FACT),
+            evidence = if (hasPending) listOf(ExpertEvidence.MODEL_ADVICE, ExpertEvidence.NEEDS_CONFIRM) else listOf(ExpertEvidence.MODEL_ADVICE),
             output = reviewOutput,
             requiresConfirm = hasPending
         )
 
         val risks = ArrayList<String>()
         risks += "本地没有真并行，专家步骤为串行执行"
-        risks += "顾问型专家只给方法论和建议，未执行任何系统操作"
+        risks += "专家中心画像统一走 全体专家大会诊等真实本地执行器；工具白名单外的动作一律拦截"
         if (!executed) risks += "本次没有真实工具执行结果，所有输出均为建议或未验证内容"
         if (hasPending) risks += "存在待你确认的高风险动作，确认前不会执行"
         if (hasBlocked) risks += "存在被白名单拦截的工具调用"

@@ -159,11 +159,36 @@ class ExpertCenterRepository(private val context: Context) {
     fun auditLines(limit: Int = 10): List<String> =
         prefs.getString("audit", "").orEmpty().split('\n').filter { it.isNotBlank() }.take(limit.coerceIn(1, 50))
 
+    /**
+     * 专家工作台：选中的专家直接进工作台干活——输入任务，按它的真实能力绑定
+     * （能力卡自检 / 原生工具 / 学科引擎 / 行业卡脚本 / 职业卡脚本 / 技能执行器）真实执行并回执。
+     * 调用方应在 IO 线程执行；未执行成功会如实返回原因，不假装完成。
+     */
+    suspend fun runWorkbench(entry: ExpertEntry, input: String): ExpertWorkbench.Outcome {
+        val outcome = ExpertWorkbench.run(context, entry, input)
+        appendAudit(
+            "专家工作台「${entry.name}」${entry.bindingLabel} 输入「${input.take(30).replace('\n', ' ')}」→ " +
+                (if (outcome.ok) "已执行" else "未执行成功") + "（${outcome.executor}）"
+        )
+        return outcome
+    }
+
+    /** 全体专家大会诊：全库画像按议题召回入席，每位以真实执行器回执陈述；写本地审计。 */
+    suspend fun runGrandConsultation(query: String): ExpertWorkbench.Outcome {
+        val outcome = ExpertWorkbench.runGrandConsultation(context, query)
+        appendAudit(
+            "全体专家大会诊「" + query.take(30).replace('\n', ' ') + "」→ " +
+                (if (outcome.ok) "已召开" else "未成会") + "（" + outcome.executor + "）"
+        )
+        return outcome
+    }
+
     // ---------------- 专家团执行 ----------------
 
     /**
      * 运行专家团：本地串行执行；工具调用只经白名单，高危动作停在待确认并写本地审计记录。
-     * 注意：调用方应在 IO 线程执行（内部用 runBlocking 调 ToolRegistry 的 suspend 接口）。
+     * 绑定能力卡的专家与四类目录画像走专家工作台真实执行；没有执行结果时如实标注未验证。
+     * 注意：调用方应在 IO 线程执行（内部用 runBlocking 调 ToolRegistry / 工作台的 suspend 接口）。
      */
     fun runTeam(goal: String, teamId: String? = null): ExpertTeamRun {
         val catalog = catalog()
@@ -173,7 +198,10 @@ class ExpertCenterRepository(private val context: Context) {
             // 这里只可能走到非高危、白名单内的工具（高危在编排层已拦为待确认）。
             runBlocking { ToolRegistry.execute(tool, arg = g.take(80), confirmed = false) }
         }
-        val run = ExpertOrchestrator.run(goal, catalog, teamId, executor)
+        val workbench: (ExpertEntry, String) -> ExpertWorkbench.Outcome = { expert, g ->
+            runBlocking { ExpertWorkbench.run(context, expert, g) }
+        }
+        val run = ExpertOrchestrator.run(goal, catalog, teamId, executor, workbench)
         val pending = run.steps.filter { it.requiresConfirm }
         if (pending.isNotEmpty()) {
             appendAudit("专家团「${run.teamName}」目标「${goal.take(40)}」拦截 ${pending.size} 个高风险动作（待用户确认），未自动执行")
