@@ -15,10 +15,10 @@ android {
         applicationId = "com.shadow.allthings"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50506").toInt() // 版本唯一真源；env 可覆盖
-        versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.8-keepalive"
-        // versionCode = 50506
-        // versionName = "5.6.8-keepalive"
+        versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50507").toInt() // 版本唯一真源；env 可覆盖
+        versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.9-installfix"
+        // versionCode = 50507
+        // versionName = "5.6.9-installfix"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 默认只出 arm64 正式包；云端 E2E 用 -PshadowAbis=x86_64 出同源 x86_64 包，
@@ -56,6 +56,10 @@ android {
             storePassword = System.getenv("SHADOW_STORE_PASSWORD")
             keyAlias = "shadow"
             keyPassword = System.getenv("SHADOW_KEY_PASSWORD") ?: System.getenv("SHADOW_STORE_PASSWORD")
+            // v5.6.9：启用 v1(JAR)+v2 全签名方案，兼容 vivo/OPPO 等厂商安装器的证书读取；
+            // 证书本体仍是 shadow-release.jks，与历史版本完全一致，无缝覆盖升级。
+            isV1SigningEnabled = true
+            isV2SigningEnabled = true
         }
     }
 

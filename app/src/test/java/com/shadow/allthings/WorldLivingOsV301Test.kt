@@ -243,8 +243,8 @@ class WorldLivingOsV301Test {
         assertTrue(vm.contains("livingNote("))
         assertTrue(panel.contains("局域网同步"))
         assertTrue(panel.contains("生命时间线"))
-        assertTrue(gradle.contains("versionCode = 50506"))
-        assertTrue(gradle.contains("versionName = \"5.6.8-keepalive\""))
+        assertTrue(gradle.contains("versionCode = 50507"))
+        assertTrue(gradle.contains("versionName = \"5.6.9-installfix\""))
 
         val violations = LivingIronLaw.scan(mainJava, includeBuildScript = true)
         assertTrue("发现外部模型/云端残留：$violations", violations.isEmpty())

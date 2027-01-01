@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** v5.6.8-keepalive：真机通道 keep-alive 背靠背轮询 + 精确文字优先 + 批量动作不绕过铁血门禁 + 启动竞态清理。 */
+/** v5.6.9-installfix：真机通道 keep-alive 背靠背轮询 + 精确文字优先 + 批量动作不绕过铁血门禁 + 启动竞态清理。 */
 class SmoothTunnelTest {
 
     private fun repoRoot(): File {
@@ -61,5 +61,15 @@ class SmoothTunnelTest {
         assertTrue(a11y.contains("精确文字优先"))
         assertTrue(a11y.contains("text.equals(a.trim(), true)"))
         assertTrue(a11y.contains("exact || tapNode"))
+    }
+
+    @Test
+    fun release_uses_v1_v2_full_signing_with_same_certificate() {
+        val gradle = File(repoRoot(), "app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("shadow-release.jks"))
+        assertTrue(gradle.contains("isV1SigningEnabled = true"))
+        assertTrue(gradle.contains("isV2SigningEnabled = true"))
+        assertTrue(gradle.contains("versionCode = (System.getenv(\"SHADOW_VERSION_CODE\") ?: \"50507\")"))
+        assertTrue(gradle.contains("\"5.6.9-installfix\""))
     }
 }
