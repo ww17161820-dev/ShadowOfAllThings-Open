@@ -151,7 +151,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             label = { Text("搜索专家 / 功能 / 职业 / 技能，如 测试、数据、法律、Android", fontSize = 9.sp) },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(0.dp),
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = ShadowSurfaceHigh,
                 unfocusedContainerColor = ShadowSurfaceHigh,
@@ -246,9 +246,9 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth(0.94f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color(0xFF1E2126))
-                    .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(14.dp)
             ) {
@@ -298,9 +298,9 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth(0.94f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color(0xFF1E2126))
-                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(14.dp)
             ) {
@@ -318,7 +318,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("输入要会诊的问题，如：长期熬夜如何兼顾效率与健康", fontSize = 9.sp) },
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = ShadowSurfaceHigh,
                         unfocusedContainerColor = ShadowSurfaceHigh,
@@ -361,9 +361,9 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth(0.94f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color(0xFF1E2126))
-                    .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(14.dp)
             ) {
@@ -392,7 +392,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                         )
                     },
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = ShadowSurfaceHigh,
                         unfocusedContainerColor = ShadowSurfaceHigh,
@@ -441,9 +441,9 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth(0.94f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color(0xFF1E2126))
-                    .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                    .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                     .padding(14.dp)
             ) {
                 Text("让专家团帮我做方案", color = ShadowGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -459,7 +459,7 @@ fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("目标，如 叫测试专家检查应用 / 帮我写一份内容方案", fontSize = 9.sp) },
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = ShadowSurfaceHigh,
                         unfocusedContainerColor = ShadowSurfaceHigh,
@@ -503,9 +503,9 @@ private fun ExpertRowCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(Color(0xFF1E2126))
-            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
@@ -534,9 +534,9 @@ private fun SimpleCard(title: String, body: String, accent: Color) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh.copy(alpha = 0.65f))
-            .border(1.dp, accent.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+            .border(1.dp, accent.copy(alpha = 0.2f), RoundedCornerShape(0.dp))
             .padding(10.dp)
     ) {
         Text(title, color = accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -549,9 +549,9 @@ private fun SimpleCard(title: String, body: String, accent: Color) {
 private fun SmallPill(text: String, color: Color, onClick: () -> Unit) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {

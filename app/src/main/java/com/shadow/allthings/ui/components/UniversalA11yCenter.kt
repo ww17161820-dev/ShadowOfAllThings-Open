@@ -173,9 +173,9 @@ fun UniversalA11yCenter(vm: ShadowViewModel, onClose: () -> Unit) {
                                         .fillMaxWidth()
                                         .heightIn(max = 180.dp)
                                         .padding(top = 4.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(0.dp))
                                         .background(Color(0xFF1E2126))
-                                        .border(1.dp, ShadowCyan.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                                        .border(1.dp, ShadowCyan.copy(alpha = 0.2f), RoundedCornerShape(0.dp))
                                 ) {
                                     Text(
                                         vm.universalAgentScript,
@@ -202,9 +202,9 @@ fun UniversalA11yCenter(vm: ShadowViewModel, onClose: () -> Unit) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh.copy(alpha = 0.7f))
-                        .border(1.dp, ShadowCyan.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                        .border(1.dp, ShadowCyan.copy(alpha = 0.25f), RoundedCornerShape(0.dp))
                         .padding(10.dp)
                 ) {
                     Text("引擎回执", color = ShadowCyan, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -236,9 +236,9 @@ private fun ModuleCardWithStatus(status: A11yModuleStatus, content: @Composable 
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh.copy(alpha = 0.62f))
-            .border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+            .border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(0.dp))
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -256,9 +256,9 @@ private fun ModuleCardWithStatus(status: A11yModuleStatus, content: @Composable 
 private fun CenterAction(label: String, color: Color, onClick: () -> Unit) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {

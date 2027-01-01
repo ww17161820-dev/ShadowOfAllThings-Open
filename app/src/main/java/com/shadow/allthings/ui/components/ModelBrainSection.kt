@@ -298,9 +298,9 @@ private fun SectionCard(title: String, body: String?, content: (@Composable () -
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh.copy(alpha = 0.65f))
-            .border(1.dp, ShadowCyan.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+            .border(1.dp, ShadowCyan.copy(alpha = 0.25f), RoundedCornerShape(0.dp))
             .padding(10.dp)
     ) {
         Text(title, color = ShadowCyan, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -323,7 +323,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         label = { Text(label, fontSize = 9.sp) },
         singleLine = true,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(0.dp),
         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 10.5.sp, color = Color(0xFF1E2126))
     )
 }
@@ -336,9 +336,9 @@ private fun PanelBtn(label: String, color: Color, onClick: () -> Unit) {
         fontSize = 10.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     )

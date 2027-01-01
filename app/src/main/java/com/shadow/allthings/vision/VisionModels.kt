@@ -24,7 +24,11 @@ data class VisionFrame(
     val height: Int,
     val blocks: List<VisionBlock>,
     val capturedAt: Long = System.currentTimeMillis(),
-    val packageName: String = ""
+    val packageName: String = "",
+    /** 端侧视觉语言模型对画面的真实语义描述；未启用时为空，绝不编造。 */
+    val sceneDescription: String = "",
+    /** 端侧目标检测模型识别到的物体标签；未启用时为空。 */
+    val detectedObjects: List<String> = emptyList()
 ) {
 
     fun plainText(): String = blocks.joinToString("\n") { it.text }

@@ -103,9 +103,9 @@ fun OperationMiniWindow(vm: ShadowViewModel, modifier: Modifier = Modifier) {
 
     Box(
         modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(Color(0xFF000000))
-            .border(1.dp, ShadowHairline, RoundedCornerShape(6.dp))
+            .border(1.dp, ShadowHairline, RoundedCornerShape(0.dp))
             .onSizeChanged {
                 wPx = it.width.toFloat()
                 hPx = it.height.toFloat()

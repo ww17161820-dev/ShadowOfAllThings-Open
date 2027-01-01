@@ -63,9 +63,9 @@ fun FfmpegWizardDialog(vm: ShadowViewModel) {
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .height(600.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowAmber.copy(alpha = 0.4f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowAmber.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text("FFmpeg 成片向导", color = ShadowAmber, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -199,7 +199,7 @@ private fun NumberField(
         label = { Text(label, fontSize = 10.sp) },
         textStyle = MaterialTheme.typography.bodyMedium,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = ShadowSurfaceHigh,
             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -213,9 +213,9 @@ private fun NumberField(
 private fun WizardPill(text: String, color: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.15f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {

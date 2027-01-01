@@ -47,9 +47,9 @@ fun PermissionCenterPanel(vm: ShadowViewModel) {
             Modifier
                 .fillMaxWidth(0.96f)
                 .heightIn(max = 660.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,12 +67,12 @@ fun PermissionCenterPanel(vm: ShadowViewModel) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(if (coreReady) ShadowGreen.copy(alpha = 0.10f) else ShadowAmber.copy(alpha = 0.08f))
                     .border(
                         1.dp,
                         (if (coreReady) ShadowGreen else ShadowAmber).copy(alpha = 0.35f),
-                        RoundedCornerShape(12.dp)
+                        RoundedCornerShape(0.dp)
                     )
                     .padding(10.dp)
             ) {
@@ -112,9 +112,9 @@ fun PermissionCenterPanel(vm: ShadowViewModel) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowSurfaceHigh.copy(alpha = 0.65f))
-                            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+                            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(0.dp))
                             .clickable { vm.openPermissionStep(step.id) }
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
@@ -154,9 +154,9 @@ fun PermissionCenterPanel(vm: ShadowViewModel) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowViolet.copy(alpha = 0.10f))
-                            .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                             .padding(10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,7 +207,7 @@ fun PermissionCenterPanel(vm: ShadowViewModel) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowViolet.copy(alpha = 0.08f))
                         .padding(10.dp)
                 ) {
@@ -228,9 +228,9 @@ fun PermissionCenterPanel(vm: ShadowViewModel) {
 private fun SmallPill(text: String, color: Color, onClick: () -> Unit) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.42f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.42f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {

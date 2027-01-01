@@ -102,12 +102,12 @@ fun ArsenalScreen(
                     val selected = vm.arsenalTab == index
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(if (selected) ShadowViolet.copy(alpha = 0.2f) else ShadowSurfaceHigh)
                             .border(
                                 1.dp,
                                 if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFFF2F3F5),
-                                RoundedCornerShape(50)
+                                RoundedCornerShape(0.dp)
                             )
                             .clickable { vm.arsenalTab = index }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
@@ -287,7 +287,7 @@ private fun ArmorCard(modifier: Modifier = Modifier, content: @Composable () -> 
 /** B3：图标位金属底——银灰到深灰线性纯色 + 1dp 青色 0.35 alpha 描边。 */
 @Composable
 private fun MetalBadge(glyph: String) {
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(0.dp)
     Box(
         modifier = Modifier
             .size(22.dp)
@@ -364,7 +364,7 @@ private fun SkillList(vm: ShadowViewModel) {
                 singleLine = true,
                 placeholder = { Text("搜技能名 / 目标 / 关键词", fontSize = 12.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurface,
                     unfocusedContainerColor = ShadowSurface,
@@ -411,9 +411,9 @@ private fun SkillList(vm: ShadowViewModel) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowSurface)
-                    .border(1.dp, ShadowRed.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                    .border(1.dp, ShadowRed.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
                     .padding(18.dp)
             ) {
                 Text("删除技能卡 · 二次确认", color = ShadowRed, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -456,7 +456,7 @@ private fun SkillTile(
             .fillMaxWidth()
             .armorFrame()
             // v5.2.4：整张卡点哪儿都算执行，不必精准戳中「执行」小按钮；内层按钮各自吞掉自己的点击
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(0.dp))
             .clickable { vm.runSkill(card) }
             .padding(10.dp)
     ) {
@@ -647,9 +647,9 @@ private fun WorkflowList(vm: ShadowViewModel, onCreate: () -> Unit) {
                                 parsedSteps.take(8).forEachIndexed { idx, step ->
                                     Box(
                                         Modifier
-                                            .clip(RoundedCornerShape(8.dp))
+                                            .clip(RoundedCornerShape(0.dp))
                                             .background(ShadowViolet.copy(alpha = 0.12f))
-                                            .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                            .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                                             .padding(horizontal = 6.dp, vertical = 3.dp)
                                     ) {
                                         Text(
@@ -846,7 +846,7 @@ private fun GamePanel(vm: ShadowViewModel) {
                         textStyle = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace, fontSize = 10.5.sp
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ShadowSurfaceHigh,
                             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -996,8 +996,8 @@ private fun VisionPanel(vm: ShadowViewModel) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(230.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, ShadowSurfaceHigh, RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(0.dp))
+                                .border(1.dp, ShadowSurfaceHigh, RoundedCornerShape(0.dp))
                         ) {
                             Image(
                                 bitmap = bmp.asImageBitmap(),
@@ -1144,7 +1144,7 @@ private fun VisionPanel(vm: ShadowViewModel) {
                             singleLine = true,
                             placeholder = { Text("输入画面上的文字，如「开始游戏」", fontSize = 11.sp) },
                             textStyle = MaterialTheme.typography.bodyMedium,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(0.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = ShadowSurfaceHigh,
                                 unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1214,7 +1214,7 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
                     Modifier
                         .fillMaxWidth()
                         .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
                 ) {
                     Box(
@@ -1240,7 +1240,7 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
                     Text("说人话：抓网页正文 / 手游挂机 / 电商比价…", color = ShadowMuted, fontSize = 11.5.sp)
                 },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1363,7 +1363,7 @@ private fun IndustryCardsPanel(vm: ShadowViewModel) {
                 singleLine = true,
                 placeholder = { Text("搜大类编号/名称/动作：01、17、纺织、产能…", color = ShadowMuted, fontSize = 11.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1493,7 +1493,7 @@ private fun CareerPanel(vm: ShadowViewModel) {    var expandedId by remember { m
                 singleLine = true,
                 placeholder = { Text("搜岗位/场景/行业：月度复盘、客服投诉、财务对账…", color = ShadowMuted, fontSize = 11.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1621,7 +1621,7 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
                 singleLine = true,
                 placeholder = { Text("搜工具名 / 编号 / 领域", color = ShadowMuted, fontSize = 11.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1642,7 +1642,7 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
                 singleLine = true,
                 placeholder = { Text("工具参数（坐标/文字/包名/检索词/Shell）", color = ShadowMuted, fontSize = 11.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1658,7 +1658,7 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
                         // 输出区限高：否则一次长回显会把 89 项工具列表挤压到不可见，滚不到后面的工具
                         .heightIn(max = 72.dp)
                         .verticalScroll(rememberScrollState())
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
                         .padding(10.dp)
                 ) {
@@ -1747,12 +1747,12 @@ private fun yn(value: Boolean) = if (value) "是" else "否"
 private fun DomainChip(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(if (active) ShadowGreen.copy(alpha = 0.18f) else ShadowSurfaceHigh)
             .border(
                 1.dp,
                 if (active) ShadowGreen.copy(alpha = 0.5f) else Color(0xFFF2F3F5),
-                RoundedCornerShape(50)
+                RoundedCornerShape(0.dp)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 5.dp)
@@ -1772,9 +1772,9 @@ private fun DexDetailDialog(vm: ShadowViewModel, entry: DexEntry, onDismiss: () 
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.82f)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowGreen.copy(alpha = 0.3f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowGreen.copy(alpha = 0.3f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text(
@@ -1828,9 +1828,9 @@ private fun DexDetailDialog(vm: ShadowViewModel, entry: DexEntry, onDismiss: () 
 private fun MiniAction(text: String, color: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
@@ -1851,9 +1851,9 @@ private fun ToolDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text("造一个工具", color = ShadowCyan, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -1875,7 +1875,7 @@ private fun ToolDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
                     .height(180.dp),
                 textStyle = MaterialTheme.typography.bodyMedium,
                 label = { Text("代码", fontSize = 11.sp) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -1920,9 +1920,9 @@ private fun WorkflowDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text("新建定时工作流", color = ShadowViolet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -1961,9 +1961,9 @@ private fun PipelineDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text(
@@ -2006,7 +2006,7 @@ private fun DialogField(value: String, onChange: (String) -> Unit, label: String
         singleLine = true,
         label = { Text(label, fontSize = 11.sp) },
         textStyle = MaterialTheme.typography.bodyMedium,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = ShadowSurfaceHigh,
             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -2075,12 +2075,12 @@ private fun FiveHatsPanel(
                         val selected = vm.hatKind == kind
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
                                 .border(
                                     1.dp,
                                     if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFFF2F3F5),
-                                    RoundedCornerShape(50)
+                                    RoundedCornerShape(0.dp)
                                 )
                                 .clickable { vm.hatKind = kind }
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -2124,9 +2124,9 @@ private fun FiveHatsPanel(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowRed.copy(alpha = 0.18f))
-                            .border(1.dp, ShadowRed.copy(alpha = 0.4f), RoundedCornerShape(50))
+                            .border(1.dp, ShadowRed.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                             .clickable {
                                 if (vm.hatBusy) return@clickable
                                 authenticate("五客执行确认", "五客可能执行高危动作，需要管理员确认") { ok ->

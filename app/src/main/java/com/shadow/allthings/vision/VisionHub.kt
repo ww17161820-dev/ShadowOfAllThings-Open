@@ -65,6 +65,35 @@ object VisionHub {
     var busy: Boolean = false
         private set
 
+    /** 端侧视觉语言模型对最近一帧的真实语义描述；未开启时为空，绝不编造。 */
+    @Volatile
+    var latestVlmDescription: String = ""
+        private set
+
+    /** 端侧目标检测模型对最近一帧的真实检测结果。 */
+    @Volatile
+    var latestDetections: List<OnnxModelRuntime.Detection> = emptyList()
+        private set
+
+    /** 主动调用端侧视觉语言大模型看图说话（Gemma 4 E2B，纯本机推理）。 */
+    fun describeScene(
+        bitmap: Bitmap,
+        prompt: String = "用中文简洁描述这张手机屏幕的内容："
+    ): String {
+        val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull() ?: return "ERR|应用上下文未就绪"
+        val result = VlmRuntime.describe(ctx, bitmap, prompt)
+        if (result.startsWith("OK|")) latestVlmDescription = result.removePrefix("OK|").trim()
+        return result
+    }
+
+    /** 主动调用端侧 YOLOv8n 目标检测，返回带置信度与归一化框的真实检测结果。 */
+    fun detectObjects(bitmap: Bitmap): List<OnnxModelRuntime.Detection> {
+        val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull() ?: return emptyList()
+        val hits = OnnxModelRuntime.detectObjects(ctx, bitmap)
+        latestDetections = hits
+        return hits
+    }
+
     private val mutex = Mutex()
 
     fun isCaptureReady(): Boolean = ScreenCaptureService.instance?.isActive() == true
@@ -201,14 +230,29 @@ object VisionHub {
                     }
                 }
             }
+            // 端侧模型矩阵按能力卡启用：VLM 看图说话 + YOLOv8n 目标检测，纯本机推理，不阻塞默认快速 OCR 链路
+            var enriched = frame
+            val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull()
+            if (ctx != null && (CapabilityGuard.isOn("vlm_scene") || CapabilityGuard.isOn("yolo_detect"))) {
+                val desc = if (CapabilityGuard.isOn("vlm_scene")) {
+                    val raw = VlmRuntime.describe(ctx, masked.first)
+                    if (raw.startsWith("OK|")) raw.removePrefix("OK|").trim() else ""
+                } else ""
+                val objs = if (CapabilityGuard.isOn("yolo_detect")) {
+                    OnnxModelRuntime.detectObjects(ctx, masked.first).map { it.label }
+                } else emptyList()
+                if (desc.isNotBlank() || objs.isNotEmpty()) {
+                    enriched = frame.copy(sceneDescription = desc, detectedObjects = objs)
+                }
+            }
             replaceBitmap(bitmap)
-            latestFrame = frame
+            latestFrame = enriched
             lastError = null
             com.shadow.allthings.diagnostics.TraceLog.add(
                 "vision", "识屏 ${frame.width}x${frame.height}，${frame.blocks.size} 个文字块" +
                     if (masked.second > 0) "，已打码 ${masked.second} 处敏感区" else ""
             )
-            frame
+            enriched
         } catch (t: Throwable) {
             lastError = "识别失败：${t.message ?: t.javaClass.simpleName}"
             null

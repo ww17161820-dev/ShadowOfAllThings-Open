@@ -63,9 +63,9 @@ fun SensesConsole() {
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh.copy(alpha = 0.65f))
-            .border(1.dp, ShadowCyan.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+            .border(1.dp, ShadowCyan.copy(alpha = 0.25f), RoundedCornerShape(0.dp))
             .padding(10.dp)
     ) {
         Text("感官 · 毫秒级快通道", color = ShadowCyan, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -133,9 +133,9 @@ private fun SenseBtn(label: String, color: androidx.compose.ui.graphics.Color, o
         color = color,
         fontSize = 9.5.sp,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     )

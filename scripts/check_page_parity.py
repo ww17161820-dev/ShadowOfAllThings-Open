@@ -60,8 +60,9 @@ def main():
     frame = (UI / "components/MinimalPageFrame.kt").read_text(encoding="utf-8")
     if "底部导航：${p.label}" not in root or "Page.entries.forEach" not in root:
         issues.append("底部导航未使用 Page.label 唯一真源")
-    if "Text(page.label" not in frame:
-        issues.append("页框标题未使用 Page.label")
+    # 5.6.11 极简重构：页框不再重复标题，页面名唯一真源由底栏 Page.label 承载
+    if "page: Page" not in frame or "Page.label" not in frame:
+        issues.append("页框未沿用 Page.label 唯一真源")
 
     # 主题近黑
     theme = (UI / "theme/Theme.kt").read_text(encoding="utf-8")

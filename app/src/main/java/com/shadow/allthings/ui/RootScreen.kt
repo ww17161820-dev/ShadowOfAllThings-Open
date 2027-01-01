@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -203,9 +202,9 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowSurface)
-                    .border(1.dp, ShadowRed.copy(alpha = 0.4f), RoundedCornerShape(22.dp))
+                    .border(1.dp, ShadowRed.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                     .padding(18.dp)
             ) {
                 Text("清空记忆 · 高危动作", color = ShadowRed, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -233,9 +232,9 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowSurface)
-                    .border(1.dp, ShadowAmber.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
+                    .border(1.dp, ShadowAmber.copy(alpha = 0.5f), RoundedCornerShape(0.dp))
                     .padding(18.dp)
             ) {
                 Text("${riskKind.label} · 高危确认", color = ShadowAmber, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -264,9 +263,9 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowSurface)
-                    .border(1.dp, ShadowRed.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
+                    .border(1.dp, ShadowRed.copy(alpha = 0.5f), RoundedCornerShape(0.dp))
                     .padding(18.dp)
             ) {
                 Text("外部调用 · ${remoteRequest.risk.label}", color = ShadowRed, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -395,20 +394,6 @@ private fun ShadowBottomBar(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun ConfirmPill(text: String, color: Color, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.15f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(text, color = color, fontSize = 12.sp)
-    }
-}
-
-@Composable
 private fun SettingsDialog(vm: ShadowViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var token by remember { mutableStateOf("") }
@@ -427,6 +412,9 @@ private fun SettingsDialog(vm: ShadowViewModel) {
     val ffmpegPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> if (uri != null) vm.importFfmpeg(uri) }
+    val brainPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> if (uris.isNotEmpty()) vm.installBrainFromUris(uris) }
     var backupPass by remember { mutableStateOf("") }
     var githubToken by remember { mutableStateOf("") }
     val backupExportPicker = rememberLauncherForActivityResult(
@@ -453,77 +441,106 @@ private fun SettingsDialog(vm: ShadowViewModel) {
     var x402Price by remember { mutableStateOf(vm.x402Price) }
     var x402Wallet by remember { mutableStateOf(vm.x402Wallet) }
 
+    var group by remember { mutableStateOf("总览") }
     Dialog(onDismissRequest = { vm.closeSettings() }) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth(0.96f)
-                .height(560.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(ShadowSurface)
-                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
-                .padding(18.dp)
+            modifier = Modifier.fillMaxSize().background(ShadowVoid).statusBarsPadding().navigationBarsPadding()
         ) {
-            Text("万物之影 · 设置", color = ShadowViolet, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(2.dp))
-            Text("纯本地原生：意图状态机 + FTS5 检索 + 对话百科 + 符号推理，全程零外部接口", color = ShadowMuted, fontSize = 10.5.sp)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ConfirmPill(
-                    if (vm.diagnosticsBusy) "打包中…" else "📦 一键导出诊断包",
-                    ShadowAmber
-                ) { vm.exportDiagnostics() }
-                Text("真机出问题时发我", color = ShadowMuted, fontSize = 9.5.sp)
-            }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                "包含权限、无障碍、截屏/OCR 状态、最近操作轨迹、崩溃栈与应用日志；已脱敏，不含密钥和画面文字。",
-                color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp
-            )
-            Spacer(Modifier.height(10.dp))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Field(token, { token = it }, "设备接入令牌（可选）")
-                Spacer(Modifier.height(10.dp))
-                ToggleRow("语音播报", voice) { voice = it }
-                ToggleRow("蜂群并行", swarm) { swarm = it }
-                ToggleRow("成功自动沉淀技能", learn) { learn = it }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill("注入预置技能包", ShadowViolet) { vm.reinstallSeedSkills() }
-                }
                 Text(
-                    "内置 ${vm.skills.size} 张技能卡 · ${vm.workflows.size} 条工作流 · ${vm.tools.size} 个工具，安装即可直接调用。",
+                    if (group == "总览") "设置" else "‹  $group",
+                    color = ShadowText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("关闭", color = ShadowCyan, fontSize = 12.sp,
+                    modifier = Modifier.clickable { vm.closeSettings() }.padding(horizontal = 4.dp, vertical = 2.dp))
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+            if (group == "总览") {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+                ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.exportDiagnostics() }.padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (vm.diagnosticsBusy) "一键导出诊断包 · 打包中…" else "一键导出诊断包",
+                        color = ShadowAmber, fontSize = 13.sp, modifier = Modifier.weight(1f)
+                    )
+                    Text("›", color = ShadowMuted, fontSize = 15.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                Text(
+                    "包含权限、无障碍、截屏/OCR 状态、最近操作轨迹、崩溃栈与应用日志；已脱敏，不含密钥和画面文字。",
                     color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "端侧语音：${vm.voiceEngineStatus}\n" +
-                        "语音听写与语音播报均为端侧内置引擎，自动适配系统 TTS 并以媒体通道发声，无系统 TTS 时由内置中文拼音波形合成自动接管。",
-                    color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                Text("全能助手中枢", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { group = "大脑与记忆" }.padding(vertical = 13.dp)
+                ) {
+                    Text("大脑与记忆", color = ShadowText, fontSize = 14.sp)
+                    Text("记忆 · 助手 · 蒸馏 · 符号推理", color = ShadowMuted, fontSize = 10.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { group = "搜索与联网" }.padding(vertical = 13.dp)
+                ) {
+                    Text("搜索与联网", color = ShadowText, fontSize = 14.sp)
+                    Text("搜索 · MCP · 远程 · 更新", color = ShadowMuted, fontSize = 10.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { group = "操控与感知" }.padding(vertical = 13.dp)
+                ) {
+                    Text("操控与感知", color = ShadowText, fontSize = 14.sp)
+                    Text("输入 · 免提 · 读屏 · 多开", color = ShadowMuted, fontSize = 10.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { group = "权限" }.padding(vertical = 13.dp)
+                ) {
+                    Text("权限", color = ShadowText, fontSize = 14.sp)
+                    Text("一键启动 · 无障碍 · 通知", color = ShadowMuted, fontSize = 10.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { group = "资源与媒体" }.padding(vertical = 13.dp)
+                ) {
+                    Text("资源与媒体", color = ShadowText, fontSize = 14.sp)
+                    Text("OCR 包 · FFmpeg · 成片", color = ShadowMuted, fontSize = 10.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable { group = "安全与备份" }.padding(vertical = 13.dp)
+                ) {
+                    Text("安全与备份", color = ShadowText, fontSize = 14.sp)
+                    Text("加密备份 · x402 计费", color = ShadowMuted, fontSize = 10.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+                }
+            } else {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    when (group) {
+                "大脑与记忆" -> {
+                LaunchedEffect(Unit) { vm.refreshBrainInstallStatus() }
+                Text("Gemma 4 E2B 多模态统一大脑", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(3.dp))
-                Text(vm.hubNote, color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill(
-                        if (vm.bubbleOn) "关闭悬浮球" else "开启悬浮球",
-                        ShadowAmber
-                    ) { vm.toggleBubble() }
-                    ConfirmPill("打开助手", ShadowViolet) {
-                        vm.closeSettings()
-                        vm.showAssistant()
-                    }
-                }
+                Text(vm.brainInstallNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    "悬浮球仅在退后台时显示（主页不显示、避免重叠），需要「显示在其他应用上层」权限；" +
-                        "最高自由度：仅 ①转账资金 ②清空数据库 ③未签名强行接入底层 这 3 类高危动作需确认，其余全开放一路绿灯。",
-                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConfirmPill(if (vm.brainInstalling) "装配中…" else "一键下载并装配", ShadowCyan) {
+                        vm.installBrainOneTap()
+                    }
+                    ConfirmPill("本地分卷装配", ShadowViolet) {
+                        brainPicker.launch(arrayOf("*/*"))
+                    }
+                    ConfirmPill("刷新状态", ShadowMuted) { vm.refreshBrainInstallStatus() }
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "跨会话记忆流 · ${vm.memoryCount} 条",
@@ -537,6 +554,49 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     ConfirmPill("清空记忆", ShadowRed) { vm.clearMemories() }
                 }
                 Spacer(Modifier.height(12.dp))
+                Text("助手长期记忆与屏幕感知", color = ShadowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(3.dp))
+                Text(vm.assistMemNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConfirmPill("刷新记忆", ShadowCyan) { vm.refreshAssistMemory() }
+                    ConfirmPill("清空记忆", ShadowMuted) { vm.clearAssistMemory() }
+                    ConfirmPill(if (vm.screenBusy) "读取中…" else "读一次屏幕", ShadowViolet) { vm.readScreenOnce() }
+                }
+                if (vm.screenNote.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(vm.screenNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+                Text(
+                    "聊天中说「我叫…」「我喜欢…」会自动记住；说「这个页面写的什么」会先读屏再结合本地知识库回答。" +
+                        "低电量与长时间未互动会主动提醒一次，不重复打扰。",
+                    color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                Text("自动蒸馏（夜间充电静置）", color = ShadowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                ToggleRow("每晚 03:40 七大知识库 × 四阶轮转自动蒸馏", vm.distillAutoOn) {
+                    vm.useDistillAuto(it)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConfirmPill(if (vm.distillBusy) "蒸馏中…" else "立即跑一轮", ShadowGreen) {
+                        vm.runDistillNow()
+                    }
+                }
+                if (vm.distillAutoNote.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(vm.distillAutoNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("纯本地符号推理中枢", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "HTN 规划 + CAS 符号计算 + BM25 本体推理；未知问题只走内置浏览器与联网资料检索，" +
+                        "结果经本地核验后沉淀回知识库，不调用任何外部推理接口。",
+                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                }
+                "搜索与联网" -> {
                 Text(
                     "多引擎搜索路由（零配置即可用 · 可选增强）",
                     color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium
@@ -571,53 +631,6 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     vm.applySearch(searxngInput, googleCxInput, braveInput, tavilyInput, serperInput, googleKeyInput)
                     braveInput = ""; tavilyInput = ""; serperInput = ""; googleKeyInput = ""
                 }
-                Spacer(Modifier.height(10.dp))
-                Text("语速：${"%.1f".format(rate)}x", color = ShadowMuted, fontSize = 11.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0.8f, 1.0f, 1.2f, 1.5f).forEach { v ->
-                        ConfirmPill(
-                            "${"%.1f".format(v)}x",
-                            if (rate == v) ShadowCyan else ShadowMuted
-                        ) { rate = v }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("操控与联动", color = ShadowViolet, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(4.dp))
-                ToggleRow("拟人轨迹（贝塞尔随机点按/滑动）", vm.humanMotion) {
-                    vm.useHumanMotion(it)
-                }
-                ToggleRow("剪贴板哨兵（仅输入法激活时）", vm.imeClipboardWatch) {
-                    vm.useImeClipboard(it)
-                }
-                Spacer(Modifier.height(4.dp))
-                Field(
-                    vm.notifyTargets,
-                    { vm.useNotifyTargets(it) },
-                    "通知体检目标应用（包名，逗号分隔；留空=全机可用）"
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill("启用暗影输入法", ShadowCyan) {
-                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("RootScreen") {
-                            context.startActivity(android.content.Intent(
-                                android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS
-                            ))
-                        }
-                    }
-                    ConfirmPill("切换输入法", ShadowMuted) {
-                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("RootScreen") {
-                            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
-                                as android.view.inputmethod.InputMethodManager
-                            imm.showInputMethodPicker()
-                        }
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "输入法启用后：任意界面打字或复制，命中技能卡直接执行。",
-                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
-                )
                 Spacer(Modifier.height(10.dp))
                 Text("MCP 服务节点", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(3.dp))
@@ -655,42 +668,6 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     vm.applyRemoteTargets(remoteMcp, remoteSsh, remoteToken)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("幽灵窗与主界面", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill(
-                        if (vm.ghostPipOn) "关闭幽灵窗" else "开启幽灵窗",
-                        ShadowViolet
-                    ) { vm.toggleGhostPip() }
-                }
-                if (vm.ghostPipNote.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(vm.ghostPipNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("本地加密备份中心（纯本地文件 · 零服务器）", color = ShadowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    "导出内容：聊天、技能卡、错题、工作流、能力开关与常用设置；口令经 PBKDF2(12 万次) 派生 AES-256-GCM 加密，文件只落在你选择的位置。",
-                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
-                )
-                Field(backupPass, { backupPass = it }, "备份口令（至少 4 位，不落盘）")
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill("导出加密备份", ShadowGreen) {
-                        if (backupPass.isBlank()) vm.note("请先填写备份口令（至少 4 位）")
-                        else backupExportPicker.launch("shadow-backup-${System.currentTimeMillis()}.shadowbak")
-                    }
-                    ConfirmPill("导入并恢复", ShadowCyan) {
-                        if (backupPass.isBlank()) vm.note("请先填写备份口令")
-                        else backupImportPicker.launch(arrayOf("*/*"))
-                    }
-                }
-                if (vm.backupNote.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(vm.backupNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                }
-                Spacer(Modifier.height(8.dp))
                 Text("GitHub 私人仓库 Release 版本检测", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(3.dp))
                 Field(githubToken, { githubToken = it }, "只读 Token（私有仓库检测用，可选，不保存）")
@@ -703,34 +680,57 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     Text(vm.updateNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("知识底座 · 只读系统镜像", color = ShadowAmber, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    "镜像已随安装包直挂，0 灌库、0 等待；当前页 ${vm.kbResults.size} 条",
-                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                Text("自动蒸馏（夜间充电静置）", color = ShadowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                ToggleRow("每晚 03:40 七大知识库 × 四阶轮转自动蒸馏", vm.distillAutoOn) {
-                    vm.useDistillAuto(it)
                 }
+                "操控与感知" -> {
+                Text("操控与联动", color = ShadowViolet, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(4.dp))
+                ToggleRow("拟人轨迹（贝塞尔随机点按/滑动）", vm.humanMotion) {
+                    vm.useHumanMotion(it)
+                }
+                ToggleRow("剪贴板哨兵（仅输入法激活时）", vm.imeClipboardWatch) {
+                    vm.useImeClipboard(it)
+                }
+                Spacer(Modifier.height(4.dp))
+                Field(
+                    vm.notifyTargets,
+                    { vm.useNotifyTargets(it) },
+                    "通知体检目标应用（包名，逗号分隔；留空=全机可用）"
+                )
+                Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill(if (vm.distillBusy) "蒸馏中…" else "立即跑一轮", ShadowGreen) {
-                        vm.runDistillNow()
+                    ConfirmPill("启用暗影输入法", ShadowCyan) {
+                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("RootScreen") {
+                            context.startActivity(android.content.Intent(
+                                android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS
+                            ))
+                        }
+                    }
+                    ConfirmPill("切换输入法", ShadowMuted) {
+                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("RootScreen") {
+                            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                                as android.view.inputmethod.InputMethodManager
+                            imm.showInputMethodPicker()
+                        }
                     }
                 }
-                if (vm.distillAutoNote.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(vm.distillAutoNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("纯本地符号推理中枢", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "HTN 规划 + CAS 符号计算 + BM25 本体推理；未知问题只走内置浏览器与联网资料检索，" +
-                        "结果经本地核验后沉淀回知识库，不调用任何外部推理接口。",
+                    "输入法启用后：任意界面打字或复制，命中技能卡直接执行。",
                     color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
                 )
+                Spacer(Modifier.height(10.dp))
+                Text("幽灵窗与主界面", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConfirmPill(
+                        if (vm.ghostPipOn) "关闭幽灵窗" else "开启幽灵窗",
+                        ShadowViolet
+                    ) { vm.toggleGhostPip() }
+                }
+                if (vm.ghostPipNote.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(vm.ghostPipNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
                 Spacer(Modifier.height(12.dp))
                 Text("免提 / 声纹 / 代聊 / 视觉", color = ShadowAmber, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
@@ -763,6 +763,20 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                 Spacer(Modifier.height(4.dp))
                 Text(vm.voiceprintNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
                 Spacer(Modifier.height(4.dp))
+                Text("隐形虚拟屏多开（游戏底层系统 ⑥）", color = ShadowViolet, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    "VirtualDisplay 私有抓帧通道 + Shizuku 跨屏投放 + 虚拟手柄 HID 映射；最多 3 个实例。",
+                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConfirmPill("打开多开面板", ShadowViolet) { vm.openMultiInstance() }
+                    ConfirmPill("释放全部", ShadowRed) { vm.closeAllMultiInstances() }
+                }
+                Spacer(Modifier.height(12.dp))
+                }
+                "权限" -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ConfirmPill("🔓 权限总控台（一键启动）", ShadowGreen) { vm.openPermissionCenter() }
                     ConfirmPill(
@@ -788,37 +802,8 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     color = ShadowAmber, fontSize = 9.5.sp, lineHeight = 14.sp
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("助手长期记忆与屏幕感知", color = ShadowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(3.dp))
-                Text(vm.assistMemNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill("刷新记忆", ShadowCyan) { vm.refreshAssistMemory() }
-                    ConfirmPill("清空记忆", ShadowMuted) { vm.clearAssistMemory() }
-                    ConfirmPill(if (vm.screenBusy) "读取中…" else "读一次屏幕", ShadowViolet) { vm.readScreenOnce() }
                 }
-                if (vm.screenNote.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(vm.screenNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                }
-                Text(
-                    "聊天中说「我叫…」「我喜欢…」会自动记住；说「这个页面写的什么」会先读屏再结合本地知识库回答。" +
-                        "低电量与长时间未互动会主动提醒一次，不重复打扰。",
-                    color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                Text("隐形虚拟屏多开（游戏底层系统 ⑥）", color = ShadowViolet, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    "VirtualDisplay 私有抓帧通道 + Shizuku 跨屏投放 + 虚拟手柄 HID 映射；最多 3 个实例。",
-                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill("打开多开面板", ShadowViolet) { vm.openMultiInstance() }
-                    ConfirmPill("释放全部", ShadowRed) { vm.closeAllMultiInstances() }
-                }
-                Spacer(Modifier.height(12.dp))
+                "资源与媒体" -> {
                 Text("可选资源包（缺失只降级附属能力）", color = ShadowViolet, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(3.dp))
                 Text(vm.resourcePackNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
@@ -871,6 +856,31 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
                 )
                 Spacer(Modifier.height(12.dp))
+                }
+                "安全与备份" -> {
+                Text("本地加密备份中心（纯本地文件 · 零服务器）", color = ShadowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    "导出内容：聊天、技能卡、错题、工作流、能力开关与常用设置；口令经 PBKDF2(12 万次) 派生 AES-256-GCM 加密，文件只落在你选择的位置。",
+                    color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
+                )
+                Field(backupPass, { backupPass = it }, "备份口令（至少 4 位，不落盘）")
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ConfirmPill("导出加密备份", ShadowGreen) {
+                        if (backupPass.isBlank()) vm.note("请先填写备份口令（至少 4 位）")
+                        else backupExportPicker.launch("shadow-backup-${System.currentTimeMillis()}.shadowbak")
+                    }
+                    ConfirmPill("导入并恢复", ShadowCyan) {
+                        if (backupPass.isBlank()) vm.note("请先填写备份口令")
+                        else backupImportPicker.launch(arrayOf("*/*"))
+                    }
+                }
+                if (vm.backupNote.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(vm.backupNote, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+                Spacer(Modifier.height(8.dp))
                 Text("x402 / AP2 计费协商", color = ShadowCyan, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(3.dp))
                 Text(vm.x402Note, color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp)
@@ -888,37 +898,39 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "纯本地原生：本地对话、七大知识库检索、技能卡、屏幕操控、脚本沙箱、定时挂机全部在线下闭环。",
-                    color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ConfirmPill("保存", ShadowGreen) {
-                    vm.saveSettings(voice, swarm, learn, rate, token)
+                }                    }
                 }
-                ConfirmPill("关闭", ShadowMuted) { vm.closeSettings() }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                ConfirmPill("保存", ShadowGreen) { vm.saveSettings(voice, swarm, learn, rate, token) }
+                ConfirmPill(if (group == "总览") "关闭" else "‹  返回", ShadowMuted) {
+                    if (group == "总览") vm.closeSettings() else group = "总览"
+                }
             }
         }
     }
 }
 
 @Composable
+private fun ConfirmPill(text: String, color: Color, onClick: () -> Unit) {
+    Text(text, color = color, fontSize = 12.sp,
+        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 5.dp))
+}
+
+@Composable
 private fun Field(value: String, onChange: (String) -> Unit, label: String) {
     OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        label = { Text(label, fontSize = 11.sp) },
-        textStyle = MaterialTheme.typography.bodyMedium,
-        shape = RoundedCornerShape(14.dp),
+        value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(),
+        singleLine = true, label = { Text(label, fontSize = 11.sp) },
+        textStyle = MaterialTheme.typography.bodyMedium, shape = RoundedCornerShape(0.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = ShadowSurfaceHigh,
-            unfocusedContainerColor = ShadowSurfaceHigh,
-            focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
-            unfocusedIndicatorColor = Color.Transparent
+            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = ShadowCyan, unfocusedIndicatorColor = ShadowHairline,
+            focusedLabelColor = ShadowCyan, unfocusedLabelColor = ShadowMuted
         )
     )
 }
@@ -926,20 +938,10 @@ private fun Field(value: String, onChange: (String) -> Unit, label: String) {
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = ShadowViolet,
-                checkedTrackColor = ShadowViolet.copy(alpha = 0.35f),
-                uncheckedThumbColor = ShadowMuted
-            )
-        )
+        Text(label, color = ShadowText, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+        Text(if (checked) "开" else "关", color = if (checked) ShadowCyan else ShadowMuted, fontSize = 12.sp)
     }
 }

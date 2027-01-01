@@ -38,9 +38,9 @@ fun DebugBridgeMonitorBar(vm: ShadowViewModel, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp, vertical = 1.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowRed.copy(alpha = 0.18f))
-            .border(1.dp, ShadowRed.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
+            .border(1.dp, ShadowRed.copy(alpha = 0.75f), RoundedCornerShape(0.dp))
             .clickable { expanded.value = !expanded.value }
             .padding(horizontal = 9.dp, vertical = 3.dp)
     ) {
@@ -69,9 +69,9 @@ fun DebugBridgeSecuritySection(vm: ShadowViewModel) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowRed.copy(alpha = 0.10f))
-                    .border(1.dp, ShadowRed.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .border(1.dp, ShadowRed.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
                     .padding(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +101,7 @@ fun DebugBridgeSecuritySection(vm: ShadowViewModel) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurfaceHigh.copy(alpha = 0.65f))
                 .padding(10.dp)
         ) {
@@ -126,9 +126,9 @@ private fun DebugActionButton(label: String, color: androidx.compose.ui.graphics
         fontSize = 9.5.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 9.dp, vertical = 5.dp)
     )
@@ -142,9 +142,9 @@ private fun DebugRedButton(label: String, onClick: () -> Unit) {
         fontSize = 9.5.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowRed.copy(alpha = 0.20f))
-            .border(1.dp, ShadowRed.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+            .border(1.dp, ShadowRed.copy(alpha = 0.7f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 9.dp, vertical = 5.dp)
     )

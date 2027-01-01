@@ -201,7 +201,7 @@ fun LinkScreen(
                             singleLine = true,
                             placeholder = { Text("目标 IP", fontSize = 11.sp) },
                             textStyle = MaterialTheme.typography.bodySmall,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(0.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = ShadowSurfaceHigh,
                                 unfocusedContainerColor = ShadowSurfaceHigh,
@@ -216,7 +216,7 @@ fun LinkScreen(
                             singleLine = true,
                             placeholder = { Text("端口", fontSize = 11.sp) },
                             textStyle = MaterialTheme.typography.bodySmall,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(0.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = ShadowSurfaceHigh,
                                 unfocusedContainerColor = ShadowSurfaceHigh,
@@ -250,7 +250,7 @@ fun LinkScreen(
                                 Box(
                                     Modifier
                                         .size(7.dp)
-                                        .clip(RoundedCornerShape(50))
+                                        .clip(RoundedCornerShape(0.dp))
                                         .background(lampColor)
                                 )
                                 Spacer(Modifier.width(6.dp))
@@ -363,7 +363,7 @@ fun LinkScreen(
                         singleLine = true,
                         placeholder = { Text("rosbridge：ws://192.168.1.20:9090", fontSize = 11.sp) },
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ShadowSurfaceHigh,
                             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -386,7 +386,7 @@ fun LinkScreen(
                         singleLine = true,
                         placeholder = { Text("主题：/cmd_vel", fontSize = 11.sp) },
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ShadowSurfaceHigh,
                             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -402,7 +402,7 @@ fun LinkScreen(
                         maxLines = 3,
                         placeholder = { Text("消息 JSON：{\"data\":\"hi\"}", fontSize = 11.sp) },
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ShadowSurfaceHigh,
                             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -443,7 +443,7 @@ fun LinkScreen(
                         singleLine = true,
                         placeholder = { Text("地址：http://192.168.1.10:8123", fontSize = 11.sp) },
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ShadowSurfaceHigh,
                             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -459,7 +459,7 @@ fun LinkScreen(
                         singleLine = true,
                         placeholder = { Text("长期访问令牌（Long-Lived Token）", fontSize = 11.sp) },
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ShadowSurfaceHigh,
                             unfocusedContainerColor = ShadowSurfaceHigh,
@@ -535,7 +535,7 @@ fun LinkScreen(
                     singleLine = true,
                     placeholder = { Text("手动地址：192.168.1.10:8123", fontSize = 12.sp) },
                     textStyle = MaterialTheme.typography.bodyMedium,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = ShadowSurfaceHigh,
                         unfocusedContainerColor = ShadowSurfaceHigh,
@@ -597,9 +597,9 @@ fun LinkScreen(
 private fun ActionPill(text: String, color: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 7.dp)
     ) {

@@ -271,12 +271,12 @@ fun BrowserScreen(vm: ShadowViewModel) {
                         val selected = tab.id == activeId
                         Row(
                             Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(if (selected) ShadowViolet.copy(alpha = 0.18f) else ShadowSurfaceHigh)
                                 .border(
                                     1.dp,
                                     if (selected) ShadowViolet.copy(alpha = 0.5f) else Color(0xFFF2F3F5),
-                                    RoundedCornerShape(12.dp)
+                                    RoundedCornerShape(0.dp)
                                 )
                                 .clickable { switchTo(tab) }
                                 .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
@@ -329,7 +329,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium,
                     placeholder = { Text("网址或搜索词", fontSize = 12.sp) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = ShadowSurfaceHigh,
                         unfocusedContainerColor = ShadowSurfaceHigh,
@@ -487,8 +487,8 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, Color(0xFFF2F3F5), RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(0.dp))
+                    .border(1.dp, Color(0xFFF2F3F5), RoundedCornerShape(0.dp))
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -573,9 +573,9 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 10.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
-                        .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                         .padding(12.dp)
                 ) {
                     Text(
@@ -594,9 +594,9 @@ fun BrowserScreen(vm: ShadowViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 10.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
-                        .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
                         .padding(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -622,7 +622,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodySmall,
                             placeholder = { Text("继续追问当前网页…", fontSize = 11.sp) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(0.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = ShadowSurfaceHigh,
                                 unfocusedContainerColor = ShadowSurfaceHigh,
@@ -734,7 +734,7 @@ private fun PanelView(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowSurfaceHigh)
                             .clickable { onOpen(url) }
                             .padding(10.dp)
@@ -863,9 +863,9 @@ private fun normalize(raw: String): String {
 private fun SmallButton(symbol: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh)
-            .border(1.dp, Color(0xFF1E2126), RoundedCornerShape(12.dp))
+            .border(1.dp, Color(0xFF1E2126), RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
@@ -877,7 +877,7 @@ private fun SmallButton(symbol: String, onClick: () -> Unit) {
 /** A4：快捷入口芯片——深色半透明底 + 青色 1dp 描边 + 外层微光，圆角 8dp。 */
 @Composable
 private fun QuickChip(label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(0.dp)
     Box(
         modifier = Modifier
             .clip(shape)

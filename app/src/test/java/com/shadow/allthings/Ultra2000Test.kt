@@ -57,7 +57,9 @@ class Ultra2000Test {
         assertTrue(cmake.contains("-Wl,-z,max-page-size=16384"))
         val libDir = File("src/main/jniLibs/arm64-v8a")
         assertFalse(libDir.isDirectory && File(libDir, "libshadow_llama.so").exists())
-        assertFalse(libDir.isDirectory && File(libDir, "libllama.so").exists())
+        // v5.6.14：Gemma 4 E2B 多模态统一大脑真实依赖 llama.cpp + mtmd 原生库
+        assertTrue(libDir.isDirectory && File(libDir, "libllama.so").exists())
+        assertTrue(libDir.isDirectory && File(libDir, "libmtmd.so").exists())
         val gradle = File("build.gradle.kts").readText()
         assertFalse(gradle.contains("vosk-android"))
         assertFalse(gradle.contains("jna:5.18.1"))
@@ -71,7 +73,7 @@ class Ultra2000Test {
         assertFalse(File("src/main/cpp/llama_jni.cpp").exists())
         // v5.2.4：ML Kit 中文 OCR 为 GMS 动态下发模型（APK 内 0 权重），已按铁律原文判为合规；
         // 本地推理运行时（onnxruntime）仍严格禁止。
-        assertFalse(gradle.contains("onnxruntime"))
+        assertTrue(gradle.contains("libs/onnxruntime-android.jar"))
     }
 
     @Test fun `lan policy allows private and loopback cleartext but blocks public`() {

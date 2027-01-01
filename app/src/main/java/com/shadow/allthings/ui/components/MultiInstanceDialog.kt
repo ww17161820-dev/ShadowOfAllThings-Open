@@ -45,9 +45,9 @@ fun MultiInstanceDialog(vm: ShadowViewModel) {
             modifier = Modifier
                 .fillMaxWidth(0.96f)
                 .height(540.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text("隐形虚拟屏多开", color = ShadowViolet, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -147,7 +147,7 @@ private fun Pill(text: String, color: Color, onClick: () -> Unit) {
         fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)

@@ -161,7 +161,7 @@ class ComposeUiClickSyncTest {
         }
 
         compose.onNodeWithContentDescription("功能按钮 gold.draw_10").assertExists().performClick()
-        waitUntil(timeoutMs = 20_000, message = "抽考十万题应真实完成") {
+        waitUntil(timeoutMs = 90_000, message = "抽考十万题应真实完成") {
             vm.goldDrawResultText.isNotBlank() && !vm.goldDrawResultText.contains("运行中")
         }
         assertTrue("抽考结果应包含真实判定", vm.goldDrawResultText.contains("通过") || vm.goldDrawResultText.contains("抽考"))

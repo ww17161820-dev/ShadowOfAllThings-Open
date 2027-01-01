@@ -48,9 +48,9 @@ fun MemoryLifecyclePanel(vm: ShadowViewModel) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh.copy(alpha = 0.55f))
-            .border(1.dp, ShadowViolet.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+            .border(1.dp, ShadowViolet.copy(alpha = 0.30f), RoundedCornerShape(0.dp))
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,9 +112,9 @@ private fun PanelPill(text: String, color: androidx.compose.ui.graphics.Color, o
         fontSize = 8.5.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.40f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.40f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )

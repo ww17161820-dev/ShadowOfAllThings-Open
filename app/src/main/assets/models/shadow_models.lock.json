@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "policy": "官方成品权重，零训练零微调，仅端侧离线推理，SHA-256 逐项锁定；Google Gemma 4 E2B 单一多模态大脑统一文本与视觉",
+  "models": {
+    "shadow-gemma4-e2b.gguf": {
+      "bytes": 2841481184,
+      "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+      "role": "Google Gemma 4 E2B IT 多模态统一大脑（文本+图像+音频）",
+      "source": "ggml-org/gemma-4-E2B-it-GGUF (Q4_0)",
+      "license": "Apache-2.0 / Google"
+    },
+    "shadow-gemma4-mmproj.gguf": {
+      "bytes": 557368096,
+      "sha256": "042cc2561806cd3b5cb5efb25cab76911e3100c43cc09d854904f921924b1429",
+      "role": "Gemma 4 E2B 视觉投影编码器",
+      "source": "ggml-org/gemma-4-E2B-it-GGUF (mmproj Q8_0)",
+      "license": "Apache-2.0 / Google"
+    },
+    "shadow-ocrv5-det.onnx": {
+      "bytes": 4826518,
+      "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d",
+      "role": "中文 OCR 文字检测",
+      "source": "PaddlePaddle/PP-OCRv5_mobile_det_onnx",
+      "license": "Apache-2.0"
+    },
+    "shadow-ocrv5-rec.onnx": {
+      "bytes": 16534782,
+      "sha256": "da72dc72ca4dc220df0dfde68c1dedc31c58d3e76a25871122e5056227d50092",
+      "role": "中文 OCR 文字识别",
+      "source": "PaddlePaddle/PP-OCRv5_mobile_rec_onnx",
+      "license": "Apache-2.0"
+    },
+    "shadow-whisper-enc.onnx": {
+      "bytes": 10124977,
+      "sha256": "03ff3c99ce804f79a42afd6212c9492eb75e55625926de66f8fc192e9567d336",
+      "role": "离线语音识别编码器",
+      "source": "onnx-community/whisper-tiny (encoder int8)",
+      "license": "MIT"
+    },
+    "shadow-whisper-dec.onnx": {
+      "bytes": 30719241,
+      "sha256": "25e807a962b6349356d0ea5d0dfe530b7e5bf0e2a484aeca0359d03143faddd3",
+      "role": "离线语音识别解码器",
+      "source": "onnx-community/whisper-tiny (decoder merged int8)",
+      "license": "MIT"
+    },
+    "shadow-bge-zh.onnx": {
+      "bytes": 23903394,
+      "sha256": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+      "role": "中文语义向量检索",
+      "source": "Xenova/bge-small-zh-v1.5 (int8)",
+      "license": "MIT"
+    },
+    "shadow-yolo26n.onnx": {
+      "bytes": 2851863,
+      "sha256": "f009a615e328d6328a10102de7666a24a8c03593c9a46bed02daa1b7783bdc5f",
+      "role": "毫秒级目标检测",
+      "source": "Ultralytics YOLO26n (int8)",
+      "license": "AGPL-3.0 / Ultralytics"
+    }
+  }
+}

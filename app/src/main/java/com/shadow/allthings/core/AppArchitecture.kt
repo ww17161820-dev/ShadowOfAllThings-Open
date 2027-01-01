@@ -71,7 +71,7 @@ object MinimalDesignRules {
 object ArchitectureIronRules {
     val rules = listOf(
         "纯单机：零训练、零微调、零云端大模型 API",
-        "原版 gemma-3-1b-it 权重随包只读封包，fd+offset mmap 零拷贝",
+        "Google Gemma 4 E2B IT 多模态权重本机装配，fd+offset mmap 零拷贝",
         "只读系统镜像 + SQLite/FTS5 海马体，四大核心资产一条不少",
         "任意 App / 游戏看屏理解 → 端侧大脑实时决策 → 现学现记，严禁硬编码游戏名、包名白名单与固定坐标",
         "官方分类锚点（国内 + 联合国/国际）与去重映射物理落库"

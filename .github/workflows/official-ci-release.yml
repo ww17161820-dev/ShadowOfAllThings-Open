@@ -158,68 +158,44 @@ jobs:
           SHADOW_KEYSTORE_BASE64: ${{ secrets.SHADOW_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
+          # 仓库内已提交与 5.6.6 同证书的 app/shadow-release.jks；仅当 secret 解码出有效 JKS 时才覆盖。
           if [ -n "${SHADOW_KEYSTORE_BASE64:-}" ]; then
-            printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > app/shadow-release.jks
-            echo "SHADOW_STORE_PASSWORD=${SHADOW_STORE_PASSWORD_SECRET}" >> "$GITHUB_ENV"
+            printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > /tmp/secret-release.jks || true
+            if [ -s /tmp/secret-release.jks ] && keytool -list -keystore /tmp/secret-release.jks -storepass "${SHADOW_STORE_PASSWORD_SECRET:-shadowlocal}" >/dev/null 2>&1; then
+              cp -f /tmp/secret-release.jks app/shadow-release.jks
+              echo "SHADOW_STORE_PASSWORD=${SHADOW_STORE_PASSWORD_SECRET}" >> "$GITHUB_ENV"
+            fi
           fi
           test -s app/shadow-release.jks
           chmod 600 app/shadow-release.jks
 
-      - name: Embed sealed local brain weights (always, SHA-256 pinned)
-        # v5.3.0：专属大脑不再外置按需下载，每次构建都封入 assets/models。
-        # 上游偶发 repack 时按固定 SHA-256 + 字节数双重校验，不一致立即失败，绝不封入未校验权重。
-        env:
-          BRAIN_SHA256: 8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd
-          BRAIN_BYTES: "806058272"
-          BRAIN_URL_MIRROR: https://hf-mirror.com/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf
-          BRAIN_URL_UPSTREAM: https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf
+      - name: Verify Gemma 4 unified multimodal brain lock (no legacy text brain)
+        # v5.6.14：单一 Gemma 4 E2B 多模态大脑同时承担文本与看图，不再封入 806MB Gemma 3 文本脑。
+        # 权重按官方成品分卷随 Release 发布并由应用内一键装配器 SHA-256 校验；此处只校验锁文件与清单。
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/assets/models
-          TARGET=app/src/main/assets/models/shadow-wanbo-gemma.gguf
-          if [ ! -f "$TARGET" ] || [ "$(stat -c '%s' "$TARGET")" != "$BRAIN_BYTES" ] || ! echo "$BRAIN_SHA256  $TARGET" | sha256sum -c - >/dev/null 2>&1; then
-            rm -f "$TARGET" /tmp/brain.gguf
-            OK=0
-            for URL in "$BRAIN_URL_MIRROR" "$BRAIN_URL_UPSTREAM"; do
-              echo "下载已锁定大脑权重：$URL"
-              if curl -fL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 1800 -o /tmp/brain.gguf "$URL"; then
-                if [ "$(stat -c '%s' /tmp/brain.gguf)" = "$BRAIN_BYTES" ] && echo "$BRAIN_SHA256  /tmp/brain.gguf" | sha256sum -c -; then
-                  mv -f /tmp/brain.gguf "$TARGET"
-                  OK=1
-                  break
-                fi
-              fi
-              rm -f /tmp/brain.gguf
-            done
-            test "$OK" = "1"
-          fi
-          test "$(stat -c '%s' "$TARGET")" = "$BRAIN_BYTES"
-          echo "$BRAIN_SHA256  $TARGET" | sha256sum -c -
-          BRAIN_SHA256="$BRAIN_SHA256" BRAIN_BYTES="$BRAIN_BYTES" python3 - <<'PY'
-          import json, os, pathlib
-          target = pathlib.Path("app/src/main/assets/models/shadow_brain.lock.json")
-          lock = json.loads(target.read_text(encoding="utf-8"))
-          lock["weight_name"] = "shadow-wanbo-gemma.gguf"
-          lock["sha256"] = os.environ["BRAIN_SHA256"]
-          lock["bytes"] = int(os.environ["BRAIN_BYTES"])
-          lock["packaged_in_assets"] = True
-          lock["training_mode"] = "none-inference-only"
-          lock.pop("forge_manifest", None)
-          target.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print("BRAIN_LOCK_OK", lock["sha256"], lock["bytes"])
+          python3 - <<'PY'
+          import json, pathlib
+          lock = json.loads(pathlib.Path("app/src/main/assets/models/shadow_brain.lock.json").read_text(encoding="utf-8"))
+          models = json.loads(pathlib.Path("app/src/main/assets/models/shadow_models.lock.json").read_text(encoding="utf-8"))["models"]
+          assert lock["weight_name"] == "shadow-gemma4-e2b.gguf", lock["weight_name"]
+          assert len(lock["sha256"]) == 64 and lock["bytes"] == 2841481184
+          assert models["shadow-gemma4-e2b.gguf"]["sha256"] == lock["sha256"]
+          assert "shadow-gemma4-mmproj.gguf" in models
+          print("GEMMA4_LOCK_OK", lock["sha256"], lock["bytes"])
           PY
-          ls -l app/src/main/assets/models
+          test ! -f app/src/main/assets/models/shadow-wanbo-gemma.gguf
+          test -f app/src/main/java/com/shadow/allthings/vision/Gemma4OneTapInstaller.kt
           df -h
 
-      - name: Verify packaged local assets (brain + read-only mirror + no compression)
+      - name: Verify packaged local assets (Gemma 4 lock + read-only mirror + no compression)
         run: |
           set -euo pipefail
-          test -f app/src/main/assets/models/shadow-wanbo-gemma.gguf
-          test "$(stat -c '%s' app/src/main/assets/models/shadow-wanbo-gemma.gguf)" = "806058272"
-          echo "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd  app/src/main/assets/models/shadow-wanbo-gemma.gguf" | sha256sum -c -
+          test -f app/src/main/assets/models/shadow_brain.lock.json
+          test -f app/src/main/assets/models/shadow_models.lock.json
           test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282318336"
           grep -q '"gguf"' app/build.gradle.kts
-          echo "PACKAGED_ASSETS_OK brain=806058272 mirror=1282318336"
+          echo "PACKAGED_ASSETS_OK brain=gemma4-e2b mirror=1282318336"
 
       - name: Run official eternal regression gate
         run: |
@@ -313,9 +289,9 @@ jobs:
           retention-days: 7
 
       - name: Publish official arm64 APK to GitHub Release immediately after hard gates
-        # 2026-12-30 用户决策：全量单测/十万金标/签名验签/对齐/版本等硬门禁通过后立即发布正式包，
-        # 不再被弱性能云端模拟器的环境性 E2E 断言阻塞；模拟器 E2E 在后续步骤以软警告方式运行并存证。
-        if: github.ref_name == 'main'
+        # push 到 main 只做云端全套测试+签名打包验签（不覆盖已发布 Release 资产）；
+        # 仅在手动 workflow_dispatch 时由云端发布正式包，避免旧配方或环境差异污染同名 Release。
+        if: github.ref_name == 'main' && github.event_name == 'workflow_dispatch'
         env:
           # 2026-12-30 run 52774538174：内置 GITHUB_TOKEN（Contents:write）POST /releases 仍被
           # 403 "Resource not accessible by integration" 挡下；改用仓库 ADMIN PAT，secret 缺失时回退内置令牌。
@@ -531,7 +507,7 @@ jobs:
       - name: Re-verify published Release asset after E2E (no re-upload)
         # arm64 正式包已在硬门禁通过后立即发布；这里只在 E2E/artifact 步骤之后做最终 API 复核，
         # 不再重复上传 1.84GB 资产。
-        if: github.ref_name == 'main'
+        if: github.ref_name == 'main' && github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

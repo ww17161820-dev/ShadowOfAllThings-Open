@@ -17,7 +17,7 @@ import android.util.Log
  * 唯一依据是系统真实内存压力（ActivityManager.MemoryInfo / onTrimMemory）与前台沉浸状态：
  * 平时保持轻量常驻，让语言中枢随时在线「边玩边聊、边看屏边决策」；
  * 仅在系统真实内存告急时智能降载释放 KV Cache 与 mmap 页；
- * 对话或看屏识字请求到达时秒级以 fd mmap 零拷贝唤醒，不复制 806MB 权重。
+ * 对话或看屏识字请求到达时秒级以 fd mmap 零拷贝唤醒，不复制 2.84GB 权重。
  */
 object ModelMemoryGovernor {
 

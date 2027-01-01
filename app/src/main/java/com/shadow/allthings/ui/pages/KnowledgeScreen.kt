@@ -112,12 +112,12 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 val selected = vm.library == lib
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
                         .border(
                             1.dp,
                             if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFFF2F3F5),
-                            RoundedCornerShape(50)
+                            RoundedCornerShape(0.dp)
                         )
                         .clickable { vm.selectLibrary(lib) }
                         .padding(horizontal = 13.dp, vertical = 7.dp)
@@ -179,9 +179,9 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 Text("🧪 学科实验室（旧24门兼容）", color = ShadowGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowViolet.copy(alpha = 0.18f))
-                        .border(1.dp, ShadowViolet.copy(alpha = 0.5f), RoundedCornerShape(50))
+                        .border(1.dp, ShadowViolet.copy(alpha = 0.5f), RoundedCornerShape(0.dp))
                         .clickable { vm.send("全学科实验室") }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
@@ -190,9 +190,9 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 quickLabs.forEach { engine ->
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowGreen.copy(alpha = 0.12f))
-                            .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(50))
+                            .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                             .clickable { labEngineId = engine.id }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
@@ -219,7 +219,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 singleLine = true,
                 placeholder = { Text("在七库中检索…", fontSize = 12.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -230,25 +230,25 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
             // v5.6.4 自进化引擎入口：联网自动吸收现实世界新知识
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowGreen.copy(alpha = 0.14f))
-                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                     .clickable { evolutionOpen = true }
                     .padding(horizontal = 14.dp, vertical = 11.dp)
             ) { Text("⚡进化", color = ShadowGreen, fontSize = 12.sp) }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowViolet.copy(alpha = 0.18f))
-                    .border(1.dp, ShadowViolet.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                     .clickable { vm.searchKb() }
                     .padding(horizontal = 14.dp, vertical = 11.dp)
             ) { Text("检索", color = ShadowViolet, fontSize = 12.sp) }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowGreen.copy(alpha = 0.16f))
-                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                     .clickable { vm.openDistill() }
                     .padding(horizontal = 12.dp, vertical = 11.dp)
             ) { Text("蒸馏", color = ShadowGreen, fontSize = 12.sp) }
@@ -395,9 +395,9 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
         Dialog(onDismissRequest = { vm.selectedEntry = null }) {
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowSurface)
-                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                     .padding(18.dp)
             ) {
                 Text(entry.title, color = ShadowViolet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -445,14 +445,14 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                     // v5.2.1 精致阅读器 · 语音听书：把整篇正文交给本地 TTS 朗读
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowCyan.copy(alpha = 0.16f))
                             .clickable { vm.speakText("${entry.title}。${entry.content}") }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) { Text("🔊 听书", color = ShadowCyan, fontSize = 12.sp) }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowViolet.copy(alpha = 0.16f))
                             .clickable {
                                 val title = entry.title
@@ -463,7 +463,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                     ) { Text("让影子讲讲", color = ShadowViolet, fontSize = 12.sp) }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowSurfaceHigh)
                             .clickable { vm.selectedEntry = null }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -498,9 +498,9 @@ private fun DisciplineQuickDialog(vm: ShadowViewModel, engineId: String, onClose
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,7 +523,7 @@ private fun DisciplineQuickDialog(vm: ShadowViewModel, engineId: String, onClose
                 singleLine = true,
                 placeholder = { Text("输入本题参数或问题…", fontSize = 12.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -535,9 +535,9 @@ private fun DisciplineQuickDialog(vm: ShadowViewModel, engineId: String, onClose
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowGreen.copy(alpha = 0.18f))
-                        .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(50))
+                        .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
                         .clickable(enabled = !busy && query.isNotBlank()) {
                             busy = true
                             scope.launch {
@@ -551,7 +551,7 @@ private fun DisciplineQuickDialog(vm: ShadowViewModel, engineId: String, onClose
                 ) { Text(if (busy) "沙箱运算中…" else "立即运算", color = ShadowGreen, fontSize = 12.sp) }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowViolet.copy(alpha = 0.16f))
                         .clickable(enabled = !busy) {
                             onClose()
@@ -561,7 +561,7 @@ private fun DisciplineQuickDialog(vm: ShadowViewModel, engineId: String, onClose
                 ) { Text("发到对话", color = ShadowViolet, fontSize = 12.sp) }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
                         .clickable(enabled = !busy) { onClose() }
                         .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -594,9 +594,9 @@ private fun DistillDialog(vm: ShadowViewModel) {
     Dialog(onDismissRequest = { if (!vm.distillBusy) vm.showDistill = false }) {
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text("知识蒸馏闭环", color = ShadowGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -614,7 +614,7 @@ private fun DistillDialog(vm: ShadowViewModel) {
                 singleLine = true,
                 placeholder = { Text("公开主题，如：试用期 劳动法", fontSize = 12.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -638,7 +638,7 @@ private fun DistillDialog(vm: ShadowViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowGreen.copy(alpha = 0.18f))
                         .clickable { if (!vm.distillBusy) vm.runKnowledgeDistill() }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -650,7 +650,7 @@ private fun DistillDialog(vm: ShadowViewModel) {
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
                         .clickable { if (!vm.distillBusy) vm.showDistill = false }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -701,9 +701,9 @@ private fun EvolutionDialog(vm: ShadowViewModel, onClose: () -> Unit) {
     Dialog(onDismissRequest = { if (!busy) onClose() }) {
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurface)
-                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                 .padding(18.dp)
         ) {
             Text("⚡ 自进化引擎", color = ShadowGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -723,7 +723,7 @@ private fun EvolutionDialog(vm: ShadowViewModel, onClose: () -> Unit) {
                 singleLine = true,
                 placeholder = { Text("进化主题，如：量子计算 最新进展", fontSize = 12.sp) },
                 textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(0.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = ShadowSurfaceHigh,
                     unfocusedContainerColor = ShadowSurfaceHigh,
@@ -749,7 +749,7 @@ private fun EvolutionDialog(vm: ShadowViewModel, onClose: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowGreen.copy(alpha = 0.18f))
                         .clickable {
                             if (busy) return@clickable
@@ -774,7 +774,7 @@ private fun EvolutionDialog(vm: ShadowViewModel, onClose: () -> Unit) {
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
                         .clickable { if (!busy) onClose() }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -788,12 +788,12 @@ private fun EvolutionDialog(vm: ShadowViewModel, onClose: () -> Unit) {
 private fun StageChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(if (selected) ShadowCyan.copy(alpha = 0.16f) else ShadowSurfaceHigh)
             .border(
                 1.dp,
                 if (selected) ShadowCyan.copy(alpha = 0.5f) else Color(0xFFF2F3F5),
-                RoundedCornerShape(50)
+                RoundedCornerShape(0.dp)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 5.dp)

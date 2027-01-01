@@ -44,7 +44,7 @@ import com.shadow.allthings.ui.theme.ShadowViolet
  * 第 3 页【连接】置顶 · 全维度解剖体检中心（万物通用版）。
  *
  * 一次真实跑完：九大系统 + 全部能力卡探针 + 24 门学科实算 + 89 项工具连通性 +
- * 沙箱/技能库 + 职业卡 + 1.22GB 知识库检索 + 806MB 专属大脑 + 三级记忆 + 五大页面。
+ * 沙箱/技能库 + 职业卡 + 1.22GB 知识库检索 + Gemma 4 E2B 多模态大脑 + 三级记忆 + 五大页面。
  * 失败项直接给出系统授权页跳转；无线远程入口默认关闭，安全优先。
  */
 @Composable
@@ -60,9 +60,9 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh)
-            .border(1.dp, ShadowCyan.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .border(1.dp, ShadowCyan.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -75,12 +75,12 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
             )
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(if (brain.weightsReady) ShadowGreen.copy(alpha = 0.16f) else ShadowAmber.copy(alpha = 0.16f))
                     .border(
                         1.dp,
                         if (brain.weightsReady) ShadowGreen.copy(alpha = 0.5f) else ShadowAmber.copy(alpha = 0.5f),
-                        RoundedCornerShape(50)
+                        RoundedCornerShape(0.dp)
                     )
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
@@ -97,12 +97,12 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(if (vm.anatomyRunning) ShadowViolet.copy(alpha = 0.20f) else ShadowCyan.copy(alpha = 0.28f))
                 .border(
                     1.dp,
                     if (vm.anatomyRunning) ShadowViolet.copy(alpha = 0.6f) else ShadowCyan.copy(alpha = 0.7f),
-                    RoundedCornerShape(12.dp)
+                    RoundedCornerShape(0.dp)
                 )
                 .clickable(enabled = !vm.anatomyRunning) { vm.runFullAnatomyCheck() }
                 .padding(vertical = 11.dp),
@@ -126,7 +126,7 @@ fun AnatomyCheckCard(vm: ShadowViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(if (report.allGreen) ShadowGreen.copy(alpha = 0.18f) else ShadowAmber.copy(alpha = 0.18f))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
@@ -186,7 +186,7 @@ private fun AnatomySummary(report: AnatomyReport) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(0.dp))
                 .background(if (report.allGreen) ShadowGreen.copy(alpha = 0.18f) else ShadowAmber.copy(alpha = 0.18f))
                 .padding(horizontal = 8.dp, vertical = 3.dp)
         ) {
@@ -210,7 +210,7 @@ private fun AnatomySummary(report: AnatomyReport) {
             Box(
                 Modifier
                     .width(5.dp).height(5.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(if (ok) ShadowGreen else ShadowRed)
             )
             Spacer(Modifier.width(5.dp))
@@ -222,7 +222,7 @@ private fun AnatomySummary(report: AnatomyReport) {
             Modifier
                 .fillMaxWidth()
                 .height(2.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(0.dp))
                 .background(Color(0xFF1E2126))
         ) {
             Box(
@@ -241,7 +241,7 @@ private fun FixRow(item: AnatomyItem, onFix: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowRed.copy(alpha = 0.08f))
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -253,7 +253,7 @@ private fun FixRow(item: AnatomyItem, onFix: (String) -> Unit) {
         )
         Box(
             Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowAmber.copy(alpha = 0.16f))
                 .clickable { item.fixStepId?.let(onFix) }
                 .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -268,9 +268,9 @@ private fun FixRow(item: AnatomyItem, onFix: (String) -> Unit) {
 private fun SmallPill(text: String, color: Color, onClick: () -> Unit) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {

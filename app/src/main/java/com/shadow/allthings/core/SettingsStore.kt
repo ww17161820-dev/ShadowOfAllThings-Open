@@ -133,7 +133,7 @@ class SettingsStore(context: Context, private val vault: KeystoreVault) {
 
     // ---------- v5.1.1：白名单端侧大脑（权重一律外置按需下载，绝不进 APK） ----------
 
-    /** 是否启用模型大脑；v5.2.1 起默认开启专属 806MB 端侧大脑，关闭时全部走本地规则大脑。 */
+    /** 是否启用模型大脑；v5.2.1 起默认开启专属 2.84GB 端侧大脑，关闭时全部走本地规则大脑。 */
     var modelBrainEnabled: Boolean
         get() = prefs.getBoolean("model_brain_enabled", true)
         set(value) = prefs.edit().putBoolean("model_brain_enabled", value).apply()

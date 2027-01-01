@@ -129,9 +129,9 @@ fun FunctionCenterPanel(
                             Column(
                                 Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(0.dp))
                                     .background(cat.color.copy(alpha = 0.10f))
-                                    .border(1.dp, cat.color.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                    .border(1.dp, cat.color.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                                     .clickable { onSelect(cat.id) }
                                     .padding(12.dp)
                             ) {
@@ -173,9 +173,9 @@ fun FunctionCenterPanel(
             Column(
                 Modifier
                     .fillMaxWidth(0.92f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color(0xFF1E2126))
-                    .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
                     .padding(16.dp)
             ) {
                 Text("自主上网研究", color = ShadowCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -188,7 +188,7 @@ fun FunctionCenterPanel(
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("输入要研究的问题，例如：Android 16 无障碍新特性") },
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = ShadowSurfaceHigh,
                         unfocusedContainerColor = ShadowSurfaceHigh,
@@ -276,7 +276,7 @@ private fun DailyCategory(vm: ShadowViewModel) {
                         Column(
                             Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(ShadowViolet.copy(alpha = 0.12f))
                                 .clickable { vm.launchApp(app.packageName) }
                                 .padding(horizontal = 8.dp, vertical = 7.dp)
@@ -541,7 +541,7 @@ private fun InfoCard(title: String, body: String, modifier: Modifier = Modifier)
             .fillMaxWidth()
             .then(modifier)
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh.copy(alpha = 0.65f))
             .padding(10.dp)
     ) {
@@ -570,9 +570,9 @@ private fun ActionGrid(items: List<ActionItem>) {
                             .semantics {
                                 contentDescription = "功能按钮 " + item.actionId.ifBlank { item.label }
                             }
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(item.color.copy(alpha = 0.10f))
-                            .border(1.dp, item.color.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .border(1.dp, item.color.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                             .clickable { item.onClick() }
                             .padding(horizontal = 10.dp, vertical = 11.dp)
                     ) {
@@ -589,9 +589,9 @@ private fun ActionGrid(items: List<ActionItem>) {
 private fun SmallBtn(text: String, color: Color, onClick: () -> Unit) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {

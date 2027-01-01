@@ -790,7 +790,7 @@ object AppGraph {
                     "待办任务 ${tasks.pendingCount()} 条"
             }, chatbook, memoryFlow)
             // 本机零网络原生推理：权重已封在 APK 内时直接按 fd 零拷贝 mmap，不再向私有目录预拷 0.8GB，
-            // 避免 806MB 双份占用；仅当包内没有权重时才回落旧的文件落地路径。
+            // 避免 2.84GB 双份占用；仅当包内没有权重时才回落旧的文件落地路径。
             val nativeBrain by lazy {
                 val modelsDir = java.io.File(appContext.filesDir, "models")
                 val fileName = com.shadow.allthings.model.ModelGovernance.qwen06b.fileName

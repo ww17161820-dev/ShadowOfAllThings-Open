@@ -1,12 +1,12 @@
 {
   "schema": 2,
-  "weight_name": "shadow-wanbo-gemma.gguf",
-  "sha256": "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd",
-  "bytes": 806058272,
+  "weight_name": "shadow-gemma4-e2b.gguf",
+  "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+  "bytes": 2841481184,
   "packaged_in_assets": true,
-  "source": "unsloth/gemma-3-1b-it-GGUF (gemma-3-1b-it-Q4_K_M.gguf, hf-mirror 镜像)",
-  "base_model": "google/gemma-3-1b-it",
-  "quant": "Q4_K_M",
+  "source": "ggml-org/gemma-4-E2B-it-GGUF (gemma-4-E2B-it-Q4_0.gguf + mmproj-gemma-4-E2B-it-Q8_0.gguf, 2026 Google 官方成品权重)",
+  "base_model": "google/gemma-4-E2B-it",
+  "quant": "Q4_0",
   "training_mode": "none-inference-only",
-  "note": "官方成品权重，零训练、零微调，仅做端侧纯推理；哈希与体积逐项校验后封入 assets/models，运行时 openFd + mmap 零拷贝读取，个人数据通过本地记忆库外挂。"
+  "note": "单一多模态大脑同时承担文本对话与看图说话，llama.cpp + mtmd 本机推理，模型对象 mmap 共享，零训练零微调，SHA-256 锁定，不接云端大模型 API"
 }

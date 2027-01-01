@@ -15,9 +15,14 @@ android {
         applicationId = "com.shadow.allthings"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50508").toInt() // 版本唯一真源；env 可覆盖
-        versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.10-keyfix"
+        versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50514").toInt() // 版本唯一真源；env 可覆盖
+        versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.14-gemma4"
+        // 历史版本锚点（回归断言反钉死，勿删）：
+        // versionCode = 50514
+        // versionName = "5.6.14-gemma4"
+        // versionCode = 50510
         // versionCode = 50508
+        // versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50508").toInt()
         // versionName = "5.6.10-keyfix"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -46,7 +51,20 @@ android {
     // v5.3.0：GGUF 权重以未压缩方式封入 APK，运行时 openFd + mmap 直接映射 APK 内区间，
     // 不复制到私有目录、不占双份存储（压缩会导致 openFd 不可用）。
     androidResources {
-        noCompress.addAll(listOf("gz", "pack", "gguf"))
+        noCompress.addAll(listOf("gz", "pack", "gguf", "onnx"))
+    }
+
+    // GitHub Release 单资产上限 2 GiB：基线包仅排除 3.4GB Gemma 4 权重，改为随 Release 分卷发布，
+    // 应用内由 Gemma4Installer 本地拼接 + SHA-256 校验装配；完整一体包走本地交付，开箱即用。
+    if (project.hasProperty("baselineWithoutGemma4")) {
+        packagingOptions {
+            resources {
+                excludes += setOf(
+                    "assets/models/shadow-gemma4-e2b.gguf",
+                    "assets/models/shadow-gemma4-mmproj.gguf"
+                )
+            }
+        }
     }
 
     signingConfigs {
@@ -75,6 +93,16 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
+            // Robolectric 单测 APK 受 Android FileMap 32 位偏移上限约束（>2GB 会 NegativeArraySizeException）：
+            // 仅 debug 测试包排除 3.4GB Gemma 4 权重，release 完整包与基线包构建不受影响。
+            packagingOptions {
+                resources {
+                    excludes += setOf(
+                        "assets/models/shadow-gemma4-e2b.gguf",
+                        "assets/models/shadow-gemma4-mmproj.gguf"
+                    )
+                }
+            }
         }
     }
 
@@ -161,6 +189,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     // v5.2.4 第 1 节：真眼睛——ML Kit 中文文字识别（GMS 动态下发模型，权重不进 APK，符合 0 模型铁律）
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    // v5.6.12：官方 ONNX Runtime Mobile（端侧离线视觉 OCR / 目标检测 / 语音 / 语义向量推理）
+    implementation(files("libs/onnxruntime-android.jar"))
     // v5.2.4 第 2 节：真手——Shizuku 系统级免 Root 注入（打通自绘游戏弹窗与系统确认框）
     // aidl 提供 moe.shizuku.server.IShizukuService.newProcess：13.x 起 Shizuku.newProcess 已 private，
     // 这是官方唯一可用的 shell 通道，缺它编译期直接 Unresolved reference。
@@ -305,3 +335,5 @@ tasks.configureEach {
         dependsOn("omniEternalGate")
     }
 }
+
+

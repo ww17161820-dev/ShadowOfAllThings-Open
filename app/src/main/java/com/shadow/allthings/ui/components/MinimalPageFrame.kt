@@ -102,7 +102,7 @@ private fun ConsciousnessTurnStrip(vm: ShadowViewModel, modifier: Modifier = Mod
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "${vm.digitalPhase.label} · ${vm.lastSpokenLine.ifBlank { vm.consciousnessAction.ifBlank { "待命" } }}",
+            "${vm.digitalPhase.label} · ${vm.lastSpokenLine.ifBlank { vm.consciousnessAction.ifBlank { vm.consciousnessCommand.ifBlank { "待命" } } }}",
             color = ShadowText, fontSize = 10.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f), maxLines = 1
         )

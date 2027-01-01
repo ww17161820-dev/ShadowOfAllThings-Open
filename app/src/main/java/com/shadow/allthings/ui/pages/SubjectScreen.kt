@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -453,7 +452,7 @@ private fun DigitalTaskCard(vm: ShadowViewModel) {
             .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
+            Box(Modifier.size(6.dp).clip(RoundedCornerShape(0.dp)).background(accent))
             Spacer(Modifier.width(6.dp))
             Text(
                 task.title,
@@ -477,7 +476,7 @@ private fun DigitalTaskCard(vm: ShadowViewModel) {
             Modifier
                 .fillMaxWidth()
                 .height(2.dp)
-                .clip(RoundedCornerShape(1.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(accent.copy(alpha = 0.15f))
         ) {
             Box(

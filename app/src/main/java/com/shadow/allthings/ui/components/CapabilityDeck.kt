@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,9 +51,9 @@ fun CapabilityDeck(vm: ShadowViewModel) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowSurfaceHigh)
-            .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
+            .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(0.dp))
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -74,9 +73,9 @@ fun CapabilityDeck(vm: ShadowViewModel) {
             }
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(ShadowCyan.copy(alpha = 0.12f))
-                    .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(50))
+                    .border(1.dp, ShadowCyan.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
                     .clickable { vm.capabilityDeckExpanded = !vm.capabilityDeckExpanded }
                     .semantics {
                         contentDescription = if (vm.capabilityDeckExpanded) "收起全部能力卡" else "展开全部 ${cards.size} 张能力卡"
@@ -95,7 +94,7 @@ fun CapabilityDeck(vm: ShadowViewModel) {
             val groupCards = cards.filter { it.group == group }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.width(6.dp).height(6.dp).clip(CircleShape)
+                    Modifier.width(6.dp).height(6.dp).clip(RoundedCornerShape(0.dp))
                         .background(if (group == CapabilityGroup.CORE) ShadowCyan else ShadowViolet)
                 )
                 Spacer(Modifier.width(5.dp))
@@ -147,18 +146,18 @@ private fun CapabilityCardView(
             .semantics {
                 contentDescription = "能力卡 ${card.title}，${if (on) "已启用" else "已关闭"}"
             }
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(if (on) ShadowSurfaceHigh else ShadowSurface)
             .border(
                 1.dp,
                 (if (on) accent else Color(0xFFF2F3F5)).copy(alpha = if (on) 0.45f else 0.8f),
-                RoundedCornerShape(11.dp)
+                RoundedCornerShape(0.dp)
             )
             .padding(7.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.width(7.dp).height(7.dp).clip(CircleShape).background(status)
+                Modifier.width(7.dp).height(7.dp).clip(RoundedCornerShape(0.dp)).background(status)
             )
             Spacer(Modifier.width(4.dp))
             Text(
@@ -178,9 +177,9 @@ private fun CapabilityCardView(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(status.copy(alpha = 0.16f))
-                    .border(1.dp, status.copy(alpha = 0.55f), RoundedCornerShape(50))
+                    .border(1.dp, status.copy(alpha = 0.55f), RoundedCornerShape(0.dp))
                     .clickable { onToggle() }
                     .semantics { contentDescription = "开关 ${card.title}，当前${if (on) "已启用" else "已关闭"}" }
                     .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -190,9 +189,9 @@ private fun CapabilityCardView(
             Spacer(Modifier.weight(1f))
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(accent.copy(alpha = 0.14f))
-                    .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(50))
+                    .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(0.dp))
                     .clickable { onTest() }
                     .semantics { contentDescription = "立即测试 ${card.title}" }
                     .padding(horizontal = 6.dp, vertical = 2.dp)

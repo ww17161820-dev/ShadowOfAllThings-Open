@@ -52,9 +52,10 @@ object OpenSourceStack {
         StackItem("clawskills", "ClawSkills / GitHub 开源技能", StackCategory.OPEN_SOURCE_LIB, "各仓库许可", "全网技能库持续补给", "web_skills / skills"),
 
         // ---------------- 端侧模型与推理内核 ----------------
-        StackItem("gemma3", "Gemma 3 1B Q4_K_M 原版权重", StackCategory.ON_DEVICE_ENGINE, "Gemma Terms of Use", "端侧语言中枢", "assets/models/shadow-wanbo-gemma.gguf / shadow_brain.lock.json"),
-        StackItem("gguf_mmap", "GGUF fd+offset mmap 零拷贝", StackCategory.ON_DEVICE_ENGINE, "GGUF / llama.cpp 生态公开格式", "权重不复制、直接映射", "gguf_file.c / sl_model_open_fd"),
-        StackItem("shadow_llama", "纯 C 端侧解码内核", StackCategory.ON_DEVICE_ENGINE, "对标 llama.cpp（MIT）自研实现", "Gemma 3 chat template 与前向", "app/src/main/cpp/shadow_llama/"),
+        StackItem("gemma4", "Google Gemma 4 E2B IT Q4_0 + mmproj Q8_0 原版权重", StackCategory.ON_DEVICE_ENGINE, "Apache-2.0（google/gemma-4-E2B-it，ggml-org 官方量化）", "2026 多模态统一大脑：文本/图像/音频，文本对话与看图说话共用一套权重", "assets/models/shadow-gemma4-e2b.gguf + shadow-gemma4-mmproj.gguf / shadow_brain.lock.json"),
+        StackItem("ai_edge_gallery", "Google AI Edge Gallery / LiteRT-LM 端侧多模态范式", StackCategory.ON_DEVICE_ENGINE, "Apache-2.0（google-ai-edge/gallery，对标借鉴）", "8GB 内存手机旗舰 Gemma 4 离线多模态实操验证", "libshadow_vlm.so / Gemma 4 轮次格式 / ModelGovernance", false),
+        StackItem("gguf_mmap", "GGUF fd+offset mmap 零拷贝", StackCategory.ON_DEVICE_ENGINE, "GGUF / llama.cpp 生态公开格式", "权重不复制、直接映射", "NativeBrainRuntime / VlmRuntime"),
+        StackItem("shadow_llama", "libshadow_vlm 端侧 JNI 桥", StackCategory.ON_DEVICE_ENGINE, "llama.cpp + mtmd（MIT）", "Gemma 4 文本与视觉统一解码，模型对象 mmap 共享", "libshadow_vlm.so / shadow_vlm.c"),
         StackItem("llamacpp", "llama.cpp", StackCategory.ON_DEVICE_ENGINE, "MIT（对标借鉴）", "KV cache 复用 / 线程绑定 / mmap 最佳实践", "shadow_llama / ModelMemoryGovernor", false),
         StackItem("paddleocr", "PaddleOCR / sherpa-onnx / whisper.cpp", StackCategory.ON_DEVICE_ENGINE, "Apache-2.0 / Apache-2.0 / MIT（对标）", "无 GMS 机型离线 OCR 与语音", "vision/ / voice/", false),
 

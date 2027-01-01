@@ -4259,6 +4259,71 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
 
     var onboardingDemoDone by mutableStateOf(false)
 
+    // ---------- Gemma 4 多模态大脑一键装配（设置 → 大脑与记忆） ----------
+    var brainInstallNote by mutableStateOf("")
+        private set
+    var brainInstalling by mutableStateOf(false)
+        private set
+
+    fun refreshBrainInstallStatus() {
+        brainInstallNote = runCatching {
+            com.shadow.allthings.vision.Gemma4OneTapInstaller.status(getApplication())
+        }.getOrDefault("装配器未就绪")
+    }
+
+    fun installBrainOneTap() {
+        if (brainInstalling) return
+        brainInstalling = true
+        brainInstallNote = "准备下载 Gemma 4 权重（约 3.4 GB，建议 Wi-Fi）…"
+        val ctx = getApplication<android.app.Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = com.shadow.allthings.vision.Gemma4OneTapInstaller.installFromRelease(ctx) { progress ->
+                launch(Dispatchers.Main) { brainInstallNote = progress }
+            }
+            withContext(Dispatchers.Main) {
+                brainInstalling = false
+                brainInstallNote = res.fold(
+                    onSuccess = { "Gemma 4 多模态大脑已装配，SHA-256 校验通过，可离线使用" },
+                    onFailure = { "装配失败：${it.message}" }
+                )
+            }
+        }
+    }
+
+    fun installBrainFromUris(uris: List<android.net.Uri>) {
+        if (brainInstalling || uris.isEmpty()) return
+        brainInstalling = true
+        brainInstallNote = "正在校验并装配本地 Gemma 4 权重…"
+        val ctx = getApplication<android.app.Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = runCatching {
+                val dir = java.io.File(ctx.cacheDir, "gemma4_local_pick").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() }
+                val files = uris.mapNotNull { uri ->
+                    val name = ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                        val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
+                    } ?: uri.lastPathSegment ?: "weight.bin"
+                    val target = java.io.File(dir, name.substringAfterLast('/'))
+                    ctx.contentResolver.openInputStream(uri)?.use { input ->
+                        java.io.FileOutputStream(target).use { out -> input.copyTo(out) }
+                    }
+                    target.takeIf { it.isFile }
+                }
+                com.shadow.allthings.vision.Gemma4OneTapInstaller.installFromLocal(ctx, files) { progress ->
+                    launch(Dispatchers.Main) { brainInstallNote = progress }
+                }.getOrThrow()
+            }
+            withContext(Dispatchers.Main) {
+                brainInstalling = false
+                brainInstallNote = res.fold(
+                    onSuccess = { "Gemma 4 多模态大脑已装配，SHA-256 校验通过，可离线使用" },
+                    onFailure = { "装配失败：${it.message}" }
+                )
+            }
+        }
+    }
+
     fun refreshMemory() {
         if (!AppGraph.ready) return
         viewModelScope.launch {
@@ -5963,7 +6028,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                 appendShadow(
                     "🩺 已启动全维度解剖体检：九大系统 + ${com.shadow.allthings.core.CapabilityRegistry.all.size} 张能力卡 + " +
                         "24 门学科实验室 + ${com.shadow.allthings.automation.ToolRegistry.tools.size} 项工具 + 沙箱 + 职业卡 + " +
-                        "1.22GB 知识库 + 806MB 专属大脑 + 三级记忆 + 五大页面，逐项真实探针跑一遍，请稍候…"
+                        "1.22GB 知识库 + Gemma 4 E2B 多模态大脑 + 三级记忆 + 五大页面，逐项真实探针跑一遍，请稍候…"
                 )
                 runFullAnatomyCheck()
                 return true

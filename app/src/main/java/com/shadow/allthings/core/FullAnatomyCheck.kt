@@ -173,7 +173,7 @@ data class BrainQuickStatus(
 /**
  * 全维度解剖体检引擎（v5.2.1 正式核心能力）：
  * 九大系统 + 全部能力卡真实探针 + 24 门学科沙箱实算 + 89 项工具连通性 +
- * 沙箱/技能库 + 职业卡 + 1.22GB 知识库与检索时延 + 806MB 专属大脑 + 三级记忆 + 五大页面。
+ * 沙箱/技能库 + 职业卡 + 1.22GB 知识库与检索时延 + Gemma 4 E2B 多模态大脑 + 三级记忆 + 五大页面。
  *
  * 铁律：每一项都真实调用底层模块；不可用就如实报红并给出可跳转的修复入口，
  * 绝不返回假绿，也不做任何 destructive 操作（工具只做通道连通性检查，不执行危险动作）。
@@ -232,7 +232,7 @@ object FullAnatomyCheck {
             ok = quick.weightsReady,
             status = if (quick.weightsReady) "专属大脑已就绪" else "规则大脑（权重/内核未就绪）",
             detail = quick.detail,
-            fixLabel = if (quick.weightsReady) "" else "重启应用让 806MB 权重落地"
+            fixLabel = if (quick.weightsReady) "" else "重启应用让 Gemma 4 权重落地"
         )
     }
 
@@ -696,7 +696,7 @@ object FullAnatomyCheck {
         val weightsOk = packaged || (weights.isFile && weights.length() >= 16L * 1024 * 1024)
         add(
             AnatomyItem(
-                id = "brain:weights", label = "806MB 专属大脑权重",
+                id = "brain:weights", label = "Gemma 4 E2B 多模态大脑权重",
                 area = AnatomyArea.BRAIN,
                 ok = weightsOk,
                 status = when {
@@ -799,8 +799,8 @@ object FullAnatomyCheck {
                 else -> "规则大脑"
             },
             detail = when {
-                ready -> "Gemma3-1B · ${mb}MB 权重已落地" + if (enabled) " · 专属优先" else " · 当前走规则大脑"
-                else -> "806MB 权重落地中，暂时由规则大脑兜底"
+                ready -> "Gemma 4 E2B · ${mb}MB 权重已落地" + if (enabled) " · 专属优先" else " · 当前走规则大脑"
+                else -> "2.84GB 权重落地中，暂时由规则大脑兜底"
             }
         )
     }

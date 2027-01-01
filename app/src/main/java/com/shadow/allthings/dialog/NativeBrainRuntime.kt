@@ -17,7 +17,10 @@ import java.io.File
 object NativeBrainKernel {
 
     private val loadResult: Result<Unit> by lazy {
-        runCatching { System.loadLibrary("shadow_llama") }
+        runCatching {
+            System.loadLibrary("c++_shared")
+            System.loadLibrary("shadow_vlm")
+        }
     }
 
     val available: Boolean get() = loadResult.isSuccess
@@ -54,7 +57,7 @@ object NativeBrainKernel {
 
     /**
      * APK 内未压缩资产的零拷贝流式生成：直接 mmap AssetFileDescriptor 区间，
-     * 不向私有目录复制 806MB 权重，不占双份存储。fd 只在本调用内有效，原生侧完成 mmap 后即解除依赖。
+     * 不向私有目录复制 2.84GB 权重，不占双份存储。fd 只在本调用内有效，原生侧完成 mmap 后即解除依赖。
      */
     fun generateStreamFd(
         fd: Int,
@@ -186,13 +189,40 @@ class NativeBrainRuntime(
         val budget = request.maxTokens.coerceIn(16, contextTokens.coerceAtMost(512))
         val raw = if (assetPath != null) {
             val ctx = assetContext ?: throw IllegalStateException("ASSET_CONTEXT_MISSING")
-            ctx.assets.openFd(assetPath).use { afd ->
-                val len = afd.length
-                if (len <= 0L) throw IllegalStateException("ASSET_LENGTH_UNKNOWN（资产被压缩，无法零拷贝映射）")
-                NativeBrainKernel.generateStreamFd(
-                    afd.parcelFileDescriptor.fd, afd.startOffset, len, prompt, budget, sink
-                )
+            val fileName = assetPath.removePrefix("models/")
+            val vlm = com.shadow.allthings.vision.VlmRuntime
+            val spec = vlm.lockedSpec(ctx, fileName)
+                ?: throw IllegalStateException("WEIGHT_LOCK_MISSING:$fileName")
+            val dir = File(ctx.filesDir, "models").apply { mkdirs() }
+            val local = File(dir, fileName)
+            if (!local.isFile || local.length() != spec.second) {
+                val part = File(dir, "$fileName.part")
+                val md = java.security.MessageDigest.getInstance("SHA-256")
+                var total = 0L
+                ctx.assets.open(assetPath).use { input ->
+                    part.outputStream().use { out ->
+                        val buf = ByteArray(256 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                            md.update(buf, 0, n)
+                            total += n
+                        }
+                    }
+                }
+                val actual = md.digest().joinToString("") { "%02x".format(it) }
+                if (total != spec.second || !actual.equals(spec.first, true)) {
+                    part.delete()
+                    throw IllegalStateException("WEIGHT_HASH_MISMATCH:$fileName")
+                }
+                if (local.exists()) local.delete()
+                if (!part.renameTo(local)) {
+                    part.delete()
+                    throw IllegalStateException("WEIGHT_MATERIALIZE_FAILED:$fileName")
+                }
             }
+            NativeBrainKernel.generateStream(local.absolutePath, prompt, budget, sink)
         } else {
             val file = weights ?: throw IllegalStateException("WEIGHTS_MISSING")
             NativeBrainKernel.generateStream(file.absolutePath, prompt, budget, sink)

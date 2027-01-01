@@ -393,29 +393,58 @@ object LivingIronLaw {
     /** 权重格式：出现即视为把模型塞进 APK（唯一例外见 [sealedBrainAllowed]）。 */
     val weightExtensions: Set<String> = setOf("gguf", "onnx", "tflite", "safetensors", "pt", "bin")
 
-    /** v5.1.3 起唯一允许封包的权重：炼脑产出的专属大脑，必须与锁文件哈希、体积逐项对齐。 */
-    private const val SEALED_BRAIN_REL = "models/shadow-wanbo-gemma.gguf"
-    private const val SEALED_BRAIN_MAX_BYTES = 950L * 1024 * 1024
+    /** v5.6.12 起允许封包的官方成品权重：全部在 shadow_models.lock.json 中逐项锁定 SHA-256 与体积。 */
+    private const val MODEL_LOCK_REL = "models/shadow_models.lock.json"
 
-    private fun sealedBrainAllowed(assetsDir: java.io.File, file: java.io.File): Boolean {
-        val rel = file.relativeTo(assetsDir).invariantSeparatorsPath
-        if (rel != SEALED_BRAIN_REL) return false
-        val size = runCatching { file.length() }.getOrDefault(0L)
-        if (size <= 0L || size > SEALED_BRAIN_MAX_BYTES) return false
-        val lockFile = java.io.File(assetsDir, "models/shadow_brain.lock.json")
-        if (!lockFile.isFile) return false
+    /** 权重 SHA-256 校验缓存：key=规范路径，value=(字节数, 修改时间, 哈希)。内容变化立即失效重验。 */
+    private val weightHashCache = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, Long, String>>()
+
+    private fun lockedModelAllowed(assetsDir: java.io.File, file: java.io.File): Boolean {
+        val canonicalDir = assetsDir.canonicalFile
+        val canonicalFile = file.canonicalFile
+        val rel = canonicalFile.relativeTo(canonicalDir).invariantSeparatorsPath
+        // 兼容调用方传入 assets 目录或 assets/models 目录（相对/绝对路径混用也能对齐）
+        if (rel.startsWith("..")) return false
+        if (rel.contains('/') && !rel.startsWith("models/")) return false
+        val lockFile = listOf(
+            java.io.File(assetsDir, MODEL_LOCK_REL),
+            java.io.File(assetsDir, "shadow_models.lock.json")
+        ).firstOrNull { it.isFile } ?: return false
         val lock = runCatching { org.json.JSONObject(lockFile.readText(Charsets.UTF_8)) }.getOrNull() ?: return false
-        val sha = lock.optString("sha256", "")
+        val entry = lock.optJSONObject("models")?.optJSONObject(file.name) ?: return false
+        val size = runCatching { file.length() }.getOrDefault(0L)
+        if (size <= 0L || entry.optLong("bytes", -1L) != size) return false
+        val sha = entry.optString("sha256", "")
         if (sha.length != 64 || !sha.all { it.isDigit() || it in 'a'..'f' }) return false
-        return lock.optLong("bytes", -1L) == size && lock.optBoolean("packaged_in_assets", false)
+        // 逐字节哈希校验，锁文件与实际权重必须严格一致（零训练零微调，官方成品权重）。
+        // 按「路径 + 字节数 + 修改时间」缓存结果：3.4GB 权重只在内容变化时才重算，
+        // 避免每次铁律扫描/启动都重复读盘数 GB，文件一旦被改动立即失效重验。
+        val cacheKey = canonicalFile.absolutePath
+        val modified = file.lastModified()
+        val cached = weightHashCache[cacheKey]
+        val actual = if (cached != null && cached.first == size && cached.second == modified) {
+            cached.third
+        } else runCatching {
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buf = ByteArray(1024 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n <= 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }.getOrDefault("").also { weightHashCache[cacheKey] = Triple(size, modified, it) }
+        return actual.equals(sha, ignoreCase = true)
     }
 
-    /** 权重血检：assets 内除「已锁哈希的专属大脑」外，不得出现任何模型权重文件。 */
+    /** 权重血检：assets 内除「锁文件逐项哈希对齐的官方成品权重」外，不得出现任何模型权重文件。 */
     fun weightViolations(assetsDir: java.io.File): List<String> {
         if (!assetsDir.isDirectory) return emptyList()
         return assetsDir.walkTopDown()
             .filter { it.isFile && it.extension.lowercase() in weightExtensions }
-            .filterNot { sealedBrainAllowed(assetsDir, it) }
+            .filterNot { lockedModelAllowed(assetsDir, it) }
             .map { "权重不得入库：${it.path}" }
             .toList()
     }

@@ -64,9 +64,9 @@ fun WorldLivingPanel(vm: ShadowViewModel, inlineCouncil: Boolean = false) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(ShadowCyan.copy(alpha = 0.07f))
-            .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
+            .border(1.dp, ShadowCyan.copy(alpha = 0.22f), RoundedCornerShape(0.dp))
             .clickable {
                 expanded = !expanded
                 if (expanded) vm.refreshLivingWorld()
@@ -270,9 +270,9 @@ fun CouncilRoundtableContent(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(ShadowSurfaceHigh)
-                .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                .border(1.dp, ShadowViolet.copy(alpha = 0.45f), RoundedCornerShape(0.dp))
                 .padding(12.dp)
                 .verticalScroll(rememberScrollState())
         ) {
@@ -452,7 +452,7 @@ fun CouncilRoundtableContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(0.dp))
                             .background(ShadowViolet.copy(alpha = 0.10f))
                             .padding(horizontal = 7.dp, vertical = 4.dp)
                     )
@@ -530,7 +530,7 @@ private fun ActionChip(label: String, color: Color, onClick: () -> Unit) {
         fontSize = 8.5.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(color.copy(alpha = 0.14f))
             .clickable { onClick() }
             .padding(horizontal = 7.dp, vertical = 3.dp)
