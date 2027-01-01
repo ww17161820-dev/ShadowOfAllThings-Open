@@ -214,6 +214,10 @@ class EphemeralRemoteDebugBridge(
         publicRelay: PublicDebugRelayConfig? = null,
         now: Long = clock()
     ): Result<DebugChannelCard> {
+        // 发布包不开放任何局域网调试通道：调试面只允许在 debug 变体里存在。
+        if (!com.shadow.allthings.BuildConfig.DEBUG) {
+            return Result.failure(IllegalStateException("发布版不提供调试通道（仅 debug 包可用）"))
+        }
         synchronized(lock) {
             expireIfNeededLocked(now)
             if (active) revokeLocked("重新生成，旧通道已销毁", now)

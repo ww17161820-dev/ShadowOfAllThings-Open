@@ -1,9 +1,9 @@
 {
   "file": "libshadow_system_ro.so",
   "path": "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so",
-  "bytes": 1282318336,
+  "bytes": 1282859008,
   "mb": 1222.9,
-  "sha256": "096025b3137f335e66a280b6ba2f771fd1024bdd927069ff8e5c713c427f83ee",
+  "sha256": "e59aa813484990a451d9e4a19b203736aa2af10561143f72a66ec9e04600900d",
   "counts": {
     "knowledge_encyclopedia": 465381,
     "knowledge_reality": 98208,

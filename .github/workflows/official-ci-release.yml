@@ -150,7 +150,7 @@ jobs:
               > app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
             rm -rf /tmp/omni-release
           fi
-          test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282318336"
+          test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282859008"
           df -h
 
       - name: Prepare signing keystore (CI Secret only, repo never stores the key)
@@ -194,9 +194,9 @@ jobs:
           set -euo pipefail
           test -f app/src/main/assets/models/shadow_brain.lock.json
           test -f app/src/main/assets/models/shadow_models.lock.json
-          test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282318336"
+          test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282859008"
           grep -q '"gguf"' app/build.gradle.kts
-          echo "PACKAGED_ASSETS_OK brain=gemma4-e2b mirror=1282318336"
+          echo "PACKAGED_ASSETS_OK brain=gemma4-e2b mirror=1282859008"
 
       - name: Run official eternal regression gate
         run: |
@@ -380,7 +380,7 @@ jobs:
           mkdir -p app/src/main/jniLibs/x86_64
           ln -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so \
                 app/src/main/jniLibs/x86_64/libshadow_system_ro.so
-          test "$(stat -c '%s' app/src/main/jniLibs/x86_64/libshadow_system_ro.so)" = "1282318336"
+          test "$(stat -c '%s' app/src/main/jniLibs/x86_64/libshadow_system_ro.so)" = "1282859008"
           ./gradlew :app:assembleRelease -PshadowAbis=x86_64 --console=plain --no-daemon --no-build-cache
           mkdir -p /tmp/official-e2e
           # 同名硬链接优先（省 1.2GB 磁盘），跨盘时回退真实复制
