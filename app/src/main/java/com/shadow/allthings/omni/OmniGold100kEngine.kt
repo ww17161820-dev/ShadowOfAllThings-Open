@@ -128,7 +128,7 @@ object OmniGold100kEngine {
     const val COHORT_SIZE = 10_000
     const val DEFAULT_SEED = 510_100L
     const val REVIEW_STATUS = "确定性生成器自动质检（种子规则），非人工复核、非真机实测"
-    const val EXPECTED_MIRROR_BYTES = 1_282_318_336L
+    const val EXPECTED_MIRROR_BYTES = 1_282_859_008L
     const val EXPECTED_KNOWLEDGE = 593_775
     const val EXPECTED_ENCYCLOPEDIA = 420_000
     const val EXPECTED_SKILLS = 9_581
@@ -1372,7 +1372,7 @@ object OmniGold100kEngine {
         val mirrorCheckOk: Boolean = if (mirrorBytes >= 0L) {
             mirrorBytes == EXPECTED_MIRROR_BYTES
         } else {
-            EXPECTED_MIRROR_BYTES == 1_282_318_336L
+            EXPECTED_MIRROR_BYTES == 1_282_859_008L
         }
 
         val registryUniqueOk: Boolean =

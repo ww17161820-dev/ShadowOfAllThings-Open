@@ -68,9 +68,10 @@ class SmoothTunnelTest {
     fun release_uses_classic_signing_identical_to_5_6_6() {
         val gradle = File(repoRoot(), "app/build.gradle.kts").readText()
         assertTrue(gradle.contains("shadow-release.jks"))
-        // 与 5.6.6 可安装版完全一致：不额外启用 v1 签名
-        assertFalse(gradle.contains("isV1SigningEnabled"))
-        assertFalse(gradle.contains("isV3SigningEnabled"))
+        // 5.6.14 起钉死 V2+V3：显式关闭 v1、开启 v3（厂商安装器兼容且支持密钥轮换）
+        assertTrue(gradle.contains("isV1SigningEnabled = false"))
+        assertTrue(gradle.contains("isV2SigningEnabled = true"))
+        assertTrue(gradle.contains("enableV3Signing = true"))
         assertTrue(gradle.contains("versionCode = (System.getenv(\"SHADOW_VERSION_CODE\") ?: \"50508\")"))
         assertTrue(gradle.contains("\"5.6.10-keyfix\""))
     }

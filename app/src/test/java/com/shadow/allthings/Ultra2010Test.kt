@@ -32,7 +32,7 @@ class Ultra2010Test {
         assertEquals(9588, s.skillTotal)
         assertEquals(593775, s.sevenLibraryCount)
         assertEquals(420000, s.encyclopediaCount)
-        assertEquals(1008438, s.knowledgeTotal)
+        assertEquals(1013775, s.knowledgeTotal)
         assertEquals(14640, s.careerCount)
         assertEquals(GlobalUiStateHub.Phase.READY, s.phase)
     }

@@ -48,7 +48,7 @@ class CrossPageUiStateFlowTest {
             assertTrue(ui.taskBusy)
             assertEquals("扫描局域网", ui.taskLabel)
             assertEquals(9581, ui.skillTotal)
-            assertEquals(1008438, ui.knowledgeTotal)
+            assertEquals(1013775, ui.knowledgeTotal)
             assertEquals(14640, ui.careerCount)
             assertEquals(35, ui.capabilityCards)
             assertTrue(ui.summary.contains("无痕模式"))

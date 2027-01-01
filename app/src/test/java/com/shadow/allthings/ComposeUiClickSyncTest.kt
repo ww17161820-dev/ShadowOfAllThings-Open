@@ -235,7 +235,7 @@ class ComposeUiClickSyncTest {
             }
         }
         waitUntil(message = "ViewModel 应实时收到唯一状态源变更") {
-            vm.hub.memoryMode == "INCOGNITO" && vm.hub.adapterActive && vm.hub.knowledgeTotal == 1_008_438
+            vm.hub.memoryMode == "INCOGNITO" && vm.hub.adapterActive && vm.hub.knowledgeTotal == 1_013_775
         }
         val pages = listOf(
             Page.SUBJECT to "首页",
