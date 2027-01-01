@@ -59,7 +59,7 @@ object UniversalAgentRunner {
     suspend fun run(
         goal: String,
         memoryHints: List<String> = emptyList(),
-        maxSteps: Int = 12,
+        maxSteps: Int = 256,
         turnGate: VoiceTurnGate? = null
     ): RunReport = withTimeoutOrNull(RUN_TIMEOUT_MS) {
         runInternal(goal, memoryHints, maxSteps, turnGate)

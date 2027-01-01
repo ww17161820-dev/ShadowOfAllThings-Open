@@ -72,7 +72,7 @@ object ModelProtocol {
         appendLine("请按系统提示的 JSON schema 作答。")
     }
 
-    fun parse(raw: String, maxSteps: Int = 8): ParsedAnswer {
+    fun parse(raw: String, maxSteps: Int = 256): ParsedAnswer {
         val text = raw.trim()
         if (text.isEmpty()) return ParsedAnswer(false, error = "EMPTY_OUTPUT")
         val json = extractJson(text) ?: return ParsedAnswer(false, error = "PROTOCOL_INVALID")

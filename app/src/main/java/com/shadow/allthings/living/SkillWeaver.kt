@@ -187,7 +187,7 @@ class SkillWeaver(
     }
 
     companion object {
-        const val MAX_STEPS = 12
+        const val MAX_STEPS = 256
 
         val blockedWords = listOf(
             "转账", "付款", "支付", "汇款", "清空数据库", "删库", "删除全部", "提权",

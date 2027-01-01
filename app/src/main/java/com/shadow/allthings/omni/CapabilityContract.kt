@@ -129,7 +129,7 @@ data class GoalContract(
     val successCriteria: List<String> = emptyList(),
     val forbiddenActions: List<String> = emptyList(),
     val privacyMode: PrivacyMode = PrivacyMode.NORMAL,
-    val maxSteps: Int = 12,
+    val maxSteps: Int = 256,
     val maxMillis: Long = 60_000L,
     val maxEnergyCost: Int = 100
 )

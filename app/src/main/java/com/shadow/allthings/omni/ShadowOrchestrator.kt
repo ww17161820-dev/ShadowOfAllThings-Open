@@ -337,7 +337,7 @@ class LexiconIntentResolver : IntentResolver {
  */
 object PlanCompiler {
 
-    const val MAX_STEPS = 12
+    const val MAX_STEPS = 256
 
     fun compile(intent: Intent, calls: List<CapabilityCall>, now: Long = 0L): CapabilityPlan {
         val limited = calls.take(MAX_STEPS)
