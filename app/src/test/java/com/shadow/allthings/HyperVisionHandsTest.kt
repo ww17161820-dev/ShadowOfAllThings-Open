@@ -476,8 +476,8 @@ class HyperVisionHandsTest {
     fun sixModulesAreWiredIntoAppAndVersionIs30105() {
         val gradle = listOf(File("app/build.gradle.kts"), File("../app/build.gradle.kts"))
             .firstOrNull { it.isFile }?.readText().orEmpty()
-        assertTrue(gradle.contains("versionCode = 50503"))
-        assertTrue(gradle.contains("versionName = \"5.6.5-polish\""))
+        assertTrue(gradle.contains("versionCode = 50504"))
+        assertTrue(gradle.contains("versionName = \"5.6.6-full\""))
         // v5.2.4：ML Kit 中文 OCR 由 Google Play 服务动态下发模型、APK 内 0 权重，按铁律原文合规；
         // 这里继续守住真正的红线：不得引入本地推理运行时或把权重打进包。
         assertFalse(gradle.contains("onnxruntime"))

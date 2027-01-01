@@ -366,7 +366,20 @@ object ExpertWorkbench {
                 val id = binding.targetId.toLong()
                 val repo = if (AppGraph.ready && AppGraph.careersReady) AppGraph.careers else CareerCardRepository(context)
                 val card = repo.detail(id)
-                    ?: return Outcome(false, "职业卡脚本", "职业卡 #$id 不在本地镜像中", ExpertEvidence.UNVERIFIED,
+                    ?: com.shadow.allthings.core.evolution.EvolutionCareerBridge.store(context).find(id)?.let {
+                        // v5.6.6 进化职业卡：新职业自动挂靠卡（id 9,000,000+），PythonRuntime 真跑
+                        val py = PythonRuntime.run(context, it.script, 6000)
+                        val ok = py.ok && py.output.contains("新职业卡执行回执")
+                        val det = if (ok) py.output.trim() + "\n挂靠：${it.parentCode} ${it.parentName}\nSOP：" + it.sop.joinToString(" → ")
+                        else "进化职业卡脚本未返回回执：" + py.error.ifBlank { py.output.ifBlank { "Python 沙箱未返回回执" } }.take(200)
+                        return Outcome(ok,
+                            if (ok) "进化职业卡 · Python 脚本（卡 #$id · ${it.name.take(30)} · 挂靠 ${it.parentName}）"
+                            else "进化职业卡（卡 #$id）· 脚本未回执",
+                            det,
+                            if (ok) ExpertEvidence.EXECUTED_FACT else ExpertEvidence.UNVERIFIED,
+                            System.currentTimeMillis() - started)
+                    }
+                    ?: return Outcome(false, "职业卡脚本", "职业卡 #$id 不在本地镜像与进化层中", ExpertEvidence.UNVERIFIED,
                         System.currentTimeMillis() - started)
                 if (card.script.isBlank()) {
                     val fb0 = localReceipt(context, card.name, task)

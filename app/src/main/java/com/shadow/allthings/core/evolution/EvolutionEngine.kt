@@ -43,12 +43,15 @@ object EvolutionEngine {
         val skippedDup: Int,
         val errors: List<String>,
         val elapsedMs: Long,
-        val totalAfter: Int
+        val totalAfter: Int,
+        val bridgedCareers: Int = 0
     ) {
         fun render(): String = buildString {
             append("【自进化报告 · ").append(topic.take(40)).append("】\n")
             append("联网实查抓取 ").append(fetched).append(" 条候选；吸收入库 ").append(absorbed)
                 .append(" 条；与本地既有知识重复跳过 ").append(skippedDup).append(" 条。\n")
+            if (bridgedCareers > 0) append("自动挂卡：本次吸收中识别出 ").append(bridgedCareers)
+                .append(" 个新职业，已按 GB/T 挂靠大类生成可执行职业卡（id 9,000,000+，专家工作台可真跑）。\n")
             if (errors.isNotEmpty()) append("源失败（如实）：").append(errors.joinToString("；").take(200)).append("\n")
             append("进化层现有知识 ").append(totalAfter).append(" 条；耗时 ").append(elapsedMs).append("ms。")
             if (absorbed == 0 && fetched == 0) append("\n本次未吸收任何新知识——离线或源不可达时进化如实暂停，固化能力不受影响。")
@@ -60,7 +63,7 @@ object EvolutionEngine {
     // ─────────────────────────────────────────────────────────────────────────
 
     /** 可写进化层（filesDir/evolution/）。镜像只读，进化层只追加，绝不回写镜像。 */
-    class EvolutionStore(private val dir: File) {
+    class EvolutionStore(internal val dir: File) {
 
         private val dataFile: File get() = File(dir, "knowledge.jsonl")
         private val manifestFile: File get() = File(dir, "manifest.json")
@@ -314,6 +317,7 @@ object EvolutionEngine {
             .getOrElse { emptyList<Candidate>() to listOf("fetcher:${(it.message ?: it.javaClass.simpleName).take(60)}") }
         var absorbed = 0
         var skipped = 0
+        val absorbedEntries = ArrayList<EvolutionEntry>()
         for (c in cands) {
             if (st.isDuplicate(c.url, c.title)) { skipped++; continue }
             if (absorbed >= MAX_ABSORB_PER_RUN) { skipped++; continue }
@@ -326,12 +330,19 @@ object EvolutionEngine {
                 topic = t,
                 fetchedAt = System.currentTimeMillis()
             ))
-            if (e != null) absorbed++ else skipped++
+            if (e != null) { absorbed++; absorbedEntries.add(e) } else skipped++
         }
+        // v5.6.6 新职业自动挂卡：吸收的条目里识别出新职业信号，即刻生成可执行职业卡
+        // （进化职业层与知识层同目录，从 EvolutionStore.dir 推导）
+        val bridged = runCatching {
+            EvolutionCareerBridge.autoBridgeInto(
+                EvolutionCareerBridge.CareerStore(st.dir), absorbedEntries)
+        }.getOrDefault(emptyList())
         val r = EvolutionReport(t, cands.size, absorbed, skipped, errors,
-            System.currentTimeMillis() - started, st.count())
+            System.currentTimeMillis() - started, st.count(), bridged.size)
         st.snapshot(JSONObject().put("topic", t)
             .put("fetched", cands.size).put("absorbed", absorbed).put("skipped", skipped)
+            .put("bridgedCareers", bridged.size)
             .put("at", System.currentTimeMillis()))
         return r
     }

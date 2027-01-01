@@ -1,7 +1,7 @@
 # 万物之影 · Shadow of All Things
 
 > 应用创始人：**李鸿**
-> 版本：**v5.6.5-polish**（versionCode **50503**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
+> 版本：**v5.6.6-full**（versionCode **50504**） · 包名：`com.shadow.allthings` · 仅 arm64-v8a · minSdk 26（Android 8.0+）
 > 仓库：https://github.com/ww17161820-dev/ShadowOfAllThings-Open
 > Release：https://github.com/ww17161820-dev/ShadowOfAllThings-Open/releases/tag/v5.5.0-minimal
 
@@ -166,7 +166,7 @@ BUILD SUCCESSFUL
 - APK SHA-256：`2af476a5848fab8e2dbabb3b2e21b31234f15d28c7c05a0fac5bd95adc8080ec`
 - 专属大脑：`shadow-wanbo-gemma.gguf` 806,058,272 字节，SHA-256 `8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd`（Gemma 3 1B 指令模型 Q4_K_M，以 Stored 未压缩方式封入 `assets/models/`，运行时 `openFd + mmap` 零拷贝加载，不复制到私有目录）
 - 签名证书 SHA-256：`495d9f0158ce52c26a0972e42949e0a8ac237bbbe9f71df7d72e3a7e2d039a43`（APK Signature Scheme v2 / zipalign 4 对齐均验签通过）
-- 版本实测：`versionCode=50503` / `versionName=5.6.5-polish` / `native-code=arm64-v8a` / `application-label=万物之影`
+- 版本实测：`versionCode=50504` / `versionName=5.6.6-full` / `native-code=arm64-v8a` / `application-label=万物之影`
 - 单元测试：1,047 项全部通过（0 失败 / 0 错误 / 0 跳过，本机 2026-12-31 实测）；原生 Qwen2 与 Gemma3 主机逐元素对账均 PASS
 - 端侧真权重试跑（主机 x86_64，非手机实测）：真实 Gemma 3 1B 权重加载 9 ms，对话模板下生成“你好！我是一个大型语言模型…”；JSON 协议提示下输出 `{"say":"你好！","plan":[],"citations":[]}`。主机标量 C 解码约 20–55 秒/10–40 token，手机端 token/s、冷启动与内存占用**待真机实测**，不作速度承诺
 - APK 内镜像：1,282,318,336 字节，SHA-256 `096025b3137f335e66a280b6ba2f771fd1024bdd927069ff8e5c713c427f83ee`（与 `assets/system_mirror_manifest.json` 同源）
