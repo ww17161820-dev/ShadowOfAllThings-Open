@@ -80,6 +80,11 @@ OSS_PARITY = {
     "llama.cpp / GGUF fd mmap 零拷贝": "app/src/main/cpp/shadow_llama/gguf_file.c",
     "FTS5 端侧检索增强记忆": "data/SystemMirror.kt",
     "ML Kit / 传统 CV 端侧 OCR": "vision/VisionHub.kt",
+    "Operit 工具权限三档（我方五档审批）": "omni/ApprovalPolicy.kt",
+    "Operit / Eta 角色卡与授权帽": "security/FiveHats.kt",
+    "OpenClaw 技能市场 / 技能挖掘与导入导出": "skill/SkillMiner.kt",
+    "Mika / OpenClaw 多智能体并行编排": "swarm/SwarmCoordinator.kt",
+    "Eta / AppAgent 本地编码智能体": "codegen/LocalCodeSmith.kt",
 }
 
 
