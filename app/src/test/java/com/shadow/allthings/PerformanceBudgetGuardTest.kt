@@ -28,6 +28,14 @@ class PerformanceBudgetGuardTest {
         val prof = read("app/src/main/baseline-prof.txt")
         val lines = prof.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
         assertTrue("Baseline Profile 必须包含类级与方法级条目", lines.any { it.contains("->") })
+        // 语法守卫：AGP 的 expandReleaseArtProfileWildcards 要求「类规则不得带 HSP 标志」，写错一次就会让 release 构建失败
+        for (line in lines) {
+            if (line.contains("->")) {
+                assertTrue("方法规则格式非法：$line", line.matches(Regex("^[HSP]*L[^;]+;->.+$")))
+            } else {
+                assertTrue("类规则不得带 H/S/P 标志：$line", line.matches(Regex("^L[^;]+;$")))
+            }
+        }
         for (dead in listOf(
             "Lcom/shadow/allthings/core/AppGraph;",
             "Lcom/shadow/allthings/ui/pages/SubjectScreenKt;",
