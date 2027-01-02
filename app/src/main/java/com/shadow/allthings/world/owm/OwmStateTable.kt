@@ -13,10 +13,19 @@ data class OwmEdge(
     val to: String,
     val success: Int = 0,
     val failure: Int = 0,
-    val lastSeen: Long = 0L
+    val lastSeen: Long = 0L,
+    /** 从没成功过时被判"不知道"的次数（失败累积）。 */
+    val unknown: Int = 0,
+    /** 成功之后连续失败的次数（一次成功就清零）。 */
+    val streakFail: Int = 0,
+    /** 方式变了：做对过的路被连续证伪，退回"不知道"，等重新学会。 */
+    val stale: Boolean = false
 ) {
     val key: String get() = "$pkg|$from|$sig|$action"
     val total: Int get() = success + failure
+
+    /** 做对过一次且没被证伪 = "知道"，永久生效，不随时间遗忘。 */
+    val known: Boolean get() = success > 0 && !stale
 }
 
 /** 一次预测的结果（abstained=true 表示"不确定，别硬猜"）。 */
@@ -46,6 +55,10 @@ class OwmStateTable(
 
     private val edges = LinkedHashMap<String, OwmEdge>()
 
+    /** 本表边是在哪个词典（知识）指纹下验证的；词典换版 → 旧结论退回"不知道"待重新验证。 */
+    @Volatile
+    var lexSha: String = ""
+
     init {
         store?.takeIf { it.isFile }?.let { f ->
             runCatching { f.readText() }.getOrNull()?.let { loadJson(it) }
@@ -67,17 +80,27 @@ class OwmStateTable(
         val old = edges[key]
         val merged = if (old == null) {
             OwmEdge(
-                pkg, from, sig, action, to,
+                pkg = pkg, from = from, sig = sig, action = action, to = to,
                 success = if (ok) 1 else 0,
                 failure = if (ok) 0 else 1,
-                lastSeen = now
+                lastSeen = now,
+                unknown = if (ok) 0 else 1,
+                streakFail = if (ok) 0 else 1
             )
         } else {
-            old.copy(
+            val streak = if (ok) 0 else old.streakFail + 1
+            OwmEdge(
+                pkg = old.pkg, from = old.from, sig = old.sig, action = old.action,
+                // 成功才更新目标；失败保留最后一次做对时的目标
                 to = if (ok) to else old.to,
                 success = old.success + if (ok) 1 else 0,
                 failure = old.failure + if (ok) 0 else 1,
-                lastSeen = now
+                lastSeen = now,
+                // 从没成功过时，失败算"又确认了一次不知道"；做过对的失败不算
+                unknown = if (!ok && old.success == 0) old.unknown + 1 else old.unknown,
+                streakFail = streak,
+                // 做对过的路连续失败到阈值 = 方式变了 → 退回"不知道"；再成功一次立刻恢复"知道"
+                stale = if (ok) false else (old.stale || (old.success > 0 && streak >= INVALIDATE_AFTER))
             )
         }
         edges[key] = merged
@@ -100,12 +123,12 @@ class OwmStateTable(
         now: Long = System.currentTimeMillis()
     ): OwmPrediction {
         val cands = edges.values.filter { e ->
-            e.pkg == pkg && e.from == from &&
+            e.pkg == pkg && e.from == from && !e.stale &&
                 (sig.isEmpty() || e.sig == sig) &&
                 (action == null || e.action == action)
         }
         if (cands.isEmpty()) {
-            return OwmPrediction(reason = "状态表里没有这个状态，需探索或问用户", abstained = true)
+            return OwmPrediction(reason = "状态表里没有这个状态（或方式已变），需探索或问用户", abstained = true)
         }
         val ranked = cands
             .map { it to confidence.decide(it.success, it.failure) }
@@ -129,7 +152,7 @@ class OwmStateTable(
 
     fun size(): Int = edges.size
 
-    /** 遗忘曲线：越常复习（成功/失败次数多）衰减越慢，越久没碰衰减越快。 */
+    /** 遗忘曲线：越常复习（成功/失败次数多）衰减越慢，越久没碰衰减越快（仅用于参考/统计，不再用于删除做对过的边）。 */
     fun retention(edge: OwmEdge, now: Long): Double {
         val ageDays = (now - edge.lastSeen).coerceAtLeast(0L) / 86_400_000.0
         val strength = 1.0 + 2.0 * edge.success + 0.5 * edge.failure
@@ -137,19 +160,41 @@ class OwmStateTable(
     }
 
     /**
-     * 主动遗忘（L3）：按"留存量 × 重要度"淘汰，而不是只按时间一刀切。
-     * 一次性偶然成功的边很快淡出，常用习惯能活很久；一天内的新边不动。
+     * 遗忘（L3）：按「做对过没有、还知不知道」清理，不看时间淡出成功经验。
+     *  · 知道（做对过且没被证伪）：**永久保留**，不做时间衰减；
+     *  · 方式变了（stale，做对过但后来连续失败）：退回"不知道"，长期没再验证才清掉；
+     *  · 从没做对过：反复确认不知道（unknown ≥ 2）且长期未验证的边才清掉，留给探索。
      */
     @Synchronized
-    fun forget(now: Long, floor: Double = 0.05): Int {
+    fun forget(now: Long, @Suppress("UNUSED_PARAMETER") floor: Double = 0.05): Int {
         val before = edges.size
         edges.entries.removeAll { (_, e) ->
             val age = now - e.lastSeen
             if (age <= DAY_MS) return@removeAll false
-            val importance = retention(e, now) * (0.5 + e.success.toDouble() / maxOf(1, e.total))
-            importance < floor
+            when {
+                e.known -> false
+                e.stale -> age > UNKNOWN_TTL_MS
+                else -> e.unknown >= UNKNOWN_FORGET_HITS && age > UNKNOWN_TTL_MS
+            }
         }
         return before - edges.size
+    }
+
+    /**
+     * 知识更新（词典/知识镜像换版）：分类定义变了，之前"做对过"的结论统一退回"不知道"，
+     * 等按新知识重新验证；成功率等历史数据保留不删（重新验证时接着累计）。
+     */
+    @Synchronized
+    fun invalidateAllOnKnowledgeChange(): Int {
+        var n = 0
+        for (k in edges.keys.toList()) {
+            val e = edges[k] ?: continue
+            if (e.known) {
+                edges[k] = e.copy(stale = true)
+                n++
+            }
+        }
+        return n
     }
 
     /** 目标规划：在当前状态表里 BFS 找一条到目标状态的已知动作序列（找不到返回 null → 去探索）。 */
@@ -158,7 +203,7 @@ class OwmStateTable(
         if (from == target) return emptyList()
         if (maxHops <= 0) return null
         val out = HashMap<String, MutableList<OwmEdge>>()
-        for (e in edges.values) if (e.pkg == pkg) out.getOrPut(e.from) { ArrayList() }.add(e)
+        for (e in edges.values) if (e.pkg == pkg && !e.stale) out.getOrPut(e.from) { ArrayList() }.add(e)
         val queue = ArrayDeque<Pair<String, List<OwmEdge>>>()
         val seen = HashSet<String>()
         queue.add(from to emptyList())
@@ -179,7 +224,13 @@ class OwmStateTable(
     fun states(): Int = edges.values.map { it.pkg + "|" + it.from }.distinct().size
 
     @Synchronized
-    fun stats(): Map<String, Int> = mapOf("entries" to edges.size, "states" to states())
+    fun stats(): Map<String, Int> = mapOf(
+        "entries" to edges.size,
+        "states" to states(),
+        "known" to edges.values.count { it.known },
+        "unknown" to edges.values.count { !it.known && !it.stale },
+        "stale" to edges.values.count { it.stale }
+    )
 
     /** TTL 过期清理 + 超上限按最近使用淘汰。 */
     private fun prune(now: Long) {
@@ -197,11 +248,13 @@ class OwmStateTable(
     @Synchronized
     fun export(): String = JSONObject().apply {
         put("version", 1)
+        put("lexSha", lexSha)
         put("edges", JSONArray().also { arr ->
             edges.values.forEach { e ->
                 arr.put(JSONObject().apply {
                     put("pkg", e.pkg); put("from", e.from); put("sig", e.sig); put("action", e.action)
                     put("to", e.to); put("s", e.success); put("f", e.failure); put("t", e.lastSeen)
+                    put("u", e.unknown)
                 })
             }
         })
@@ -212,13 +265,14 @@ class OwmStateTable(
     fun loadJson(json: String): Boolean = runCatching {
         val o = JSONObject(json)
         val arr = o.optJSONArray("edges") ?: return false
+        lexSha = o.optString("lexSha", lexSha)
         val next = LinkedHashMap<String, OwmEdge>()
         for (i in 0 until arr.length()) {
             val e = arr.optJSONObject(i) ?: continue
             val edge = OwmEdge(
                 e.optString("pkg"), e.optString("from"), e.optString("sig"), e.optString("action"),
                 e.optString("to"), e.optInt("s", 0).coerceAtLeast(0), e.optInt("f", 0).coerceAtLeast(0),
-                e.optLong("t", 0L)
+                e.optLong("t", 0L), e.optInt("u", 0).coerceAtLeast(0)
             )
             if (edge.pkg.isBlank() || edge.from.isBlank() || edge.action.isBlank() || edge.to.isBlank()) continue
             next[edge.key] = edge
@@ -241,13 +295,25 @@ class OwmStateTable(
             val key = "$pkg|$from|$sig|$action"
             val old = edges[key]
             val mergedEdge = if (old == null) {
-                OwmEdge(pkg, from, sig, action, to, e.optInt("s", 0).coerceAtLeast(0), e.optInt("f", 0).coerceAtLeast(0), e.optLong("t", 0L))
+                OwmEdge(
+                    pkg = pkg, from = from, sig = sig, action = action, to = to,
+                    success = e.optInt("s", 0).coerceAtLeast(0),
+                    failure = e.optInt("f", 0).coerceAtLeast(0),
+                    lastSeen = e.optLong("t", 0L),
+                    unknown = e.optInt("u", 0).coerceAtLeast(0),
+                    streakFail = e.optInt("sf", 0).coerceAtLeast(0),
+                    stale = e.optBoolean("stale", false)
+                )
             } else {
+                val addS = e.optInt("s", 0).coerceAtLeast(0)
+                val mergedSuccess = old.success + addS
                 old.copy(
-                    to = if (e.optInt("s", 0) > 0) to else old.to,
-                    success = old.success + e.optInt("s", 0).coerceAtLeast(0),
+                    to = if (addS > 0) to else old.to,
+                    success = mergedSuccess,
                     failure = old.failure + e.optInt("f", 0).coerceAtLeast(0),
-                    lastSeen = maxOf(old.lastSeen, e.optLong("t", 0L))
+                    lastSeen = maxOf(old.lastSeen, e.optLong("t", 0L)),
+                    unknown = old.unknown + e.optInt("u", 0).coerceAtLeast(0),
+                    stale = if (addS > 0) false else old.stale
                 )
             }
             edges[key] = mergedEdge
@@ -283,5 +349,11 @@ class OwmStateTable(
 
     companion object {
         private const val DAY_MS = 86_400_000L
+        /** 不知道的边要反复确认这么多次，才允许被遗忘。 */
+        private const val UNKNOWN_FORGET_HITS = 2
+        /** 不知道的边至少留这么久，留给探索/问用户，不当天就抹掉。 */
+        private const val UNKNOWN_TTL_MS = 14 * DAY_MS
+        /** 做对过的路连续失败这么多次 = 方式变了，退回"不知道"。 */
+        private const val INVALIDATE_AFTER = 2
     }
 }

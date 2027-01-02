@@ -7,7 +7,9 @@ import com.shadow.allthings.world.owm.OwmReflectionStore
 import com.shadow.allthings.world.owm.OwmStateTable
 import com.shadow.allthings.world.owm.OwmWorldBrain
 import com.shadow.allthings.world.owm.UiPrimitiveLexicon
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -105,16 +107,104 @@ class OwmL3Test {
     }
 
     @Test
-    fun `遗忘曲线：偶发一次的成功会淡出，反复强化的习惯能留下`() {
+    fun `做对一次就永久记住，不因时间遗忘`() {
         val table = OwmStateTable(maxEntries = 100, ttlMs = 0)
         val t0 = 1_700_000_000_000L
-        table.record("com.demo", "weak", "sig", "tap", "w2", true, now = t0)
-        repeat(50) { table.record("com.demo", "strong", "sig", "tap", "s2", true, now = t0) }
+        table.record("com.demo", "once", "sig", "tap", "s2", true, now = t0)
+        repeat(50) { table.record("com.demo", "habit", "sig", "tap", "h2", true, now = t0) }
 
-        val removed = table.forget(t0 + 30L * 24 * 3600 * 1000)
+        val removed = table.forget(t0 + 365L * 24 * 3600 * 1000)
+        assertEquals(0, removed)
+        assertTrue("做对一次，一年后仍算知道", table.edge("com.demo", "once", "sig", "tap")!!.known)
+        assertNotNull("反复做对的习惯自然留下", table.edge("com.demo", "habit", "sig", "tap"))
+    }
+
+    @Test
+    fun `遗忘只清不知道的边，做对过的边不因长期不用而删`() {
+        val table = OwmStateTable(maxEntries = 100, ttlMs = 0)
+        val t0 = 1_700_000_000_000L
+        val day = 86_400_000L
+
+        // 成功一次 → 记 success，并且算"知道"
+        table.record("com.demo", "ok", "sig", "tap", "ok2", true, now = t0)
+        val knownEdge = table.edge("com.demo", "ok", "sig", "tap")!!
+        assertTrue(knownEdge.known)
+        assertEquals(1, knownEdge.success)
+        assertEquals(0, knownEdge.unknown)
+
+        // 失败两次 → 不算知道，记 unknown=2
+        repeat(2) { table.record("com.demo", "no", "sig", "tap", "no2", false, now = t0) }
+        val unknownEdge = table.edge("com.demo", "no", "sig", "tap")!!
+        assertFalse(unknownEdge.known)
+        assertEquals(0, unknownEdge.success)
+        assertEquals(2, unknownEdge.unknown)
+
+        // 只失败过一次的边 → unknown=1，不应被当成"确认不知道"
+        table.record("com.demo", "one", "sig", "tap", "one2", false, now = t0)
+        assertEquals(1, table.edge("com.demo", "one", "sig", "tap")!!.unknown)
+
+        val removed = table.forget(t0 + 30 * day)
         assertEquals(1, removed)
-        assertNull(table.edge("com.demo", "weak", "sig", "tap"))
-        assertNotNull("常用习惯应留下", table.edge("com.demo", "strong", "sig", "tap"))
+        assertNotNull("做对过的边永久记住，不因时间删", table.edge("com.demo", "ok", "sig", "tap"))
+        assertNull("反复确认不知道的边应清掉", table.edge("com.demo", "no", "sig", "tap"))
+        assertNotNull("只失败一次不算确认不知道，不删", table.edge("com.demo", "one", "sig", "tap"))
+    }
+
+    @Test
+    fun `方式变了：做对过的路连续失败两次退回不知道，再成功一次恢复`() {
+        val b = brain()
+        val t0 = 1_700_000_000_000L
+        val from = snap("com.demo", "s0", el(text = "确定", viewId = "com.demo:id/confirm", top = 10))
+        val to = snap("com.demo", "s1")
+        val sig = b.signatureOf(from).hash
+
+        b.observe(from, "tap_confirm", to, true, now = t0)
+        assertTrue(b.table.edge("com.demo", "s0", sig, "tap_confirm")!!.known)
+
+        b.observe(from, "tap_confirm", to, false, now = t0 + 1_000, note = "界面改了")
+        assertTrue("失败一次还不算方式变了", b.table.edge("com.demo", "s0", sig, "tap_confirm")!!.known)
+
+        b.observe(from, "tap_confirm", to, false, now = t0 + 2_000, note = "界面改了")
+        val stale = b.table.edge("com.demo", "s0", sig, "tap_confirm")!!
+        assertFalse(stale.known)
+        assertTrue(stale.stale)
+
+        assertTrue(
+            "方式变了的边不再当知道，预测应弃权",
+            b.predict(from, "tap_confirm", now = t0 + 2_500).abstained
+        )
+
+        b.observe(from, "tap_confirm", to, true, now = t0 + 3_000)
+        val back = b.table.edge("com.demo", "s0", sig, "tap_confirm")!!
+        assertTrue("再成功一次恢复知道", back.known)
+        assertFalse(back.stale)
+    }
+
+    @Test
+    fun `知识换版（词典更新）后，旧的实践结论退回不知道，重新验证才恢复`() {
+        val b = brain()
+        val from = snap("com.demo", "s0", el(text = "确定", viewId = "com.demo:id/confirm", top = 10))
+        val to = snap("com.demo", "s1")
+        val sig = b.signatureOf(from).hash
+
+        b.observe(from, "tap_confirm", to, true, now = 1_000L)
+        assertTrue(b.table.edge("com.demo", "s0", sig, "tap_confirm")!!.known)
+
+        // 知识更新：换一版词典（版本变化 → 指纹变化）
+        val updated = JSONObject(b.lexicon.export()).apply {
+            put("version", 2)
+            put("updatedAt", 2_000L)
+        }.toString()
+        assertTrue(b.updateLexicon(updated))
+
+        val after = b.table.edge("com.demo", "s0", sig, "tap_confirm")!!
+        assertFalse("知识换了版本，旧结论不再是知道", after.known)
+        assertEquals("历史成功率保留不丢", 1, after.success)
+        assertTrue("实践要跟着知识更新：此时预测应弃权", b.predict(from, "tap_confirm", now = 3_000L).abstained)
+
+        // 按新知识重新验证一次 → 恢复知道
+        b.observe(from, "tap_confirm", to, true, now = 4_000L)
+        assertTrue(b.table.edge("com.demo", "s0", sig, "tap_confirm")!!.known)
     }
 
     @Test

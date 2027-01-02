@@ -22,6 +22,21 @@ class OwmWorldBrain(
     val reflection: OwmReflectionStore = OwmReflectionStore()
 ) {
 
+    init {
+        syncKnowledge()
+    }
+
+    /** 知识（词典）换了版本 → 旧的实践结论退回"不知道"，等待按新知识重新验证。 */
+    private fun syncKnowledge() {
+        val cur = lexicon.sha()
+        if (table.lexSha.isBlank()) {
+            table.lexSha = cur
+        } else if (table.lexSha != cur) {
+            table.invalidateAllOnKnowledgeChange()
+            table.lexSha = cur
+        }
+    }
+
     /** 把一屏抽象成原语签名。 */
     fun signatureOf(snapshot: ScreenSnapshot): PrimitiveSignature = lexicon.classify(snapshot.elements)
 
@@ -104,13 +119,25 @@ class OwmWorldBrain(
 
     /** L2/L3：整份替换词典（校验通过才生效，旧版留 .bak；失败返回 false 且不改现状）。 */
     @Synchronized
-    fun updateLexicon(json: String): Boolean = lexicon.update(json)
+    fun updateLexicon(json: String): Boolean {
+        val ok = lexicon.update(json)
+        if (ok) syncKnowledge()
+        return ok
+    }
 
     @Synchronized
-    fun rollbackLexicon(): Boolean = lexicon.rollback()
+    fun rollbackLexicon(): Boolean {
+        val ok = lexicon.rollback()
+        if (ok) syncKnowledge()
+        return ok
+    }
 
     @Synchronized
-    fun resetLexicon(): Boolean = lexicon.reset()
+    fun resetLexicon(): Boolean {
+        val ok = lexicon.reset()
+        if (ok) syncKnowledge()
+        return ok
+    }
 
     /** 合并导入状态表（外部同步/恢复用），返回合并条数。 */
     @Synchronized
@@ -122,6 +149,7 @@ class OwmWorldBrain(
         val b = table.load()
         val c = confidence.load()
         val d = reflection.load()
+        syncKnowledge()
         return a || b || c || d
     }
 
@@ -137,6 +165,7 @@ class OwmWorldBrain(
         table.load()
         confidence.load()
         reflection.load()
+        syncKnowledge()
     }
 
     @Synchronized
@@ -147,6 +176,9 @@ class OwmWorldBrain(
         "composites" to lexicon.composites().size,
         "entries" to table.size(),
         "states" to table.states(),
+        "knownEdges" to (table.stats()["known"] ?: 0),
+        "unknownEdges" to (table.stats()["unknown"] ?: 0),
+        "staleEdges" to (table.stats()["stale"] ?: 0),
         "calibrationSamples" to confidence.samples(),
         "threshold" to confidence.threshold,
         "reflections" to reflection.size()
