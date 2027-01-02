@@ -1232,7 +1232,7 @@ def phase_real_world_full_drill() -> None:
     )
     audit_ok = (
         ok and got and "9581" in reply and "89/89" in reply and "14640" in reply
-        and ("1008438" in reply or "588438" in reply)
+        and ("1013775" in reply or "593775" in reply)
         and bool(re.search(r"五步 SOP 有效 [1-5]/5", reply))
     )
     check(
@@ -1301,7 +1301,7 @@ def phase_real_world_full_drill() -> None:
         s4 = _type_into_visible_edit("64", "工具箱搜索 64", index=0)
         t4_ok, t4_out = _run_toolbox_tool(
             "七大知识库条目计数",
-            lambda t: ("排障体系" in t and "条" in t) or "588438" in t,
+            lambda t: ("排障体系" in t and "条" in t) or "593775" in t,
             "工具#64 七大知识库条目计数", "62_arsenal_tool_kb_count.png",
         )
         check(

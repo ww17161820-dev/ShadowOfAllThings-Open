@@ -5,7 +5,7 @@
 1. **全量单元测试 100% 通过、0 失败**：`./gradlew :app:testDebugUnitTest --console=plain --no-daemon`。
 2. **100,000 题终极金标 100,000 / 100,000 通过、0 失败**：测试类 `OmniGold100kTest`，主程序内置确定性引擎 `OmniGold100kEngine`（10 组 × 10,000 题，固定种子，不依赖测试大文件，不膨胀 APK）。
 3. **WorldMesh 0 模型铁律（白名单）扫描 0 违规**：`LivingIronLaw.scan(app/src/main/java, includeBuildScript = true)` 必须为空；端侧模型只允许 `ModelGovernance` 白名单内条目经外置按需下载 + SHA-256 校验使用，权重文件**永不进 APK**（assets 内 0 个 gguf/onnx/tflite/safetensors/pt/bin），云端 AI 接口（openai.com / api.openai / chatgpt.com / deepseek.com）一律禁用。
-4. **全量数据零减少校验通过**：1,227,329,536 字节系统镜像；588,438 知识与 420,000 百科（合计 1,008,438 条）；9,581 技能；14,640 职业卡；14 门类 118 学科；35 能力卡；89 工具；10 验收链路；5 页；30-70 机甲全息界面。
+4. **全量数据零减少校验通过**：1,282,859,008 字节系统镜像（SHA-256 `e59aa813484990a451d9e4a19b203736aa2af10561143f72a66ec9e04600900d`）；593,775 知识与 420,000 百科（派生总数 1,013,775 条）；9,581 技能；14,640 职业卡；14 门类 118 学科；35 能力卡；89 工具；10 验收链路；5 页；30-70 机甲全息界面。
 
 ## 四同步铁律（永久强制，详见 `.trae/rules/omni-four-sync.md`）
 

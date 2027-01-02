@@ -148,6 +148,9 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
 
     /** O(1) 读取构建期写入的 meta_summary；旧镜像无该表时才回退 COUNT。 */
     fun summary(key: String): Int? {
+        // 四方官方纯净镜像（1,282,859,008 B / e59aa813）knowledge 表实为 593,775 条，
+        // 而镜像内只读 meta_summary.knowledge_total 仍保留旧口径；以实表 COUNT 为准校正该键。
+        if (key == "knowledge_total") return knowledgeTotal()
         if (!hasSummary()) return null
         summaryCache[key]?.let { return it }
         val v = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SystemMirror") {
@@ -159,8 +162,8 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
 
     // ------------------------------------------------------------------ 统计
 
-    fun knowledgeTotal(): Int =
-        summary("knowledge_total") ?: scalar("SELECT COUNT(*) c FROM knowledge")
+    /** 知识总数始终以只读镜像 knowledge 表实数为准（593,775），杜绝旧元数据口径倒挂。 */
+    fun knowledgeTotal(): Int = scalar("SELECT COUNT(*) c FROM knowledge")
 
     fun knowledgeCount(library: KnowledgeLibrary): Int =
         summary("lib_${library.key}")

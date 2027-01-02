@@ -131,7 +131,7 @@ jobs:
           fi
           mkdir -p app/src/main/jniLibs/arm64-v8a /tmp/omni-release
           if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
-            # 公开仓库：1.22GB 只读镜像作为数据资产放在 data-assets Release（不占 Git 历史与 LFS 配额）
+            # 公开仓库：1,282,859,008 B 只读镜像作为数据资产放在 data-assets Release（不占 Git 历史与 LFS 配额）
             gh release download data-assets --repo "${{ github.repository }}" \
               --pattern "libshadow_system_ro_540.so" --dir /tmp/omni-release --clobber || true
             if [ -f /tmp/omni-release/libshadow_system_ro_540.so ]; then
@@ -317,7 +317,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "$TAG" \
-              --notes "GitHub Actions 官方云端签名构建（${SHADOW_VERSION_NAME}）。全量单测、十万金标、APK v2 签名与固定证书、zipalign、包名/版本/arm64 校验、金标数据不入包全部通过后发布。专属大脑权重与 1.24GB 物理纯净只读系统镜像已内置换包，无任何云端大模型依赖，安装即用。APK 超过 2GiB 时自动 split -b 1500M 分卷并附合并安装说明与 SHA-256。"
+              --notes "GitHub Actions 官方云端签名构建（${SHADOW_VERSION_NAME}）。全量单测、十万金标、APK v2 签名与固定证书、zipalign、包名/版本/arm64 校验、金标数据不入包全部通过后发布。专属大脑权重与 1,282,859,008 B 四方官方纯净只读系统镜像已内置换包，无任何云端大模型依赖，安装即用。APK 超过 2GiB 时自动 split -b 1500M 分卷并附合并安装说明与 SHA-256。"
           fi
           FILES=()
           while IFS= read -r name; do

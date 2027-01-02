@@ -44,9 +44,17 @@ class Ultra2000Test {
         assertTrue(gradle.contains("5.6.14-gemma4"))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
         assertTrue(gradle.contains("isShrinkResources = false"))
-        val root = File("../..").let { if (File(it, "settings.gradle.kts").isFile) it else File(".") }
+        // 从 JVM 工作目录（通常为 app/）逐级向上定位仓库根，避免在 CI 与本地因工作目录差异找不到工作流
+        var root = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (root.parentFile != null && !File(root, "settings.gradle.kts").isFile) {
+            root = root.parentFile
+        }
         // 签名私钥不入库：仓库内只保留签名配方，私钥仅由 CI Secret 注入
         assertTrue(gradle.contains("storeFile = file(\"shadow-release.jks\")"))
+        // 签名配方铁律：彻底关闭 V1，仅开启 V2 + V3（23 模式），保证 Android 15 覆盖安装
+        assertTrue(gradle.contains("isV1SigningEnabled = false"))
+        assertTrue(gradle.contains("isV2SigningEnabled = true"))
+        assertTrue(gradle.contains("enableV3Signing = true"))
         assertTrue(
             File(root, ".github/workflows/official-ci-release.yml").readText()
                 .contains("secrets.SHADOW_KEYSTORE_BASE64")

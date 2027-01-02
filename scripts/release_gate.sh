@@ -207,10 +207,19 @@ mirror = pathlib.Path('app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so')
 assert mirror.is_file(), '缺少系统镜像'
 size = mirror.stat().st_size
 expected = json.loads(pathlib.Path('app/src/main/assets/system_mirror_manifest.json').read_text())['bytes']
-assert size == expected, f'系统镜像字节数变化: {size} 期望 {expected}'
+assert size == expected == 1282859008, f'系统镜像字节数变化: {size} 期望 1282859008'
+import hashlib as _hashlib
+_h = _hashlib.sha256()
+with mirror.open('rb') as _f:
+    for _chunk in iter(lambda: _f.read(8 * 1024 * 1024), b''):
+        _h.update(_chunk)
+assert _h.hexdigest() == 'e59aa813484990a451d9e4a19b203736aa2af10561143f72a66ec9e04600900d', '系统镜像 SHA-256 不符'
+src_manifest = json.loads(pathlib.Path('app/src/main/assets/system_mirror_manifest.json').read_text(encoding='utf-8'))
+assert src_manifest['counts']['knowledge'] == 593775, src_manifest['counts']['knowledge']
 manifest = json.loads(pathlib.Path('app/src/main/assets/knowledge/gold_manifest.json').read_text(encoding='utf-8'))
 counts = manifest['counts']
 assert counts['knowledge'] == 593775, counts
+assert counts['knowledge'] + counts['chatbook'] == 1013775, counts
 assert counts['chatbook'] == 420000, counts
 assert counts['skills'] == 9581, counts
 assert counts['career_cards'] == 14640, counts
@@ -292,7 +301,7 @@ assert f'versionCode = {version_code}' in gradle and f'versionName = "{version_n
 assert 'tasks.register("omniEternalGate")' in gradle and 'dependsOn("omniEternalGate")' in gradle
 pages = list(pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages').glob('*.kt'))
 assert len(pages) == 5, f'页面数量变化: {len(pages)}'
-print('OK 数据零减少：镜像 1,227,329,536B；588,438 知识 / 420,000 百科 / 9,581 技能 / 14,640 职业卡；'
+print('OK 数据零减少：镜像 1,282,859,008B（e59aa813）；593,775 知识 / 420,000 百科（派生总数 1,013,775）/ 9,581 技能 / 14,640 职业卡；'
       '14 门类 118 学科记录（零删减）按 2022 目录 117 一级学科 / 36 博专 / 31 硕专 逐条映射并补录 5 条；'
       'GB/T 4754—2017 20 门类 97 大类 + ISIC Rev.5 22/87（258/463）+ Rev.4 21/88 历史交叉全覆盖；'
       '97 张逐类手写行业卡；5 页；主程序无金标数据文件')
