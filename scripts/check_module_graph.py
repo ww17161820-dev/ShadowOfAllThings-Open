@@ -8,7 +8,8 @@
   R4  :core:model 零模块依赖（纯 Kotlin 领域模型）；
   R5  :core:common 只允许依赖 :core:model（纯 Kotlin 工具层）；
   R6  依赖图必须无环；
-  R7  只允许 :app -> core/feature、:feature -> core 的单向依赖。
+  R7  只允许 :app -> core/feature、:feature -> core 的单向依赖；
+  R8  :core:data 是数据层，只允许依赖 :core:model / :core:common（不得依赖 designsystem / app / feature）。
 
 退出码 0 = 全部门禁通过；非 0 = 输出违规清单并失败。
 """
@@ -63,6 +64,12 @@ def main() -> int:
         bad = [d for d in deps[":core:common"] if d != ":core:model"]
         if bad:
             errors.append(f":core:common 只允许依赖 :core:model，实际依赖 {bad}")
+
+    # R8：数据层依赖白名单
+    if ":core:data" in deps:
+        bad = [d for d in deps[":core:data"] if d not in (":core:model", ":core:common")]
+        if bad:
+            errors.append(f":core:data 只允许依赖 :core:model / :core:common，实际依赖 {bad}")
 
     # R6：环检测（三色标记）
     color = {}

@@ -40,7 +40,7 @@ class Row(private val values: Map<String, Any?>) {
 
 /**
  * SQLCipher 加密数据库。整库（含聊天记录、技能卡、知识库、审计日志）静态加密，
- * 口令由 KeystoreVault 通过 Android Keystore 包裹。
+ * 口令由 app 侧保险箱（DbVault 实现）通过 Android Keystore 包裹。
  */
 class ShadowDb(context: Context, passphrase: String) {
 
@@ -570,7 +570,7 @@ class ShadowDb(context: Context, passphrase: String) {
         @Synchronized
         fun recoverInPlace(
             context: Context,
-            vault: com.shadow.allthings.core.KeystoreVault,
+            vault: DbVault,
             /** 关闭当前仍被占用的旧句柄（装配层传入；data 层不反向依赖装配单例）。 */
             closeCurrent: (() -> Unit)? = null,
             /** 新库回填到运行期装配（装配层传入）。 */

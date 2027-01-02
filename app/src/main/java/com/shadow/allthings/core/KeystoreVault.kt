@@ -15,7 +15,7 @@ import android.util.Base64
  * 主密钥保险箱：数据库口令等机密材料由 Android Keystore 内的 AES-GCM 密钥包裹，
  * 明文只存在于内存中，落盘内容永远是密文。
  */
-class KeystoreVault(context: Context) {
+class KeystoreVault(context: Context) : com.shadow.allthings.data.DbVault {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("shadow_vault", Context.MODE_PRIVATE)
@@ -77,7 +77,7 @@ class KeystoreVault(context: Context) {
 
     /** 数据库口令：首次启动随机生成 32 字节，之后只从 Keystore 解封。 */
     @Synchronized
-    fun dbPassphrase(): String {
+    override fun dbPassphrase(): String {
         val stored = prefs.getString(KEY_DB_PASS, null)
         if (stored != null) {
             val decoded = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("KeystoreVault") { decrypt(stored) }
@@ -110,7 +110,7 @@ class KeystoreVault(context: Context) {
 
     /** 清空并重建数据库口令（免疫自愈用）。 */
     @Synchronized
-    fun resetDbPassphrase() {
+    override fun resetDbPassphrase() {
         sessionFallback = null
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("KeystoreVault") {
             prefs.edit().remove(KEY_DB_PASS).apply()

@@ -21,7 +21,7 @@ class PerformanceRewriteGuardTest {
     }
 
     private fun src(relative: String): String =
-        File(repoRoot(), "app/src/main/java/com/shadow/allthings/$relative").readText(Charsets.UTF_8)
+        TestSources.resolve("app/src/main/java/com/shadow/allthings/$relative").readText(Charsets.UTF_8)
 
     private fun between(text: String, start: String, end: String, from: Int = 0): String {
         val s = text.indexOf(start, from)

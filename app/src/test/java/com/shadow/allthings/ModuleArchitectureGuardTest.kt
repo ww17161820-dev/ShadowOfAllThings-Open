@@ -121,7 +121,11 @@ class ModuleArchitectureGuardTest {
         for (f in listOf(
             "dialog/SpeechFixups.kt", "runtime/SessionTurnCoordinator.kt",
             "core/EphemeralScratchpad.kt", "speech/VoicePlaybackState.kt", "vision/HumanTouch.kt",
-            "core/Onboarding.kt", "diagnostics/TraceLog.kt", "game/HidMapper.kt"
+            "core/Onboarding.kt", "diagnostics/TraceLog.kt", "game/HidMapper.kt",
+            // 批次 F4：从 app 下沉的公共类（数据层与多处共用）
+            "core/CapabilityGate.kt", "core/HeavyWork.kt", "core/StoragePolicy.kt",
+            "diagnostics/ErrorCenter.kt", "automation/ActionCodec.kt", "automation/RelativeSwipe.kt",
+            "security/SkillScanner.kt", "security/LanOnlyPolicy.kt"
         )) {
             assertTrue(
                 "$f 必须物理位于 core:common",
@@ -135,12 +139,36 @@ class ModuleArchitectureGuardTest {
     }
 
     @Test
+    fun `core data 是独立数据层模块且不得回流 app`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :core:data", settings.contains("include(\":core:data\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :core:data", app.contains("implementation(project(\":core:data\"))"))
+        val data = read("core/data/build.gradle.kts")
+        assertTrue("data 模块必须走 shadow.android.library.nocompose", data.contains("id(\"shadow.android.library.nocompose\")"))
+        assertFalse("data 模块不得反向依赖 app", data.contains("project(\":app\")"))
+        assertFalse("data 模块不得依赖 feature", data.contains("project(\":feature:"))
+        val root = repoRoot()
+        for (f in listOf("ShadowDb.kt", "SkillDex.kt", "KnowledgeRepository.kt", "SystemMirror.kt", "DbVault.kt", "DataEnv.kt")) {
+            assertTrue(
+                "$f 必须物理位于 core:data",
+                File(root, "core/data/src/main/kotlin/com/shadow/allthings/data/$f").isFile
+            )
+            assertFalse(
+                "$f 不得回流 app 模块",
+                File(root, "app/src/main/java/com/shadow/allthings/data/$f").exists()
+            )
+        }
+    }
+
+    @Test
     fun `模块依赖方向校验脚本已接入总门禁`() {
         val script = read("scripts/check_module_graph.py")
         assertTrue("校验脚本必须冻结 core 不得反向依赖 app/feature", script.contains("不得反向依赖"))
         assertTrue("校验脚本必须冻结 feature 不得互依", script.contains("不得依赖其它 feature"))
         assertTrue("校验脚本必须冻结 core:model 零依赖", script.contains(":core:model 必须零模块依赖"))
         assertTrue("校验脚本必须做环检测", script.contains("模块依赖成环"))
+        assertTrue("校验脚本必须冻结 core:data 依赖白名单", script.contains(":core:data 只允许依赖"))
         val gate = read("scripts/release_gate.sh")
         assertTrue("总门禁必须调用模块方向校验", gate.contains("python3 scripts/check_module_graph.py"))
     }

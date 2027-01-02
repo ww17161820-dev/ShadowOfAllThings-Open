@@ -129,7 +129,7 @@ class SkillDex(private val db: ShadowDb, private val context: Context) {
 
     /** 大白话检索。[query] 为空时按领域浏览。 */
     fun search(query: String, domain: String? = null, limit: Int = 40): List<DexEntry> {
-        if (!com.shadow.allthings.core.CapabilityGuard.isOn("skill_exec")) return emptyList()
+        if (!com.shadow.allthings.core.CapabilityGate.isOn("skill_exec")) return emptyList()
         mirror?.let {
             val res = it.skillsSearch(query, domain, limit)
             lastSearchMs = it.lastSearchMs
@@ -189,7 +189,7 @@ class SkillDex(private val db: ShadowDb, private val context: Context) {
 
     /** 真实战绩接入技能库排序：同等相关度下，胜率高的技能优先（战绩来自装配层注入的信号）。 */
     private fun rankWithTournament(list: List<DexEntry>, q: String): List<DexEntry> {
-        if (!com.shadow.allthings.core.CapabilityGuard.isOn("skill_tournament")) return list
+        if (!com.shadow.allthings.core.CapabilityGate.isOn("skill_tournament")) return list
         val signal = rankSignal ?: return list
         if (com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SkillDex") { signal.isEmpty() }.getOrDefault(true)) return list
         return list.sortedWith(

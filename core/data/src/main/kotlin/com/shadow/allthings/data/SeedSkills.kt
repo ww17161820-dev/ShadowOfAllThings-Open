@@ -1,12 +1,16 @@
 package com.shadow.allthings.data
 
 import com.shadow.allthings.automation.ActionCodec
-import com.shadow.allthings.core.SettingsStore
 
 /**
  * 预置技能弹药库：安装即点满，无需先跑一遍再学。
  * 所有步骤都是真实可执行的动作链，持久化进技能库 / 工作流 / 武器库。
  */
+/** 预置技能包版本存储：由设置层的版本存储实现，数据层不反向依赖 app。 */
+interface SeedVersionStore {
+    var seedSkillsVersion: Int
+}
+
 object SeedSkills {
 
     /** 技能包版本，改动内容时递增即可重新注入。 */
@@ -285,7 +289,7 @@ for port in (22, 80, 443, 3000, 5000, 8000, 8080, 11434):
     fun install(
         memory: AutomationMemoryRepository,
         workflowRepo: WorkflowRepository,
-        settings: SettingsStore,
+        settings: SeedVersionStore,
         force: Boolean = false
     ): Int {
         if (!force && settings.seedSkillsVersion >= VERSION) return 0

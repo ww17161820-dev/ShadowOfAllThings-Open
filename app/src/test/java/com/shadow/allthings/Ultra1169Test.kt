@@ -647,6 +647,8 @@ class Ultra1169Test {
             if (inApp.isFile) return inApp
             dir = dir?.parentFile
         }
+        val resolved = TestSources.resolve(rel)
+        if (resolved.isFile) return resolved
         error("找不到测试文件：$rel（cwd=${System.getProperty("user.dir")}）")
     }
 

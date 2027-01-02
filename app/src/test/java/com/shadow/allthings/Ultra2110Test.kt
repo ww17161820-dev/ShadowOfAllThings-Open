@@ -42,7 +42,7 @@ class Ultra2110Test {
 
     private fun locate(relative: String): File {
         val candidates = listOf(File(relative), File("../$relative"), File("../../$relative"))
-        return candidates.firstOrNull { it.exists() } ?: File(relative)
+        return candidates.firstOrNull { it.exists() } ?: TestSources.resolve(relative)
     }
 
     private fun src(rel: String) = locate("src/main/java/com/shadow/allthings/$rel").readText()

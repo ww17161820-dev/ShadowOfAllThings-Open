@@ -1,6 +1,6 @@
 package com.shadow.allthings.data
 
-import com.shadow.allthings.core.CapabilityGuard
+import com.shadow.allthings.core.CapabilityGate
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -29,7 +29,7 @@ object SkillWebFetcher {
     private const val UA = "ShadowOfAllThings/1.16.4 (Android; skill-supplement)"
 
     fun fetch(query: String, limit: Int = 6): Result<List<FetchedSkill>> {
-        if (!CapabilityGuard.isOn("web_skills")) return Result.failure(IllegalStateException("全网技能库能力卡已关闭"))
+        if (!CapabilityGate.isOn("web_skills")) return Result.failure(IllegalStateException("全网技能库能力卡已关闭"))
         if (runCatching { privateMode() }.getOrDefault(false)) {
             return Result.failure(IllegalStateException("私有模式已开启，禁止联网"))
         }
@@ -133,7 +133,7 @@ object SkillWebFetcher {
     }
 
     fun probe(): Pair<Boolean, String> {
-        if (!CapabilityGuard.isOn("web_skills")) return false to "全网技能库能力卡已关闭"
+        if (!CapabilityGate.isOn("web_skills")) return false to "全网技能库能力卡已关闭"
         return runCatching {
             val json = get("https://api.github.com/rate_limit", "application/vnd.github+json")
             val remaining = JSONObject(json).optJSONObject("resources")

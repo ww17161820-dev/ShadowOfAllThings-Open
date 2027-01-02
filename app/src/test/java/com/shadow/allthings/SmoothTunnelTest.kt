@@ -25,6 +25,7 @@ class SmoothTunnelTest {
             listOf("core", "feature").forEach { group ->
                 File(root, group).listFiles()?.sortedBy { it.name }?.forEach {
                     add(File(it, "src/main/java/com/shadow/allthings/$rel"))
+                    add(File(it, "src/main/kotlin/com/shadow/allthings/$rel"))
                 }
             }
         }

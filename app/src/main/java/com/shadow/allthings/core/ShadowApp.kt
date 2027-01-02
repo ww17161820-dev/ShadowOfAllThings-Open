@@ -711,6 +711,8 @@ object AppGraph {
         if (ready) return
         appContext = context.applicationContext
         CapabilityGuard.attach(appContext)
+        // 批次 F4：core:data 版本号信号（SystemMirror 标记校验用），必须在任何数据层调用前注入
+        com.shadow.allthings.data.DataEnv.versionCode = com.shadow.allthings.BuildConfig.VERSION_CODE
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
             UpgradeMaintenance.maybeRun(appContext)
         }.onFailure { Log.w("AppGraph", "升级维护失败", it) }
@@ -1523,6 +1525,8 @@ object AppGraph {
                 }
             }
             com.shadow.allthings.data.SkillWebFetcher.privateMode = { ready && settings.privateMode }
+            // 批次 F4：core:data 的能力卡判定信号接回 app 的 CapabilityGuard
+            com.shadow.allthings.core.CapabilityGate.check = { id, defaultOn -> CapabilityGuard.isOn(id, defaultOn) }
         }
 
         // 只要核心在，就认为可用；其余模块缺失由各自调用点的 runCatching 兜底
@@ -1900,7 +1904,7 @@ object AppGraph {
                     kbProgress.value = 1f
                     kbError.value = ""
                 }
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { chatbook.bootstrap(settings) }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { chatbook.bootstrap() }
             } else {
                 kbError.value = "只读系统镜像未就绪：请确认安装包完整后重新安装"
                 Log.e("AppGraph", "只读系统镜像缺失，已禁用回退灌库")

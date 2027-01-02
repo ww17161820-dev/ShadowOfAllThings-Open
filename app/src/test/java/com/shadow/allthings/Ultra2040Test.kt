@@ -35,7 +35,7 @@ class Ultra2040Test {
 
     private fun locate(relative: String): File {
         val candidates = listOf(File(relative), File("../$relative"), File("../../$relative"))
-        return candidates.firstOrNull { it.exists() } ?: File(relative)
+        return candidates.firstOrNull { it.exists() } ?: TestSources.resolve(relative)
     }
 
     // ---------------- 自我体检与免疫自愈 ----------------

@@ -313,7 +313,7 @@ class KnowledgeRepository(
             .trimStart('：', ':', '，', ',', ' ')
             .trim()
         // ro_mirror 能力卡关闭时镜像检索休眠，仅保留用户加密库检索
-        val activeMirror = if (com.shadow.allthings.core.CapabilityGuard.isOn("ro_mirror")) mirror else null
+        val activeMirror = if (com.shadow.allthings.core.CapabilityGate.isOn("ro_mirror")) mirror else null
         if (activeMirror != null) {
             val out = LinkedHashMap<Long, KnowledgeEntry>()
             activeMirror.knowledgeSearch(cleaned, library, stage, limit, subTag)

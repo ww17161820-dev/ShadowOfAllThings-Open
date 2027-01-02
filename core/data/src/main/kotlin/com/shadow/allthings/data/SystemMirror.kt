@@ -720,7 +720,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
             file: File,
             expected: MirrorExpectation
         ): Boolean = marker != null &&
-            marker.versionCode == com.shadow.allthings.BuildConfig.VERSION_CODE &&
+            marker.versionCode == com.shadow.allthings.data.DataEnv.versionCode &&
             marker.path == file.absolutePath &&
             marker.length == file.length() &&
             marker.bytes == expected.bytes &&
@@ -729,7 +729,7 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
         private fun writeMarker(context: Context, file: File, expected: MirrorExpectation) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SystemMirror") {
                 val json = JSONObject()
-                    .put("versionCode", com.shadow.allthings.BuildConfig.VERSION_CODE)
+                    .put("versionCode", com.shadow.allthings.data.DataEnv.versionCode)
                     .put("path", file.absolutePath)
                     .put("length", file.length())
                     .put("bytes", expected.bytes)

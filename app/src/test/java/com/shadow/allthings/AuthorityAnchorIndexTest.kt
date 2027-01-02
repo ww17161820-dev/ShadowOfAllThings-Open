@@ -19,7 +19,7 @@ class AuthorityAnchorIndexTest {
     }
 
     private fun indexSource(): String =
-        File(repoRoot(), "app/src/main/java/com/shadow/allthings/data/AuthorityAnchorIndex.kt").readText()
+        TestSources.resolve("app/src/main/java/com/shadow/allthings/data/AuthorityAnchorIndex.kt").readText()
 
     @Test
     fun `国内与国际两套官方体系都接入只读锚点索引`() {

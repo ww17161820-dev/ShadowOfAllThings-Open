@@ -350,7 +350,7 @@ class WorldLivingOsTest {
     @Test
     fun mirrorSkipsFts5WhenVendorSqliteLacksModuleAndFallsBackToBigram() {
         val root = repoRoot()
-        val mirror = File(root, "app/src/main/java/com/shadow/allthings/data/SystemMirror.kt").readText()
+        val mirror = TestSources.resolve("app/src/main/java/com/shadow/allthings/data/SystemMirror.kt").readText()
         assertTrue(mirror.contains("fun fts5Available()"))
         assertTrue(mirror.contains("SELECT rowid FROM chatbook_fts LIMIT 1"))
         assertTrue(mirror.contains("if (!fts5Available()) return emptyList()"))
@@ -372,7 +372,7 @@ class WorldLivingOsTest {
         assertTrue(a2a.contains("runCatching { client.close() }"))
         val lan = File(root, "app/src/main/java/com/shadow/allthings/link/LanQuickShare.kt").readText()
         assertTrue(lan.contains("val client = runCatching { ss.accept() }"))
-        val fetcher = File(root, "app/src/main/java/com/shadow/allthings/data/SkillWebFetcher.kt").readText()
+        val fetcher = TestSources.resolve("app/src/main/java/com/shadow/allthings/data/SkillWebFetcher.kt").readText()
         assertFalse(fetcher.contains("ErrorCenter.runCatching(\"SkillWebFetcher\")"))
         val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
         assertTrue(app.contains("[深度探测]"))

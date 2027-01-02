@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.util.Log
 import com.shadow.allthings.core.HeavyWork
-import com.shadow.allthings.core.SettingsStore
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.util.zip.GZIPInputStream
@@ -39,7 +38,7 @@ class ChatbookRepository(
     fun countNow(): Int = mirror?.chatbookCount()?.takeIf { it > 0 } ?: count
 
     /** 首次启动后台流式解压入库；已入过就不再重复，除非版本号提升。 */
-    suspend fun bootstrap(settings: SettingsStore? = null): Int = withContext(HeavyWork.dispatcher) {
+    suspend fun bootstrap(): Int = withContext(HeavyWork.dispatcher) {
         mirror?.let {
             count = it.chatbookCount()
             ready = count > 0

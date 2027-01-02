@@ -14,7 +14,7 @@ class CareerCardRepository(context: Context, private val db: ShadowDb? = null) {
     private val mirror: SystemMirror? by lazy { SystemMirror.open(context) }
 
     private fun enabled(): Boolean =
-        com.shadow.allthings.core.CapabilityGuard.isOn("career_sop")
+        com.shadow.allthings.core.CapabilityGate.isOn("career_sop")
 
     val ready: Boolean get() = enabled() && (mirror != null || db != null)
 

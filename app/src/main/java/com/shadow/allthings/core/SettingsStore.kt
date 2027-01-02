@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /** 非机密设置走普通偏好；密钥类走 KeystoreVault。 */
-class SettingsStore(context: Context, private val vault: KeystoreVault) {
+class SettingsStore(context: Context, private val vault: KeystoreVault) : com.shadow.allthings.data.SeedVersionStore {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("shadow_settings", Context.MODE_PRIVATE)
@@ -37,7 +37,7 @@ class SettingsStore(context: Context, private val vault: KeystoreVault) {
         set(value) = prefs.edit().putBoolean("auto_skill_learn", value).apply()
 
     /** 已注入的预置技能包版本号，0 表示尚未注入。 */
-    var seedSkillsVersion: Int
+    override var seedSkillsVersion: Int
         get() = prefs.getInt("seed_skills_version", 0)
         set(value) = prefs.edit().putInt("seed_skills_version", value).apply()
 

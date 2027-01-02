@@ -62,7 +62,7 @@ class ArchitectureBenchmarkTest {
             "omni/ShadowOrchestrator.kt"
         )
         watched.forEach { rel ->
-            val text = File(src, rel).readText(Charsets.UTF_8)
+            val text = TestSources.resolve("app/src/main/java/com/shadow/allthings/$rel").readText(Charsets.UTF_8)
             assertFalse("$rel 仍有写死的滑动起点坐标", Regex("ActionStep\\(ActionType\\.SWIPE,\\s*x\\s*=").containsMatchIn(text))
             assertFalse("$rel 仍有写死的像素位移向量", Regex("value\\s*=\\s*\"-?[0-9]{3,},-?[0-9]{3,}\"").containsMatchIn(text))
             assertFalse("$rel 仍有写死的固定游戏名", Regex("王者荣耀|和平精英|原神|崩坏|英雄联盟|PUBG|Minecraft").containsMatchIn(text))
