@@ -91,6 +91,11 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Shadow">
 
+        <!-- 批次 G：Macrobenchmark / Baseline Profile 采样要求被测包可被 shell 剖析（仅 shell 可 profile，不开放调试） -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="q" />
+
         <!-- v2.3.0 全能博士终端：可申请成为系统默认桌面（HOME），并保留普通桌面图标入口 -->
         <receiver
             android:name=".widget.LifeWidgetProvider"

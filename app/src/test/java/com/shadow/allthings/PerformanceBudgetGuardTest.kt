@@ -85,6 +85,28 @@ class PerformanceBudgetGuardTest {
     }
 
     @Test
+    fun `设备侧采样工作流必须只在手动触发且能回收 Baseline Profile`() {
+        val wf = read(".github/workflows/perf-sample.yml")
+        assertTrue("采样工作流必须只允许 workflow_dispatch 触发", wf.contains("workflow_dispatch:"))
+        assertFalse("采样工作流不得随 push 自动运行", wf.contains("\n  push:"))
+        for (cls in listOf(
+            "com.shadow.allthings.benchmark.BaselineProfileGenerator",
+            "com.shadow.allthings.benchmark.StartupBenchmark",
+            "com.shadow.allthings.benchmark.InteractionBenchmark"
+        )) {
+            assertTrue("采样工作流必须覆盖 $cls", wf.contains(cls))
+        }
+        assertTrue("采样工作流必须回收设备侧 Baseline Profile", wf.contains("Pull Baseline Profile") || wf.contains("baseline-files"))
+        assertTrue("采样工作流必须上传采样产物", wf.contains("actions/upload-artifact"))
+
+        val manifest = read("app/src/main/AndroidManifest.xml")
+        assertTrue(
+            "被测包必须声明 <profileable android:shell=\"true\">，否则 Macrobenchmark 无法编译/采集",
+            manifest.contains("<profileable") && manifest.contains("android:shell=\"true\"")
+        )
+    }
+
+    @Test
     fun `本地性能数字门禁必须与实测报告一致且阈值不低于实测`() {
         val test = read("app/src/test/java/com/shadow/allthings/PerformanceBudgetTest.kt")
         for (metric in listOf(

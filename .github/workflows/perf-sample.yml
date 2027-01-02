@@ -1,0 +1,233 @@
+name: Omni Perf Sample (Baseline Profile + Macrobenchmark, 只采样一次)
+
+# 批次 G 设备侧一次性采样：手动 workflow_dispatch 触发，不随 push 运行。
+# 产出：
+#   - perf-sample/perf-out/*.log          三类采样（Startup / Interaction / BaselineProfile）的 am instrument 原始结果
+#   - perf-sample/perf-out/baseline-prof* Baseline Profile（由 adb pull 自模拟器）
+#   - perf-sample/perf-out/logcat.txt     设备日志
+# 采样结果人工回填 docs/reports/perf-budget.md，此后只做校验、不再重复采样。
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: '模拟器 API 级别（默认 30，google_apis x86_64）'
+        required: false
+        default: '30'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omni-perf-sample
+  cancel-in-progress: false
+
+jobs:
+  perf-sample:
+    name: 设备侧一次性采样（Baseline Profile + 冷启动/交互/内存）
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      SHADOW_PERF_API: ${{ github.event.inputs.api_level || '30' }}
+    steps:
+      - name: Clean up runner disk space
+        run: |
+          set -euo pipefail
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /usr/local/share/boost \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/emulator \
+            /usr/local/lib/android/sdk/ndk || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Prepare Android SDK and read-only system mirror
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1" \
+            >/tmp/sdk-setup.log 2>&1 || { tail -40 /tmp/sdk-setup.log; exit 1; }
+          mkdir -p app/src/main/jniLibs/arm64-v8a /tmp/omni-release
+          if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
+            gh release download data-assets --repo "ww17161820-dev/ShadowOfAllThings-Open" \
+              --pattern "libshadow_system_ro_540.so" --dir /tmp/omni-release --clobber || true
+            if [ -f /tmp/omni-release/libshadow_system_ro_540.so ]; then
+              cp -f /tmp/omni-release/libshadow_system_ro_540.so app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
+              rm -rf /tmp/omni-release
+            fi
+          fi
+          test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282859008"
+          test "$(sha256sum app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so | cut -d' ' -f1)" = "e59aa813484990a451d9e4a19b203736aa2af10561143f72a66ec9e04600900d"
+          df -h
+
+      - name: Prepare signing keystore (CI Secret only, repo never stores the key)
+        env:
+          SHADOW_KEYSTORE_BASE64: ${{ secrets.SHADOW_KEYSTORE_BASE64 }}
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SHADOW_KEYSTORE_BASE64:-}" ]; then
+            echo "ERROR: 缺少 secrets.SHADOW_KEYSTORE_BASE64" >&2
+            exit 1
+          fi
+          printf '%s' "$SHADOW_KEYSTORE_BASE64" | base64 -d > app/shadow-release.jks
+          test -s app/shadow-release.jks
+          keytool -list -keystore app/shadow-release.jks \
+            -storepass "${SHADOW_STORE_PASSWORD:?缺少 secrets.SHADOW_STORE_PASSWORD}" >/dev/null
+          chmod 600 app/shadow-release.jks
+
+      - name: Build x86_64 release APK and benchmark test APK
+        env:
+          SHADOW_STORE_PASSWORD: ${{ secrets.SHADOW_STORE_PASSWORD }}
+          SHADOW_KEY_PASSWORD: ${{ secrets.SHADOW_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/jniLibs/x86_64 /tmp/perf-out
+          ln -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so \
+                app/src/main/jniLibs/x86_64/libshadow_system_ro.so
+          ./gradlew :app:assembleRelease :benchmark:assembleBenchmark \
+            -PshadowAbis=x86_64 --console=plain --no-daemon
+          test -f app/build/outputs/apk/release/app-release.apk
+          test -f benchmark/build/outputs/apk/benchmark/benchmark-benchmark.apk
+          cp -f app/build/outputs/apk/release/app-release.apk /tmp/perf-out/app-release.apk
+          cp -f benchmark/build/outputs/apk/benchmark/benchmark-benchmark.apk /tmp/perf-out/benchmark-test.apk
+          ls -lh /tmp/perf-out
+          # 为模拟器 userdata 腾出空间：保留已复制到 /tmp/perf-out 的两个 APK
+          rm -f app/build/outputs/apk/release/*.apk || true
+          rm -rf app/build/intermediates app/build/tmp app/build/kotlin app/.cxx \
+                 benchmark/build/intermediates benchmark/build/tmp benchmark/build/kotlin || true
+          df -h
+
+      - name: Start real Android emulator (KVM) and install APKs
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+          export PATH="$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "emulator" "platform-tools" "system-images;android-${SHADOW_PERF_API};google_apis;x86_64" \
+            >/tmp/emu-sdk.log 2>&1 || { tail -60 /tmp/emu-sdk.log; exit 1; }
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n omni_perf -k "system-images;android-${SHADOW_PERF_API};google_apis;x86_64" --force >/tmp/avd.log 2>&1 || { cat /tmp/avd.log; exit 1; }
+          if ! emulator -list-avds | grep -qx omni_perf; then
+            AVD_INI="$(find "$HOME" -name omni_perf.ini 2>/dev/null | head -1 || true)"
+            if [ -n "$AVD_INI" ]; then export ANDROID_AVD_HOME="$(dirname "$AVD_INI")"; fi
+          fi
+          emulator -list-avds | grep -qx omni_perf || { echo "AVD 未创建成功"; cat /tmp/avd.log; exit 1; }
+          if [ ! -c /dev/kvm ]; then
+            echo "云端环境没有 /dev/kvm，无法启动硬件加速模拟器"; ls -l /dev/kvm || true; exit 1
+          fi
+          sudo chmod 666 /dev/kvm || true
+          emulator -accel-check || true
+          nohup emulator -avd omni_perf -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on -memory 3072 -partition-size 2048 >/tmp/emulator.log 2>&1 &
+          EMU_PID=$!
+          timeout 300 adb wait-for-device || { echo "adb wait-for-device 超时"; tail -120 /tmp/emulator.log; exit 1; }
+          BOOTED=0
+          for i in $(seq 1 300); do
+            if ! kill -0 "$EMU_PID" 2>/dev/null; then
+              echo "模拟器进程已退出"; tail -150 /tmp/emulator.log; exit 1
+            fi
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then BOOTED=1; break; fi
+            sleep 2
+          done
+          [ "$BOOTED" = "1" ] || { echo "模拟器启动超时"; tail -150 /tmp/emulator.log; exit 1; }
+          adb root || true
+          adb wait-for-device
+          adb shell settings put global window_animation_scale 0 || true
+          adb shell settings put global transition_animation_scale 0 || true
+          adb shell settings put global animator_duration_scale 0 || true
+          adb shell wm dismiss-keyguard || true
+          adb shell input keyevent 82 || true
+          echo "安装 x86_64 release APK（1.2GB+，预算 30min）..."
+          timeout 1800 adb install -r -t /tmp/perf-out/app-release.apk > /tmp/perf-out/adb-install-app.log 2>&1 || { echo "app 安装失败"; tail -40 /tmp/perf-out/adb-install-app.log; exit 1; }
+          echo "安装 benchmark 测试 APK..."
+          timeout 900 adb install -r -t /tmp/perf-out/benchmark-test.apk > /tmp/perf-out/adb-install-bench.log 2>&1 || { echo "benchmark 测试 APK 安装失败"; tail -40 /tmp/perf-out/adb-install-bench.log; exit 1; }
+          adb shell pm list instrumentation | tee /tmp/perf-out/instrumentation-list.txt
+          df -h
+
+      - name: Run one-shot Baseline Profile + Macrobenchmark sampling
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          RUNNER="com.shadow.allthings.benchmark/androidx.test.runner.AndroidJUnitRunner"
+          : > /tmp/perf-out/perf-rc.txt
+          adb logcat -c || true
+          for CLS in \
+            com.shadow.allthings.benchmark.BaselineProfileGenerator \
+            com.shadow.allthings.benchmark.StartupBenchmark \
+            com.shadow.allthings.benchmark.InteractionBenchmark; do
+            SHORT="${CLS##*.}"
+            echo "=== 采样 $CLS ==="
+            timeout 2400 adb shell am instrument -w -e class "$CLS" "$RUNNER" > "/tmp/perf-out/$SHORT.log" 2>&1
+            RC=$?
+            echo "$SHORT rc=$RC" | tee -a /tmp/perf-out/perf-rc.txt
+            tail -40 "/tmp/perf-out/$SHORT.log" || true
+            # 每个类之间清掉残留进程，避免影响下一个采样
+            adb shell am force-stop com.shadow.allthings || true
+            adb shell pm clear com.shadow.allthings >/dev/null 2>&1 || true
+          done
+          adb logcat -d -s Benchmark:I Benchmark:W AndroidRuntime:E > /tmp/perf-out/logcat.txt 2>/dev/null || adb logcat -d -t 2000 > /tmp/perf-out/logcat.txt || true
+          df -h
+
+      - name: Pull Baseline Profile from device
+        if: always()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          adb root || true
+          adb wait-for-device || true
+          adb shell 'ls -lt /data/misc/profman /data/local/tmp 2>/dev/null | head -40' > /tmp/perf-out/profman-list.txt || true
+          FOUND="$(adb shell 'find /data/misc/profman /data/local/tmp /sdcard -iname "*baseline*prof*" 2>/dev/null' | tr -d '\r' || true)"
+          echo "$FOUND" | tee /tmp/perf-out/baseline-files.txt
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            base="$(basename "$f")"
+            adb pull "$f" "/tmp/perf-out/$base" >> /tmp/perf-out/baseline-pull.log 2>&1 || true
+          done <<< "$FOUND"
+          grep -h "Pull Baseline Profile" /tmp/perf-out/*.log 2>/dev/null || true
+          ls -lh /tmp/perf-out
+
+      - name: Upload perf sample artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-sample-${{ github.run_number }}
+          path: /tmp/perf-out/**
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Summarize sampling result
+        run: |
+          set -uo pipefail
+          echo "=== 采样返回码 ==="
+          cat /tmp/perf-out/perf-rc.txt || true
+          OK=0
+          for pair in "BaselineProfileGenerator:Baseline Profile" "StartupBenchmark:StartupTimingMetric" "InteractionBenchmark:FrameTimingMetric"; do
+            CLS="${pair%%:*}"; KEY="${pair#*:}"
+            if grep -q "$KEY" "/tmp/perf-out/$CLS.log" 2>/dev/null && grep -q "rc=0" <<< "$(grep "^$CLS " /tmp/perf-out/perf-rc.txt || true)"; then
+              echo "PASS $CLS"; OK=$((OK+1))
+            else
+              echo "FAIL/EMPTY $CLS"; tail -20 "/tmp/perf-out/$CLS.log" 2>/dev/null || true
+            fi
+          done
+          echo "采样通过类数=$OK / 3"
+          [ "$OK" -gt 0 ] || { echo "三类采样均未产出结果"; exit 1; }
