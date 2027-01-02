@@ -148,4 +148,81 @@ class PerformanceRewriteGuardTest {
         assertTrue("主函数必须调用详情弹窗组件", main.contains("KnowledgeEntryDialog(vm)"))
         assertFalse("主函数不得直接读 kbQuery（否则打字会重组整页）", main.contains("value = vm.kbQuery"))
     }
+
+    // ===== 批次 D：R8 / 资源压缩 / Baseline Profile / 性能门禁 =====
+
+    @Test
+    fun `release 必须开启 R8 与资源压缩`() {
+        val gradle = File(repoRoot(), "app/build.gradle.kts").readText(Charsets.UTF_8)
+        val release = between(gradle, "buildTypes {\n        release {", "        debug {")
+        assertTrue("release 必须开启 R8", release.contains("isMinifyEnabled = true"))
+        assertTrue("release 必须开启资源压缩", release.contains("isShrinkResources = true"))
+        assertFalse("release 不得再关闭 R8", release.contains("isMinifyEnabled = false"))
+        assertFalse("release 不得再关闭资源压缩", release.contains("isShrinkResources = false"))
+        assertTrue(
+            "release 必须保留 optimize 规则文件",
+            release.contains("proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")")
+        )
+    }
+
+    @Test
+    fun `R8 白名单必须覆盖反射 JNI 与 WorkManager 边界`() {
+        val rules = File(repoRoot(), "app/proguard-rules.pro").readText(Charsets.UTF_8)
+        listOf(
+            "com.shadow.allthings.**",
+            "com.chaquo.python",
+            "net.zetetic.database",
+            "org.mozilla.javascript",
+            "org.vosk",
+            "com.sun.jna",
+            "com.google.mlkit",
+            "org.opencv",
+            "rikka.shizuku",
+            "com.topjohnwu.superuser",
+            "com.shadow.allthings.llm.LlamaBridge",
+            "ai.onnxruntime",
+            "extends androidx.work.CoroutineWorker",
+            "com.shadow.allthings.dialog.NativeBrainRuntime",
+            "com.shadow.allthings.vision.VlmRuntime",
+            "com.shadow.allthings.script.QuickJsBridge",
+            "native <methods>",
+        ).forEach { token -> assertTrue("proguard-rules.pro 缺少白名单：$token", rules.contains(token)) }
+    }
+
+    @Test
+    fun `Baseline Profile 存在且覆盖关键入口与首屏`() {
+        val prof = File(repoRoot(), "app/src/main/baseline-prof.txt")
+        assertTrue("必须存在 app/src/main/baseline-prof.txt", prof.isFile)
+        val text = prof.readText(Charsets.UTF_8)
+        listOf(
+            "Lcom/shadow/allthings/ui/MainActivity;",
+            "Lcom/shadow/allthings/core/ShadowApp;",
+            "Lcom/shadow/allthings/ui/RootScreenKt;",
+            "Lcom/shadow/allthings/ui/ShadowViewModel;",
+            "Lcom/shadow/allthings/ui/pages/SubjectScreenKt;",
+            "Lcom/shadow/allthings/ui/pages/KnowledgeScreenKt;",
+            "Lcom/shadow/allthings/ui/pages/LinkScreenKt;",
+            "Lcom/shadow/allthings/ui/components/TerminalWindowKt;",
+        ).forEach { entry -> assertTrue("baseline-prof.txt 缺少 $entry", text.contains(entry)) }
+        val gradle = File(repoRoot(), "app/build.gradle.kts").readText(Charsets.UTF_8)
+        assertTrue("必须依赖 profileinstaller 以安装期预编译", gradle.contains("androidx.profileinstaller:profileinstaller"))
+    }
+
+    @Test
+    fun `性能门禁守住懒加载与限频刷新`() {
+        val subject = src("ui/pages/SubjectScreen.kt")
+        assertTrue("聊天列表必须懒加载 LazyColumn", subject.contains("LazyColumn"))
+        val terminal = src("ui/components/TerminalWindow.kt")
+        assertTrue("终端小窗刷新必须限频 700ms", terminal.contains("delay(700)"))
+        val root = src("ui/RootScreen.kt")
+        listOf(
+            "Page.SUBJECT -> SubjectScreen(vm)",
+            "Page.BROWSER -> BrowserScreen(vm)",
+            "Page.LINK -> LinkScreen(vm)",
+            "Page.KNOWLEDGE -> KnowledgeScreen(vm)",
+            "Page.ARSENAL -> ArsenalScreen(vm)",
+        ).forEach { branch ->
+            assertTrue("根页面必须按当前页分派，不得同时组合所有页面：缺少 $branch", root.contains(branch))
+        }
+    }
 }

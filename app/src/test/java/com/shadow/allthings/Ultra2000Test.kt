@@ -42,8 +42,8 @@ class Ultra2000Test {
         val gradle = File("build.gradle.kts").readText()
         assertTrue(gradle.contains("\"50514\""))
         assertTrue(gradle.contains("5.6.14-gemma4"))
-        assertTrue(gradle.contains("isMinifyEnabled = false"))
-        assertTrue(gradle.contains("isShrinkResources = false"))
+        assertTrue(gradle.contains("isMinifyEnabled = true"))
+        assertTrue(gradle.contains("isShrinkResources = true"))
         // 从 JVM 工作目录（通常为 app/）逐级向上定位仓库根，避免在 CI 与本地因工作目录差异找不到工作流
         var root = File(System.getProperty("user.dir") ?: ".").absoluteFile
         while (root.parentFile != null && !File(root, "settings.gradle.kts").isFile) {
@@ -61,8 +61,8 @@ class Ultra2000Test {
         )
         val rootGradle = File(root, "app/build.gradle.kts").takeIf { it.isFile }?.readText() ?: gradle
         assertTrue(rootGradle.contains("\"50514\""))
-        assertTrue(rootGradle.contains("isMinifyEnabled = false"))
-        assertTrue(rootGradle.contains("isShrinkResources = false"))
+        assertTrue(rootGradle.contains("isMinifyEnabled = true"))
+        assertTrue(rootGradle.contains("isShrinkResources = true"))
     }
 
     @Test fun `native model libs removed and 16k flags present`() {

@@ -302,8 +302,8 @@ class Ultra2100Test {
         val gradle = locate("build.gradle.kts").readText()
         assertTrue(gradle.contains("versionCode = 50508"))
         assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
-        assertTrue(gradle.contains("isMinifyEnabled = false"))
-        assertTrue(gradle.contains("isShrinkResources = false"))
+        assertTrue(gradle.contains("isMinifyEnabled = true"))
+        assertTrue(gradle.contains("isShrinkResources = true"))
 
         val gateway = locate("src/main/java/com/shadow/allthings/runtime/ExecutionGateway.kt").readText()
         assertTrue(gateway.contains("HighRiskKind"))

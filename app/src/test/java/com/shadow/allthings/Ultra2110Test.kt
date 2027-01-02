@@ -543,8 +543,8 @@ class Ultra2110Test {
         val gradle = locate("build.gradle.kts").readText()
         assertTrue(gradle.contains("versionCode = 50508"))
         assertTrue(gradle.contains("versionName = \"5.6.10-keyfix\""))
-        assertTrue(gradle.contains("isMinifyEnabled = false"))
-        assertTrue(gradle.contains("isShrinkResources = false"))
+        assertTrue(gradle.contains("isMinifyEnabled = true"))
+        assertTrue(gradle.contains("isShrinkResources = true"))
         // 签名私钥不入库：私钥只经 CI Secret 注入，仓库内不再提交 .jks
         assertTrue(
             locate(".github/workflows/official-ci-release.yml").readText()

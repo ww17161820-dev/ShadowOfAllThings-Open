@@ -85,10 +85,11 @@ android {
 
     buildTypes {
         release {
-            // 先求"绝对不崩"：R8 会剥掉 SQLCipher/Chaquopy/Shizuku 的反射入口，
-            // 关掉混淆与资源压缩，稳定后再用白名单逐步开回来。
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // 批次 D：正式开启 R8 与资源压缩。
+            // 应用层（com.shadow.allthings.**）先整体保留名称求"绝对不崩"，
+            // 第三方库按 proguard-rules.pro 的反射/JNI 白名单保留，其余由 R8 裁剪与优化。
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
             ndk {

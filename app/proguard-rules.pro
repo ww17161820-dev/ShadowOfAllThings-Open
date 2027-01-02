@@ -1,3 +1,32 @@
+# ===== 批次 D：R8 正式启用后的补充白名单 =====
+
+# 应用层整体保留：脚本（Rhino/QuickJS/Python 资源）与反射按类名字符串触达应用类，
+# 体积占比极小（dex 约 64MB / 整包 1.16GB），先求零崩溃，后续再逐步放开应用层混淆。
+-keep class com.shadow.allthings.** { *; }
+-dontwarn com.shadow.allthings.**
+
+# ONNX Runtime Mobile：JNI 符号与 Java 封装类名固定
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
+
+# WorkManager 以反射方式按类名实例化 Worker 子类
+-keep class * extends androidx.work.Worker { <init>(...); }
+-keep class * extends androidx.work.CoroutineWorker { <init>(...); }
+-keep class * extends androidx.work.ListenableWorker { <init>(...); }
+
+# 原生运行时：类名/方法名直接参与 Java_... JNI 符号查找
+-keep class com.shadow.allthings.dialog.NativeBrainRuntime { *; }
+-keep class com.shadow.allthings.vision.VlmRuntime { *; }
+-keep class com.shadow.allthings.script.QuickJsBridge { *; }
+
+# Paho MQTT：内部使用反射读取回调注解
+-keep class org.eclipse.paho.client.mqttv3.** { *; }
+-dontwarn org.eclipse.paho.client.mqttv3.**
+
+# Kotlin 协程调试与延续类（R8 优化时保留协程状态机语义）
+-keepclassmembers class kotlinx.coroutines.** { volatile <fields>; }
+-dontwarn kotlinx.coroutines.debug.**
+
 # ===== 万物之影 R8 规则（防误删）=====
 
 # 应用入口与系统组件（Manifest 已引用，显式保留双保险）
