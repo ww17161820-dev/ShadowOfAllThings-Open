@@ -103,6 +103,7 @@ python3 scripts/check_live_wiring.py
 python3 scripts/check_conscious_agent.py
 python3 scripts/check_operation_window.py
 python3 scripts/check_visual_fallback.py
+python3 scripts/check_module_graph.py
 
 echo "=== [1d/5] 公开可复现离线能力基准（capability coverage，非在线任务成功率） ==="
 python3 scripts/offline_bench.py

@@ -131,4 +131,15 @@ class ModuleArchitectureGuardTest {
             )
         }
     }
+
+    @Test
+    fun `模块依赖方向校验脚本已接入总门禁`() {
+        val script = read("scripts/check_module_graph.py")
+        assertTrue("校验脚本必须冻结 core 不得反向依赖 app/feature", script.contains("不得反向依赖"))
+        assertTrue("校验脚本必须冻结 feature 不得互依", script.contains("不得依赖其它 feature"))
+        assertTrue("校验脚本必须冻结 core:model 零依赖", script.contains(":core:model 必须零模块依赖"))
+        assertTrue("校验脚本必须做环检测", script.contains("模块依赖成环"))
+        val gate = read("scripts/release_gate.sh")
+        assertTrue("总门禁必须调用模块方向校验", gate.contains("python3 scripts/check_module_graph.py"))
+    }
 }
