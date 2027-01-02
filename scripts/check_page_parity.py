@@ -12,8 +12,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = ROOT / "app/src/main/java/com/shadow/allthings"
-UI = MAIN / "ui"
+# 批次 F2：多模块源码根（app / core:* / feature:*），包名不变
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shadow_roots import main_roots
+MAIN = main_roots()
+UI = MAIN.sub("ui")
 
 # 不参与渲染的历史兼容层（符号别名，留着供历史单测与既有引用，禁止再挂到页面）
 COMPAT = {

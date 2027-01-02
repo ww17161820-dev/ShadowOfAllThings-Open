@@ -97,7 +97,7 @@ class CrossPageUiStateFlowTest {
 
         val knowledge = read(pages.getValue("knowledge"))
         assertFalse("知识星云禁止写死假词条兜底", knowledge.contains("临床医疗\", \"法律法规\""))
-        assertTrue("知识星云必须绑定真实检索结果", knowledge.contains("vm.kbResults.take(48).map { it.title }"))
+        assertTrue("知识星云必须绑定真实检索结果", knowledge.contains("ui.results.take(48).map { it.title }"))
 
         val link = read(pages.getValue("link"))
         assertFalse("数字孪生禁止写死假设备", link.contains("桌面端 HID"))

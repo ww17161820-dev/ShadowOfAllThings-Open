@@ -182,7 +182,12 @@ tokens = re.findall(r'"([^"]+)"', m.group(1))
 assert len(tokens) >= 12, f'铁律令牌数量异常: {len(tokens)}'
 violations = []
 main = pathlib.Path('app/src/main/java')
-for p in list(main.rglob('*.kt')) + list(main.rglob('*.java')):
+# 批次 F2：源码按模块分布（app / core:* / feature:*），铁律扫描覆盖全部模块
+roots = [main] + [d for d in pathlib.Path('core').glob('*/src/main/*') if d.is_dir()] + [d for d in pathlib.Path('feature').glob('*/src/main/*') if d.is_dir()]
+scan_files = []
+for r in roots:
+    scan_files += list(r.rglob('*.kt')) + list(r.rglob('*.java'))
+for p in scan_files:
     if p.name == 'WorldMesh.kt':
         continue
     text = p.read_text(encoding='utf-8', errors='ignore').lower()

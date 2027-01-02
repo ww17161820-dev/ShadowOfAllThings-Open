@@ -22,7 +22,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = ROOT / "app/src/main/java/com/shadow/allthings"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _shadow_roots import main_roots
+MAIN = main_roots()  # 批次 F2：多模块源码根
 
 
 def strip_comments(src: str) -> str:

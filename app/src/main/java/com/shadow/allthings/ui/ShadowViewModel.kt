@@ -27,6 +27,7 @@ import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.ChatMessage
+import com.shadow.allthings.ui.state.KnowledgeUiState
 import com.shadow.allthings.ui.state.SubjectUiState
 import com.shadow.allthings.data.DexEntry
 import com.shadow.allthings.data.DexStats
@@ -1488,6 +1489,55 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     var distillLines by mutableStateOf<List<String>>(emptyList())
         private set
     var showDistill by mutableStateOf(false)
+
+    /**
+     * 批次 E：Knowledge 页单一不可变 UiState（状态下流）。
+     * 检索/筛选/详情/蒸馏/全库口径全部汇总，页面只读它。
+     */
+    val knowledgeUiState: KnowledgeUiState by derivedStateOf {
+        KnowledgeUiState(
+            library = library,
+            stage = stage,
+            subTag = subTag,
+            query = kbQuery,
+            results = kbResults,
+            selectedEntry = selectedEntry,
+            loading = kbLoading,
+            note = kbNote,
+            trusted = kbTrusted,
+            tiers = kbTiers,
+            distillTopic = distillTopic,
+            distillBusy = distillBusy,
+            distillLines = distillLines,
+            distillOpen = showDistill,
+            hub = hub
+        )
+    }
+
+    /** 事件上行：检索词变更（页面不再直接写状态）。 */
+    fun onKbQueryChange(value: String) {
+        kbQuery = value
+    }
+
+    /** 事件上行：打开条目详情。 */
+    fun selectEntry(entry: KnowledgeEntry) {
+        selectedEntry = entry
+    }
+
+    /** 事件上行：关闭条目详情。 */
+    fun clearSelectedEntry() {
+        selectedEntry = null
+    }
+
+    /** 事件上行：蒸馏主题变更。 */
+    fun onDistillTopicChange(value: String) {
+        distillTopic = value
+    }
+
+    /** 事件上行：关闭蒸馏弹窗（蒸馏进行中不允许关闭）。 */
+    fun closeDistill() {
+        if (!distillBusy) showDistill = false
+    }
 
     // 武器库
     var skills by mutableStateOf<List<SkillCard>>(emptyList())

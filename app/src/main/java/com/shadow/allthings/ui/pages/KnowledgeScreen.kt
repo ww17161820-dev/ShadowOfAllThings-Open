@@ -64,8 +64,10 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun KnowledgeScreen(vm: ShadowViewModel) {
+    // 批次 E：只读单一不可变 UiState；状态变更走 vm 的事件方法（事件上行）
+    val ui = vm.knowledgeUiState
     // 第 33 卡：七大知识库分类页内嵌对应学科实验室快捷入口
-    var labEngineId by androidx.compose.runtime.remember(vm.library) {
+    var labEngineId by androidx.compose.runtime.remember(ui.library) {
         androidx.compose.runtime.mutableStateOf<String?>(null)
     }
     // v5.6.4：自进化引擎入口（离线=固化，联网=进化）
@@ -90,7 +92,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
             // 2.1.0 第 35 卡：知识图谱（57.9 万条知识按学科球面撒点、三维连线）
             item {
                 // 2.1.1 P0-1：星云只绑定当前真实检索词条，绝不使用写死的假词条兜底
-                val nebulaNodes = vm.kbResults.take(48).map { it.title }
+                val nebulaNodes = ui.results.take(48).map { it.title }
                 com.shadow.allthings.ui.components.MinimalStructureCard(
                     mode = com.shadow.allthings.spatial.Spatial3DMode.NEBULA,
                     title = "百万宝库 · 知识图谱",
@@ -103,7 +105,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                     labels = nebulaNodes,
                     onNodeTap = { index ->
                         nebulaNodes.getOrNull(index)?.let { title ->
-                            vm.kbQuery = title
+                            vm.onKbQueryChange(title)
                             vm.searchKb()
                         }
                     }
@@ -111,7 +113,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
             }
             item {
                 // 2.1.1 P0-1：分子结构模型（绑定 CasEngine/化学式解析结果，可旋转拆解）
-                val formula = vm.kbQuery.trim()
+                val formula = ui.query.trim()
                     .takeIf { it.length in 2..24 && it.matches(Regex("^[A-Za-z0-9()]+$")) && it.any { c -> c.isUpperCase() } }
                     ?: "C6H12O6"
                 com.shadow.allthings.ui.components.MinimalStructureCard(
@@ -121,12 +123,12 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                     height = 176.dp,
                     labels = listOf(formula),
                     onNodeTap = {
-                        vm.kbQuery = "$formula 分子结构"
+                        vm.onKbQueryChange("$formula 分子结构")
                         vm.searchKb()
                     }
                 )
             }
-            if (vm.kbResults.isEmpty()) {
+            if (ui.results.isEmpty()) {
                 item {
                     EmptyState(
                         "${OecdTaxonomy.NO_RECORD}：当前筛选下没有条目。\n" +
@@ -135,9 +137,9 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
                 }
             }
             // 稳定 key：57.9 万条结果滚动/刷新时只复用可见项，避免整表重组掉帧
-            items(vm.kbResults, key = { it.id }) { entry ->
+            items(ui.results, key = { it.id }) { entry ->
                 GlassCard(
-                    modifier = Modifier.clickable { vm.selectedEntry = entry },
+                    modifier = Modifier.clickable { vm.selectEntry(entry) },
                     accent = ShadowCyan
                 ) {
                     Column {
@@ -172,7 +174,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
 
     KnowledgeEntryDialog(vm)
 
-    if (vm.showDistill) DistillDialog(vm)
+    if (ui.distillOpen) DistillDialog(vm)
     if (evolutionOpen) EvolutionDialog(vm) { evolutionOpen = false }
     labEngineId?.let { id ->
         DisciplineQuickDialog(vm, id) { labEngineId = null }
@@ -290,7 +292,9 @@ private fun DisciplineQuickDialog(vm: ShadowViewModel, engineId: String, onClose
 
 @Composable
 private fun DistillDialog(vm: ShadowViewModel) {
-    Dialog(onDismissRequest = { if (!vm.distillBusy) vm.showDistill = false }) {
+    // 批次 E：只读单一不可变 UiState；状态变更走 vm 的事件方法（事件上行）
+    val ui = vm.knowledgeUiState
+    Dialog(onDismissRequest = { if (!ui.distillBusy) vm.closeDistill() }) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(0.dp))
@@ -301,14 +305,14 @@ private fun DistillDialog(vm: ShadowViewModel) {
             Text("知识蒸馏闭环", color = ShadowGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             Text(
-                "依据 ${vm.library.label} 规划 → 蛛网采集（只发公开主题）→ 蒸馏去重 → " +
+                "依据 ${ui.library.label} 规划 → 蛛网采集（只发公开主题）→ 蒸馏去重 → " +
                     "无头仿真预检 → ShadowLab 真机复核 → 【可信知识】入库。全程审计留痕。",
                 color = ShadowMuted, fontSize = 11.sp, lineHeight = 17.sp
             )
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
-                value = vm.distillTopic,
-                onValueChange = { vm.distillTopic = it },
+                value = ui.distillTopic,
+                onValueChange = { vm.onDistillTopicChange(it) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("公开主题，如：试用期 劳动法", fontSize = 12.sp) },
@@ -321,14 +325,14 @@ private fun DistillDialog(vm: ShadowViewModel) {
                     unfocusedIndicatorColor = Color.Transparent
                 )
             )
-            if (vm.distillLines.isNotEmpty()) {
+            if (ui.distillLines.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Column(
                     modifier = Modifier
                         .height(200.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    vm.distillLines.forEach {
+                    ui.distillLines.forEach {
                         Text(it, color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp)
                     }
                 }
@@ -339,11 +343,11 @@ private fun DistillDialog(vm: ShadowViewModel) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(0.dp))
                         .background(ShadowGreen.copy(alpha = 0.18f))
-                        .clickable { if (!vm.distillBusy) vm.runKnowledgeDistill() }
+                        .clickable { if (!ui.distillBusy) vm.runKnowledgeDistill() }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        if (vm.distillBusy) "蒸馏中…" else "开始蒸馏",
+                        if (ui.distillBusy) "蒸馏中…" else "开始蒸馏",
                         color = ShadowGreen, fontSize = 12.sp
                     )
                 }
@@ -351,7 +355,7 @@ private fun DistillDialog(vm: ShadowViewModel) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(0.dp))
                         .background(ShadowSurfaceHigh)
-                        .clickable { if (!vm.distillBusy) vm.showDistill = false }
+                        .clickable { if (!ui.distillBusy) vm.closeDistill() }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
             }
@@ -503,7 +507,7 @@ private fun StageChip(text: String, selected: Boolean, onClick: () -> Unit) {
 
 /**
  * 书架陈列用的一册「书」：馆名 + 既有口径条数。
- * 这里的条数仅是陈列文案（既有事实，硬编码常量），页面顶部「全库口径」仍以 vm.hub 为唯一权威源。
+ * 这里的条数仅是陈列文案（既有事实，硬编码常量），页面顶部「全库口径」仍以 ui.hub 为唯一权威源。
  */
 private data class ShelfBook(
     val lib: KnowledgeLibrary,
@@ -604,6 +608,8 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
 
 @Composable
 private fun KnowledgeShelfHeader(vm: ShadowViewModel) {
+    // 批次 E：只读单一不可变 UiState；状态变更走 vm 的事件方法（事件上行）
+    val ui = vm.knowledgeUiState
     // 立体书架（纯视觉陈列）：七馆封面横排；点击复用既有 vm.selectLibrary，不新增任何检索逻辑
     Row(
         modifier = Modifier
@@ -625,7 +631,7 @@ private fun KnowledgeShelfHeader(vm: ShadowViewModel) {
         ShelfBooks.forEach { book ->
             KnowledgeShelfCard(
                 book = book,
-                selected = vm.library == book.lib
+                selected = ui.library == book.lib
             ) { vm.selectLibrary(book.lib) }
         }
     }
@@ -638,7 +644,7 @@ private fun KnowledgeShelfHeader(vm: ShadowViewModel) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         KnowledgeLibrary.entries.forEach { lib ->
-            val selected = vm.library == lib
+            val selected = ui.library == lib
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(0.dp))
@@ -670,28 +676,30 @@ private fun KnowledgeShelfHeader(vm: ShadowViewModel) {
 
 @Composable
 private fun KnowledgeLabStrip(vm: ShadowViewModel, onOpenLab: (String) -> Unit) {
+    // 批次 E：只读单一不可变 UiState；状态变更走 vm 的事件方法（事件上行）
+    val ui = vm.knowledgeUiState
     // 统一全库计数口径：四方官方 593,775 知识（含原七库 588,438 + 新增 5,337）/ 百科 420,000，派生总数 1,013,775，全部来自唯一权威源
-    val hubLoading = vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
-        vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING
+    val hubLoading = ui.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
+        ui.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING
     Text(
         if (hubLoading) "全库口径：正在读取只读镜像…"
-        else if (vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR)
-            "全库读取失败：${vm.hub.error.ifBlank { "请下拉刷新重试" }}"
-        else "全库口径：七库 ${vm.hub.sevenLibraryCount} 条 · 对话百科 ${vm.hub.encyclopediaCount} 条 · 合计 ${vm.hub.knowledgeTotal} 条",
-        color = if (vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR) ShadowAmber else ShadowCyan,
+        else if (ui.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR)
+            "全库读取失败：${ui.hub.error.ifBlank { "请下拉刷新重试" }}"
+        else "全库口径：七库 ${ui.hub.sevenLibraryCount} 条 · 对话百科 ${ui.hub.encyclopediaCount} 条 · 合计 ${ui.hub.knowledgeTotal} 条",
+        color = if (ui.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR) ShadowAmber else ShadowCyan,
         fontSize = 10.sp,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
     )
     Text(
-        "七大一级分类 · ${vm.library.oecd}" +
-            if (vm.library.authorityRequired) " · 医疗/法律强制溯源" else "",
+        "七大一级分类 · ${ui.library.oecd}" +
+            if (ui.library.authorityRequired) " · 医疗/法律强制溯源" else "",
         color = ShadowMuted, fontSize = 10.sp,
         modifier = Modifier.padding(horizontal = 16.dp)
     )
 
     // 对应知识库的学科实验室快捷入口（受第 33 卡 CapabilityGuard 总闸控制）
     val labOn = vm.capabilityOn(com.shadow.allthings.lab.OmniDisciplineLab.CARD_ID)
-    val quickLabs = if (labOn) com.shadow.allthings.lab.OmniDisciplineLab.enginesFor(vm.library) else emptyList()
+    val quickLabs = if (labOn) com.shadow.allthings.lab.OmniDisciplineLab.enginesFor(ui.library) else emptyList()
     if (!labOn) {
         Text(
             "🧪 学科实验室已关闭（可在主体页第 33 卡重新开启）",
@@ -740,6 +748,8 @@ private fun KnowledgeLabStrip(vm: ShadowViewModel, onOpenLab: (String) -> Unit) 
 
 @Composable
 private fun KnowledgeSearchRow(vm: ShadowViewModel, onOpenEvolution: () -> Unit) {
+    // 批次 E：只读单一不可变 UiState；状态变更走 vm 的事件方法（事件上行）
+    val ui = vm.knowledgeUiState
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -748,8 +758,8 @@ private fun KnowledgeSearchRow(vm: ShadowViewModel, onOpenEvolution: () -> Unit)
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         OutlinedTextField(
-            value = vm.kbQuery,
-            onValueChange = { vm.kbQuery = it },
+            value = ui.query,
+            onValueChange = { vm.onKbQueryChange(it) },
             modifier = Modifier.weight(1f),
             singleLine = true,
             placeholder = { Text("在七库中检索…", fontSize = 12.sp) },
@@ -796,9 +806,9 @@ private fun KnowledgeSearchRow(vm: ShadowViewModel, onOpenEvolution: () -> Unit)
             .padding(horizontal = 14.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        StageChip("全部阶", vm.stage == null) { vm.selectStage(null) }
+        StageChip("全部阶", ui.stage == null) { vm.selectStage(null) }
         KnowledgeStage.entries.forEach { stage ->
-            StageChip(stage.label.substringBefore(" ·"), vm.stage == stage) { vm.selectStage(stage) }
+            StageChip(stage.label.substringBefore(" ·"), ui.stage == stage) { vm.selectStage(stage) }
         }
     }
 
@@ -810,9 +820,9 @@ private fun KnowledgeSearchRow(vm: ShadowViewModel, onOpenEvolution: () -> Unit)
             .padding(horizontal = 14.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        StageChip("全部标签", vm.subTag == null) { vm.selectSubTag(null) }
-        OecdTaxonomy.subTags(vm.library).forEach { tag ->
-            StageChip(tag, vm.subTag == tag) { vm.selectSubTag(tag) }
+        StageChip("全部标签", ui.subTag == null) { vm.selectSubTag(null) }
+        OecdTaxonomy.subTags(ui.library).forEach { tag ->
+            StageChip(tag, ui.subTag == tag) { vm.selectSubTag(tag) }
         }
     }
 
@@ -821,26 +831,28 @@ private fun KnowledgeSearchRow(vm: ShadowViewModel, onOpenEvolution: () -> Unit)
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            // 统一单一数据源：计数只读 vm.hub，不再暴露 kbLibraryTotal / kbTotal 旁路口径
-            "七库 ${vm.hub.sevenLibraryCount} 条 · ${vm.library.label} · 全库 ${vm.hub.knowledgeTotal} 条" +
-                " · 可信 ${vm.kbTrusted}" +
-                " · T1~T4 " + (1..4).joinToString("/") { (vm.kbTiers[it] ?: 0).toString() },
+            // 统一单一数据源：计数只读 ui.hub，不再暴露 kbLibraryTotal / kbTotal 旁路口径
+            "七库 ${ui.hub.sevenLibraryCount} 条 · ${ui.library.label} · 全库 ${ui.hub.knowledgeTotal} 条" +
+                " · 可信 ${ui.trusted}" +
+                " · T1~T4 " + (1..4).joinToString("/") { (ui.tiers[it] ?: 0).toString() },
             color = ShadowMuted, fontSize = 10.sp
         )
-        if (vm.kbLoading) {
+        if (ui.loading) {
             Spacer(Modifier.padding(horizontal = 4.dp))
             Text("· 按需加载中…", color = ShadowAmber, fontSize = 10.sp)
-        } else if (vm.kbNote.isNotBlank()) {
+        } else if (ui.note.isNotBlank()) {
             Spacer(Modifier.padding(horizontal = 4.dp))
-            Text("· ${vm.kbNote}", color = ShadowAmber, fontSize = 10.sp)
+            Text("· ${ui.note}", color = ShadowAmber, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
 private fun KnowledgeEntryDialog(vm: ShadowViewModel) {
-    vm.selectedEntry?.let { entry ->
-        Dialog(onDismissRequest = { vm.selectedEntry = null }) {
+    // 批次 E：只读单一不可变 UiState；状态变更走 vm 的事件方法（事件上行）
+    val ui = vm.knowledgeUiState
+    ui.selectedEntry?.let { entry ->
+        Dialog(onDismissRequest = { vm.clearSelectedEntry() }) {
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(0.dp))
@@ -904,7 +916,7 @@ private fun KnowledgeEntryDialog(vm: ShadowViewModel) {
                             .background(ShadowViolet.copy(alpha = 0.16f))
                             .clickable {
                                 val title = entry.title
-                                vm.selectedEntry = null
+                                vm.clearSelectedEntry()
                                 vm.send("查知识库：$title")
                             }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -913,7 +925,7 @@ private fun KnowledgeEntryDialog(vm: ShadowViewModel) {
                         modifier = Modifier
                             .clip(RoundedCornerShape(0.dp))
                             .background(ShadowSurfaceHigh)
-                            .clickable { vm.selectedEntry = null }
+                            .clickable { vm.clearSelectedEntry() }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
                 }
