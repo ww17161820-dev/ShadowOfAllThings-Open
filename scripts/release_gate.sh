@@ -169,7 +169,7 @@ assert '--verify-remote' in script and 'api.github.com' in script
 # 行业对标真实入口：武器库-审计页「行业对标覆盖自检」必须真的绑到引擎
 assert 'fun runIndustryCoverageAudit(' in vm, 'ViewModel 缺少 runIndustryCoverageAudit'
 assert 'IndustryCoverageAudit.run(' in vm, 'runIndustryCoverageAudit 未调用真实引擎'
-arsenal = (main / 'ui/pages/ArsenalScreen.kt').read_text(encoding='utf-8')
+arsenal = pathlib.Path('feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt').read_text(encoding='utf-8')
 assert 'runIndustryCoverageAudit()' in arsenal and 'GB/T 4754' in arsenal, '审计页缺少行业对标自检真实按钮'
 assert pathlib.Path('app/src/main/assets/industry/industry_coverage.json').is_file(), '缺少行业映射资产'
 print('OK 四同步铁律本地三项：8 个 UI 真实动作闭环；能力总线/六器官/十万金标规则已接线；行业对标 97 大类自检已接线；规则与发布脚本已固化；GitHub=REMOTE_PENDING')
