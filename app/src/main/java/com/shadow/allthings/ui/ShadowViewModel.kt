@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,6 +27,7 @@ import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.ChatMessage
+import com.shadow.allthings.ui.state.SubjectUiState
 import com.shadow.allthings.data.DexEntry
 import com.shadow.allthings.data.DexStats
 import com.shadow.allthings.data.DeviceEntry
@@ -1338,6 +1340,27 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     var chainExpanded by mutableStateOf(false)
     var chainTitle by mutableStateOf("思维链 · 待命")
         private set
+
+    /**
+     * 批次 E：Subject 页单一不可变 UiState（状态下流）。
+     * 用 derivedStateOf 汇总，只有这些字段真的变化时才产生新值；页面只读它，不再散读零散状态。
+     */
+    val subjectUiState: SubjectUiState by derivedStateOf {
+        SubjectUiState(
+            messages = messages,
+            thinking = thinking,
+            chainSteps = chainSteps,
+            chainTitle = chainTitle,
+            chainExpanded = chainExpanded,
+            digitalTask = digitalTask,
+            digitalScreenNote = digitalScreenNote
+        )
+    }
+
+    /** 批次 E：深度思考折叠块展开/收起（事件上行入口，页面不再直接改状态）。 */
+    fun toggleChainExpanded() {
+        chainExpanded = !chainExpanded
+    }
 
     fun toggleCapability(id: String) {
         val card = com.shadow.allthings.core.CapabilityRegistry.find(id) ?: return

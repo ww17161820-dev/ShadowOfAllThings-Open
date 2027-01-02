@@ -65,7 +65,8 @@ class TerminalWindowGuardTest {
         assertTrue("工具调用结果必须推进思考链步骤", vm.contains("toolStepsForChain"))
         assertTrue("工具步骤必须标明工具名与成功失败", vm.contains("🔧 "))
         val page = src("ui/pages/SubjectScreen.kt")
-        assertTrue("思考链标题必须显示为深度思考折叠块", page.contains("vm.chainTitle.replace(\"思维链\", \"深度思考\")"))
-        assertTrue("思考块必须可点击展开收起", page.contains("vm.chainExpanded = !vm.chainExpanded"))
+        // 批次 E：标题与展开态已收敛进 SubjectUiState，切换走事件上行方法
+        assertTrue("思考链标题必须显示为深度思考折叠块", page.contains("ui.chainDisplayTitle"))
+        assertTrue("思考块必须可点击展开收起（事件上行）", page.contains("vm.toggleChainExpanded()"))
     }
 }

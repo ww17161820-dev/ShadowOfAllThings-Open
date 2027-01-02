@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.shadow.allthings.R
 import com.shadow.allthings.data.ChatMessage
 import com.shadow.allthings.ui.ShadowViewModel
+import com.shadow.allthings.ui.state.SubjectUiState
 import com.shadow.allthings.spatial.Spatial3DView
 import com.shadow.allthings.spatial.Spatial3DMood
 import com.shadow.allthings.spatial.Spatial3DMode
@@ -92,6 +93,8 @@ import com.shadow.allthings.ui.theme.ShadowVoid
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubjectScreen(vm: ShadowViewModel) {
+    // 批次 E：页面只读单一不可变 UiState；要改状态调 vm 的方法（事件上行）
+    val ui = vm.subjectUiState
     val listState = rememberLazyListState()
     val imeVisible = WindowInsets.isImeVisible
     // 一级页面只做一件事：对话。全部二级入口收进 entryDrawer / FunctionCenterPanel，
@@ -101,14 +104,14 @@ fun SubjectScreen(vm: ShadowViewModel) {
     var universeCategory by remember { mutableStateOf<String?>(null) }
 
     // 消息/思考/输入法变化时滚到最新一条
-    LaunchedEffect(vm.messages.size, vm.thinking, vm.digitalTask != null, vm.chainSteps.isNotEmpty(), imeVisible) {
-        if (vm.messages.isEmpty() && !vm.thinking) return@LaunchedEffect
+    LaunchedEffect(ui.messages.size, ui.thinking, ui.digitalTask != null, ui.chainSteps.isNotEmpty(), imeVisible) {
+        if (ui.isEmpty) return@LaunchedEffect
         val beforeMessages = 1 +
-            (if (vm.chainSteps.isNotEmpty() || vm.thinking) 1 else 0) +
-            (if (vm.digitalTask != null) 1 else 0) +
+            (if (ui.chainVisible) 1 else 0) +
+            (if (ui.digitalTask != null) 1 else 0) +
             1 +
-            (if (vm.messages.isEmpty()) 1 else 0)
-        val target = beforeMessages + vm.messages.size - 1 + (if (vm.thinking) 1 else 0)
+            (if (ui.messages.isEmpty()) 1 else 0)
+        val target = beforeMessages + ui.messages.size - 1 + (if (ui.thinking) 1 else 0)
         if (target >= 0) listState.animateScrollToItem(target)
     }
 
@@ -136,13 +139,13 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item { Spacer(Modifier.height(2.dp)) }
-                    if (vm.chainSteps.isNotEmpty() || vm.thinking) {
-                        item { ThinkingChainBar(vm) }
+                    if (ui.chainVisible) {
+                        item { ThinkingChainBar(vm, ui) }
                     }
-                    if (vm.digitalTask != null) {
-                        item { DigitalTaskCard(vm) }
+                    if (ui.digitalTask != null) {
+                        item { DigitalTaskCard(vm, ui) }
                     }
-                    if (vm.messages.isEmpty()) {
+                    if (ui.messages.isEmpty()) {
                         item {
                             Text(
                                 "博士在。直接说话或输入指令。",
@@ -152,10 +155,10 @@ fun SubjectScreen(vm: ShadowViewModel) {
                         }
                     }
                     items(
-                        items = vm.messages,
+                        items = ui.messages,
                         key = { msg -> messageKey(msg) }
                     ) { msg -> MessageBubble(msg) }
-                    if (vm.thinking) {
+                    if (ui.thinking) {
                         item {
                             Row(
                                 modifier = Modifier.padding(horizontal = 14.dp),
@@ -293,8 +296,8 @@ fun SubjectScreen(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun DigitalTaskCard(vm: ShadowViewModel) {
-    val task = vm.digitalTask ?: return
+private fun DigitalTaskCard(vm: ShadowViewModel, ui: SubjectUiState) {
+    val task = ui.digitalTask ?: return
     val done = task.status == com.shadow.allthings.digital.TaskStatus.DONE
     val failed = task.status == com.shadow.allthings.digital.TaskStatus.FAILED
     val accent = when {
@@ -369,7 +372,7 @@ private fun DigitalTaskCard(vm: ShadowViewModel) {
             Text("… 其余 ${task.steps.size - 4} 步", color = ShadowMuted, fontSize = 9.sp)
         }
         Text(
-            "眼睛：${vm.digitalScreenNote}",
+            "眼睛：${ui.digitalScreenNote}",
             color = ShadowMuted,
             fontSize = 9.sp,
             maxLines = 1
@@ -458,26 +461,27 @@ private fun MessageBubble(msg: ChatMessage) {
 }
 
 @Composable
-private fun ThinkingChainBar(vm: ShadowViewModel) {
-    val steps = vm.chainSteps
+private fun ThinkingChainBar(vm: ShadowViewModel, ui: SubjectUiState) {
+    val steps = ui.chainSteps
+    val expanded = ui.chainExpanded
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 3.dp)
-            .clickable { vm.chainExpanded = !vm.chainExpanded }
+            .clickable { vm.toggleChainExpanded() }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                vm.chainTitle.replace("思维链", "深度思考"),
+                ui.chainDisplayTitle,
                 color = ShadowMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                if (steps.isEmpty()) "暂无步骤" else "${steps.size} 步 · ${if (vm.chainExpanded) "收起" else "展开"}",
+                if (steps.isEmpty()) "暂无步骤" else "${steps.size} 步 · ${if (expanded) "收起" else "展开"}",
                 color = ShadowMuted, fontSize = 9.5.sp
             )
         }
-        if (vm.chainExpanded && steps.isNotEmpty()) {
+        if (expanded && steps.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
             steps.takeLast(10).forEachIndexed { idx, step ->
                 Text(

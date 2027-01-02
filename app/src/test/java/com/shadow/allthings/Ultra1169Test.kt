@@ -83,7 +83,7 @@ class Ultra1169Test {
         assertTrue(subject.contains("FunctionCenterPanel("))
         assertTrue(panel.contains("CapabilityDeck(vm)"))
         assertTrue(panel.contains("vm.capabilityDeckExpanded = true"))
-        assertTrue(subject.contains("if (vm.messages.isEmpty() && !vm.thinking) return@LaunchedEffect"))
+        assertTrue(subject.contains("if (ui.isEmpty) return@LaunchedEffect"))
         val deck = locate("src/main/java/com/shadow/allthings/ui/components/CapabilityDeck.kt").readText()
         assertTrue(deck.contains("立即测试"))
         assertTrue(deck.contains("contentDescription"))
