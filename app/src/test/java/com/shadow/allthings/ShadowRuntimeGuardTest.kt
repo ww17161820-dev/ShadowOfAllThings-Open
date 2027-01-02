@@ -239,6 +239,29 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `工具注册表MCP服务自动网补与视觉中枢不再直连 AppGraph`() {
+        val files = listOf(
+            "automation/ToolRegistry.kt",
+            "mcp/McpServer.kt",
+            "core/OmniNetAutoSync.kt",
+            "vision/VisionHub.kt"
+        )
+        for (rel in files) {
+            val src = read("app/src/main/java/com/shadow/allthings/$rel")
+            assertFalse("$rel 不得再直连 AppGraph", src.contains("AppGraph"))
+        }
+        val registry = read("app/src/main/java/com/shadow/allthings/automation/ToolRegistry.kt")
+        assertTrue("工具执行必须接收注入运行时",
+            registry.contains("suspend fun execute(\n        tool: ShadowTool,\n        runtime: ShadowRuntime,"))
+        val mcp = read("app/src/main/java/com/shadow/allthings/mcp/McpServer.kt")
+        assertTrue("MCP 启动入口必须可注入运行时", mcp.contains("fun start(port: Int, token: String, runtime: com.shadow.allthings.core.ShadowRuntime? = null)"))
+        val auto = read("app/src/main/java/com/shadow/allthings/core/OmniNetAutoSync.kt")
+        assertTrue("自动网补入口必须接收注入运行时", auto.contains("runtime: ShadowRuntime? = null"))
+        val vision = read("app/src/main/java/com/shadow/allthings/vision/VisionHub.kt")
+        assertTrue("视觉中枢必须提供运行时注入入口", vision.contains("fun attach(runtime: ShadowRuntime)"))
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

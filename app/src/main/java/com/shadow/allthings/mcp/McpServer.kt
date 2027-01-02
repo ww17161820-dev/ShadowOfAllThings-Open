@@ -70,11 +70,15 @@ object McpServer {
 
     private var pendingQuote: X402.Quote? = null
 
+    /** 批次 F3：启动时注入运行时（工具真实执行走注入实例，不再直读静态单例）。 */
+    @Volatile
+    private var runtime: com.shadow.allthings.core.ShadowRuntime? = null
+
     val isRunning: Boolean get() = running.get()
 
     /** 启动服务；[token] 为空或跨设备能力卡关闭时拒绝启动；只监听 127.0.0.1 回环。 */
     @Synchronized
-    fun start(port: Int, token: String): Result<String> {
+    fun start(port: Int, token: String, runtime: com.shadow.allthings.core.ShadowRuntime? = null): Result<String> {
         if (running.get()) return Result.success("已在 127.0.0.1:${this.port} 运行")
         if (token.isBlank()) return Result.failure(IllegalStateException("必须先设置非空访问令牌"))
         if (!CapabilityGuard.isOn("cross_device")) {
@@ -82,6 +86,7 @@ object McpServer {
         }
         return com.shadow.allthings.diagnostics.ErrorCenter.runCatching("McpServer") {
             this.token = token
+            if (runtime != null) this.runtime = runtime
             val socket = ServerSocket()
             socket.reuseAddress = true
             socket.bind(InetSocketAddress(InetAddress.getByName(LOOPBACK), port))
@@ -437,9 +442,13 @@ object McpServer {
             }
         }
         servedCalls++
-        val output = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("McpServer") {
+        val rt = runtime
+        val output = if (rt == null) {
+            "❌ 核心运行时未就绪，工具未执行"
+        } else com.shadow.allthings.diagnostics.ErrorCenter.runCatching("McpServer") {
             ToolRegistry.execute(
                 tool,
+                rt,
                 arg,
                 confirmed = localConfirmed,
                 caller = com.shadow.allthings.omni.CapabilityInvocation.CALLER_MCP,

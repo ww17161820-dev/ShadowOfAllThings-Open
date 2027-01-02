@@ -2561,7 +2561,8 @@ class ShadowViewModel @Inject constructor(
                                             question = text,
                                             answer = quest.finalAnswer,
                                             source = "four-stage:${text.take(40)}",
-                                            titleOverride = text.take(60)
+                                            titleOverride = text.take(60),
+                                            runtime = appRuntime
                                         )
                                     }.getOrDefault(false)
                                 }
@@ -2699,7 +2700,7 @@ class ShadowViewModel @Inject constructor(
                 } else {
                     busyLabel = "执行 ${tool.name}…"
                     val out = withContext(com.shadow.allthings.core.HeavyWork.dispatcher) {
-                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { ToolRegistry.execute(tool, "", confirmed) }
+                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { ToolRegistry.execute(tool, appRuntime, "", confirmed) }
                             .getOrElse { "执行异常：${it.message}" }
                     }
                     busyLabel = null
@@ -2750,11 +2751,11 @@ class ShadowViewModel @Inject constructor(
             var cards = withContext(Dispatchers.IO) { appRuntime.careers.search(q, limit = 5) }
             // 第 28/OmniNet：遇到镜像没有的新岗位/新行业，自动四阶求知生成 5 步 SOP 入加密库
             if ((cards.isEmpty() || text.contains("新岗位") || text.contains("新行业") || text.contains("自动网补")) &&
-                com.shadow.allthings.core.OmniNetAutoSync.enabled()
+                com.shadow.allthings.core.OmniNetAutoSync.enabled(appRuntime)
             ) {
                 busyLabel = "自动网补职业 SOP：$q…"
                 val generated = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.core.OmniNetAutoSync.syncCareerFromWeb(q) }.getOrNull()
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.core.OmniNetAutoSync.syncCareerFromWeb(q, runtime = appRuntime) }.getOrNull()
                 }
                 busyLabel = null
                 if (generated != null) {
@@ -2922,7 +2923,7 @@ class ShadowViewModel @Inject constructor(
         viewModelScope.launch {
             busyLabel = "全网自动补给：$q…"
             val outcome = withContext(Dispatchers.IO) {
-                com.shadow.allthings.core.OmniNetAutoSync.syncSkills(q, 6)
+                com.shadow.allthings.core.OmniNetAutoSync.syncSkills(q, 6, appRuntime)
             }
             busyLabel = null
             if (outcome.saved > 0) {
@@ -3063,7 +3064,8 @@ class ShadowViewModel @Inject constructor(
                                     question = text,
                                     answer = quest.finalAnswer,
                                     source = "semantic-relay:${text.take(40)}",
-                                    titleOverride = text.take(60)
+                                    titleOverride = text.take(60),
+                                    runtime = appRuntime
                                 )
                             }.getOrDefault(false)
                         }
@@ -4993,7 +4995,7 @@ class ShadowViewModel @Inject constructor(
             toolRunning = true
             toolOutput = "执行中…"
             toolOutput = withContext(com.shadow.allthings.core.HeavyWork.dispatcher) {
-                ToolRegistry.execute(tool, toolArg.trim())
+                ToolRegistry.execute(tool, appRuntime, toolArg.trim())
             }
             toolRunning = false
             recordActionReceipt("工具 #${tool.id} ${tool.name}", toolOutput)
@@ -6192,7 +6194,7 @@ class ShadowViewModel @Inject constructor(
                     res.onSuccess { r ->
                         appendShadow("🎞 本地视频时间轴：${r.title}（${r.segments.size} 段 / 突变 ${r.sceneCuts.size} 处 / 语音=${r.speechAvailable} / ${r.elapsedMs}ms）\n${r.brief()}")
                         val pro = com.shadow.allthings.vision.VideoTimelineAnalyzer.professionalSegments(r)
-                        if (pro.isNotEmpty() && com.shadow.allthings.core.OmniNetAutoSync.enabled()) {
+                        if (pro.isNotEmpty() && com.shadow.allthings.core.OmniNetAutoSync.enabled(appRuntime)) {
                             var saved = 0
                             withContext(Dispatchers.IO) {
                                 pro.take(3).forEach { seg ->
@@ -6201,7 +6203,8 @@ class ShadowViewModel @Inject constructor(
                                                 question = "${r.title} 视频要点",
                                                 answer = seg,
                                                 source = "video_timeline:${r.title}",
-                                                titleOverride = "${r.title.take(28)}-${r.segments.first().startMs}"
+                                                titleOverride = "${r.title.take(28)}-${r.segments.first().startMs}",
+                                                runtime = appRuntime
                                             )
                                         }.getOrDefault(false)
                                     ) saved++
@@ -8414,7 +8417,7 @@ class ShadowViewModel @Inject constructor(
             }.also { appRuntime.settings.mcpToken = it }
         }
         val port = appRuntime.settings.mcpPort
-        com.shadow.allthings.mcp.McpServer.start(port, token)
+        com.shadow.allthings.mcp.McpServer.start(port, token, appRuntime)
             .onSuccess {
                 // 计费墙随 MCP 一起恢复（配置里开启过才挂）
                 if (appRuntime.settings.x402Enabled) {

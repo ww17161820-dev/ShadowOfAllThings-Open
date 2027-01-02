@@ -717,6 +717,8 @@ object AppGraph {
         appContext = context.applicationContext
         // 批次 F3：硬件桥工具门面注入运行时（懒构造的 USB/BLE/MQTT/HID 桥回写 runtime）
         com.shadow.allthings.link.HardwareToolBridge.attach(runtime)
+        // 批次 F3：视觉引擎注入运行时（VLM / YOLO / 模板库 / 未知图标进化落盘）
+        com.shadow.allthings.vision.VisionHub.attach(runtime)
         // 批次 F3：无障碍桥的界面结构记忆查找改为注入查找器（就绪判定在装配层收口）
         com.shadow.allthings.automation.AccessibilityBridge.uiMemoryProvider = {
             if (ready && uiMemoryReady) uiMemory else null
@@ -1508,7 +1510,7 @@ object AppGraph {
                             .onFailure { Log.w("AppGraph", "自动追新失败", it) }
                         // 全功能通用自动网补引擎：技能/协议脚本补给 + 图标与界面进化库重载
                         scope.launch(HeavyWork.dispatcher) {
-                            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { OmniNetAutoSync.maybeAutoSync() }
+                            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { OmniNetAutoSync.maybeAutoSync(runtime = runtime) }
                                 .onFailure { Log.w("AppGraph", "OmniNetAutoSync 失败", it) }
                         }
                     }
@@ -1579,7 +1581,7 @@ object AppGraph {
             }
         }.onFailure { Log.w("AppGraph", "环境感知启停失败", it) }
         // 运行期图标进化库：把加密库里的无字图标原型加载进匹配池
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { OmniNetAutoSync.loadEvolution() }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { OmniNetAutoSync.loadEvolution(runtime) }
             .onFailure { Log.w("AppGraph", "图标进化库加载失败", it) }
         warmUp()
     }
@@ -1849,8 +1851,9 @@ object AppGraph {
                     ?: return reply(false, action, "工具 id 不存在：$id", 404)
                 val arg = req.optString("arg", "")
                 val confirm = req.optBoolean("confirm", false)
+                val rt = bootRuntime ?: return reply(false, action, "核心运行时未就绪", 503)
                 val out = kotlinx.coroutines.runBlocking {
-                    com.shadow.allthings.automation.ToolRegistry.execute(tool, arg, confirmed = confirm)
+                    com.shadow.allthings.automation.ToolRegistry.execute(tool, rt, arg, confirmed = confirm)
                 }
                 val ok = !out.startsWith("❌") && !out.startsWith("⛔")
                 return reply(ok, action, "${tool.id}.${tool.name} → ${out.take(500)}", if (ok) 200 else 400)

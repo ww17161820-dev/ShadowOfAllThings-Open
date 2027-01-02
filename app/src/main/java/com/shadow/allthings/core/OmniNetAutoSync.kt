@@ -52,9 +52,9 @@ object OmniNetAutoSync {
 
     fun reports(limit: Int = 8): List<OmniSyncReport> = synchronized(history) { history.takeLast(limit) }
 
-    fun enabled(): Boolean {
+    fun enabled(runtime: ShadowRuntime? = null): Boolean {
         if (!CapabilityGuard.isOn("web_skills")) return false
-        val privateMode = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { AppGraph.settings.privateMode }.getOrDefault(false)
+        val privateMode = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { runtime?.settings?.privateMode == true }.getOrDefault(false)
         return !privateMode
     }
 
@@ -63,11 +63,13 @@ object OmniNetAutoSync {
         question: String,
         answer: String,
         source: String = "OmniNetAutoSync",
-        titleOverride: String = ""
+        titleOverride: String = "",
+        runtime: ShadowRuntime? = null
     ): Boolean {
         if (!CapabilityGuard.isOn("assistant_hub") || !CapabilityGuard.isOn("web_skills")) return false
-        if (com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { AppGraph.settings.privateMode }.getOrDefault(false)) return false
-        if (!AppGraph.ready) return false
+        val rt = runtime ?: return false
+        if (com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { rt.settings.privateMode }.getOrDefault(false)) return false
+        if (!rt.ready) return false
         val cleanAnswer = answer.trim()
         val title = titleOverride.trim().ifBlank { question.trim() }.take(80)
         if (title.isBlank() || cleanAnswer.length < 24) return false
@@ -75,9 +77,9 @@ object OmniNetAutoSync {
         if (StoragePolicy.isEphemeral(probe)) return false
         if (StoragePolicy.decide(StoreKind.KNOWLEDGE, probe) != StoreDecision.STORE) return false
         val lib = StoragePolicy.classifyKnowledge(probe) ?: return false
-        if (AppGraph.knowledge.exists(lib, title)) return false
+        if (rt.knowledge.exists(lib, title)) return false
         val ok = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
-            AppGraph.knowledge.upsertDistilled(
+            rt.knowledge.upsertDistilled(
                 library = lib,
                 title = title,
                 content = cleanAnswer,
@@ -135,9 +137,11 @@ object OmniNetAutoSync {
         industry: String,
         answer: String,
         source: String = "OmniNetAutoSync",
-        question: String = ""
+        question: String = "",
+        runtime: ShadowRuntime? = null
     ): CareerCard? {
         if (!CapabilityGuard.isOn("career_sop")) return null
+        val rt = runtime ?: return null
         val r = role.trim().ifBlank { "综合岗位" }.take(60)
         val ind = industry.trim().ifBlank { "通用行业" }
         val sop = buildCareerSop(r, answer)
@@ -159,7 +163,7 @@ object OmniNetAutoSync {
             steps = buildCareerSteps(r, goal, sop),
             source = source.ifBlank { "OmniNetAutoSync" }
         )
-        val rowId = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { AppGraph.careers.saveCustom(card) }.getOrDefault(-1L)
+        val rowId = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { rt.careers.saveCustom(card) }.getOrDefault(-1L)
         if (rowId <= 0L) return null
         appendReport(
             OmniSyncReport(
@@ -172,12 +176,16 @@ object OmniNetAutoSync {
     }
 
     /** 新岗位/新行业：真实走四阶求知抓取公开资料，再提纯成标准 5 步 SOP 入库。 */
-    suspend fun syncCareerFromWeb(role: String, industry: String = "通用行业"): CareerCard? {
-        if (!enabled()) return null
+    suspend fun syncCareerFromWeb(
+        role: String,
+        industry: String = "通用行业",
+        runtime: ShadowRuntime? = null
+    ): CareerCard? {
+        if (!enabled(runtime)) return null
         val question = "$role 岗位职责 标准工作流程 SOP 行业规范 $industry"
-        val quest = runQuest(question) ?: return null
+        val quest = runQuest(question, runtime) ?: return null
         if (!quest.ok || quest.finalAnswer.isBlank()) return null
-        return saveCareerFromAnswer(role, industry, quest.finalAnswer, "four-stage:$question", question)
+        return saveCareerFromAnswer(role, industry, quest.finalAnswer, "four-stage:$question", question, runtime)
     }
 
     /** 静态安全排毒：SkillScanner 拦截删库/反弹 shell/窃取密钥等高危技能，仅放行安全条。 */
@@ -190,9 +198,14 @@ object OmniNetAutoSync {
         items.count { SkillScanner.scan(it.name, it.summary, it.body).blocked }
 
     /** 技能卡 & 造物脚本自动网补：GitHub/ClawSkills/MCP Registry → 安全排毒 → 热挂载进 skilldex。 */
-    suspend fun syncSkills(query: String, limit: Int = 6): SkillSyncOutcome {
-        if (!enabled()) return SkillSyncOutcome(0, 0, 0, 0, "全网技能库能力卡关闭或私有模式开启")
-        if (!AppGraph.ready) return SkillSyncOutcome(0, 0, 0, 0, "装配未就绪")
+    suspend fun syncSkills(
+        query: String,
+        limit: Int = 6,
+        runtime: ShadowRuntime? = null
+    ): SkillSyncOutcome {
+        if (!enabled(runtime)) return SkillSyncOutcome(0, 0, 0, 0, "全网技能库能力卡关闭或私有模式开启")
+        val rt = runtime ?: return SkillSyncOutcome(0, 0, 0, 0, "运行时未就绪")
+        if (!rt.ready) return SkillSyncOutcome(0, 0, 0, 0, "装配未就绪")
         val fetched = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { SkillWebFetcher.fetch(query, limit).getOrNull() }.getOrNull()
             ?: emptyList()
         if (fetched.isEmpty()) {
@@ -200,7 +213,7 @@ object OmniNetAutoSync {
         }
         val safe = sanitizeSkills(fetched)
         val rejected = fetched.size - safe.size
-        val saved = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { AppGraph.dex.importWeb(safe) }.getOrDefault(0)
+        val saved = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { rt.dex.importWeb(safe) }.getOrDefault(0)
         val note = "抓取 ${fetched.size} 条，排毒拦截 $rejected 条，入库 $saved 张"
         appendReport(
             OmniSyncReport(
@@ -213,7 +226,7 @@ object OmniNetAutoSync {
     }
 
     /** 遇到未识别无字图标：自动采集几何轮廓并存入本地进化库。 */
-    fun learnIcon(bitmap: Bitmap, name: String = ""): Boolean {
+    fun learnIcon(bitmap: Bitmap, name: String = "", runtime: ShadowRuntime? = null): Boolean {
         if (!CapabilityGuard.isOn("icon_fingerprint")) return false
         val fp = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { IconGeometryFingerprint.extractBitmap(bitmap) }.getOrNull() ?: return false
         if (fp.name == "空白") return false
@@ -221,7 +234,7 @@ object OmniNetAutoSync {
         val stored = fp.copy(id = 100_000 + IconGeometryFingerprint.learnedCount() + 1, name = label)
         if (!IconGeometryFingerprint.registerLearned(stored)) return false
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
-            if (AppGraph.ready) {
+            if (runtime != null && runtime.ready) {
                 val cv = android.content.ContentValues().apply {
                     put("name", label)
                     put("aspect", stored.aspect)
@@ -232,7 +245,7 @@ object OmniNetAutoSync {
                     put("center_fill", stored.centerFill)
                     put("created_at", System.currentTimeMillis())
                 }
-                AppGraph.db.insert("evolution_icons", cv)
+                runtime.db.insert("evolution_icons", cv)
             }
         }
         appendReport(
@@ -245,16 +258,17 @@ object OmniNetAutoSync {
         return true
     }
 
-    fun observeUnknownIcon(bitmap: Bitmap, bestDistance: Float): Boolean {
+    fun observeUnknownIcon(bitmap: Bitmap, bestDistance: Float, runtime: ShadowRuntime? = null): Boolean {
         if (bestDistance < 0.12f) return false
-        return learnIcon(bitmap)
+        return learnIcon(bitmap, runtime = runtime)
     }
 
     /** 启动时把加密进化库里的无字图标原型加载进匹配库。 */
-    fun loadEvolution(): Int {
-        if (!AppGraph.ready) return 0
+    fun loadEvolution(runtime: ShadowRuntime? = null): Int {
+        val rt = runtime ?: return 0
+        if (!rt.ready) return 0
         val rows = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
-            AppGraph.db.rows("SELECT * FROM evolution_icons ORDER BY id ASC LIMIT 300")
+            rt.db.rows("SELECT * FROM evolution_icons ORDER BY id ASC LIMIT 300")
         }.getOrDefault(emptyList())
         var n = 0
         for (r in rows) {
@@ -273,24 +287,24 @@ object OmniNetAutoSync {
         return n
     }
 
-    suspend fun runQuest(question: String): QuestResult? = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
+    suspend fun runQuest(question: String, runtime: ShadowRuntime? = null): QuestResult? = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
         val engine = FourStageQuest(
             browserBridge = { q, ctx -> BrowserAiSession.ask(q, ctx) },
             fetcher = { url -> FourStageQuest.httpGet(url) },
             router = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
-                if (AppGraph.ready) AppGraph.searchRouter else null
+                if (runtime != null && runtime.ready) runtime.searchRouter else null
             }.getOrNull()
         )
         val result = engine.run(question)
         // v2.0：四阶答案先进入候选池，多源/权威验证后才晋升，绝不直接污染主知识库
         if (result.ok && result.finalAnswer.isNotBlank()) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") {
-                if (AppGraph.ready) {
+                if (runtime != null && runtime.ready) {
                     val sources = result.stages.mapNotNull { it.sourceUrl.takeIf { u -> u.startsWith("http") } }.distinct()
-                    val c = AppGraph.promotion.addCandidate(
+                    val c = runtime.promotion.addCandidate(
                         question, result.finalAnswer.take(1600), sources, engine = "FourStageQuest"
                     )
-                    AppGraph.promotion.promoteBySources(c.id)
+                    runtime.promotion.promoteBySources(c.id)
                 }
             }
         }
@@ -298,14 +312,18 @@ object OmniNetAutoSync {
     }.getOrNull()
 
     /** 后台全量自动补给（节流）：技能卡/脚本拉新 + 图标与界面进化库重载。 */
-    suspend fun maybeAutoSync(now: Long = System.currentTimeMillis(), force: Boolean = false): OmniSyncReport? {
+    suspend fun maybeAutoSync(
+        now: Long = System.currentTimeMillis(),
+        force: Boolean = false,
+        runtime: ShadowRuntime? = null
+    ): OmniSyncReport? {
         if (!force && now - lastAutoSyncAt < THROTTLE_MS) return null
-        if (!enabled() || !AppGraph.ready) return null
-        val online = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { AppGraph.network.isOnline() }.getOrDefault(false)
+        if (!enabled(runtime) || runtime == null || !runtime.ready) return null
+        val online = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("OmniNetAutoSync") { runtime.network.isOnline() }.getOrDefault(false)
         if (!online) return null
         lastAutoSyncAt = now
-        val loadedIcons = loadEvolution()
-        val skill = syncSkills("自动化 工作流 工具", 5)
+        val loadedIcons = loadEvolution(runtime)
+        val skill = syncSkills("自动化 工作流 工具", 5, runtime)
         val details = ArrayList<String>()
         details.add("进化库图标重载 $loadedIcons 个")
         details.add("技能卡：${skill.note}")

@@ -197,7 +197,7 @@ class ExpertCenterRepository(private val context: Context, private val runtime: 
             val tool = ToolRegistry.tools.firstOrNull { it.id == toolId }
                 ?: return@ExpertToolExecutor "工具 #$toolId 不存在"
             // 这里只可能走到非高危、白名单内的工具（高危在编排层已拦为待确认）。
-            runBlocking { ToolRegistry.execute(tool, arg = g.take(80), confirmed = false) }
+            runBlocking { ToolRegistry.execute(tool, runtime, arg = g.take(80), confirmed = false) }
         }
         val workbench: (ExpertEntry, String) -> ExpertWorkbench.Outcome = { expert, g ->
             runBlocking { ExpertWorkbench.run(context, runtime, expert, g) }

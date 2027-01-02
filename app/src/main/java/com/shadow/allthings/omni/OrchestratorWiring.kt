@@ -114,11 +114,11 @@ object OrchestratorWiring {
         when (call.name) {
             "game.multi_touch" -> dispatchGame(context, call)
             "memory.evolve" -> evolveMemory(call)
-            else -> runTool(call)
+            else -> runTool(call, com.shadow.allthings.core.runtimeFrom(context))
         }
     }
 
-    private fun runTool(call: CapabilityCall): ExecutionResult {
+    private fun runTool(call: CapabilityCall, runtime: com.shadow.allthings.core.ShadowRuntime): ExecutionResult {
         val arg = call.args["arg"].orEmpty()
         val tool = ToolRegistry.tools.firstOrNull { it.spec == call.name && (arg.isBlank() || it.arg == arg) }
             ?: ToolRegistry.tools.firstOrNull { it.spec == call.name }
@@ -127,7 +127,7 @@ object OrchestratorWiring {
         }
         val startedAt = System.currentTimeMillis()
         val output = runCatching {
-            runBlocking { ToolRegistry.execute(tool = tool, arg = arg, confirmed = true) }
+            runBlocking { ToolRegistry.execute(tool = tool, runtime = runtime, arg = arg, confirmed = true) }
         }.getOrElse { "❌ ${tool.name} 执行异常：${it.message ?: it.javaClass.simpleName}" }
         val latency = System.currentTimeMillis() - startedAt
         val ok = !output.startsWith("❌")

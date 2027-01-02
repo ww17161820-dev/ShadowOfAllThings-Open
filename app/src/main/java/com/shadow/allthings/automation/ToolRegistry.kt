@@ -1,6 +1,6 @@
 package com.shadow.allthings.automation
 
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.privilege.PrivilegeChannel
@@ -152,6 +152,7 @@ object ToolRegistry {
     /** 执行并返回真实结果文本。[arg] 为空时使用工具自带参数。 */
     suspend fun execute(
         tool: ShadowTool,
+        runtime: ShadowRuntime,
         arg: String = "",
         confirmed: Boolean = false,
         caller: String = com.shadow.allthings.omni.CapabilityInvocation.CALLER_LOCAL,
@@ -183,9 +184,9 @@ object ToolRegistry {
                 ShadowTool.Kind.A11Y -> runA11y(tool.spec, value)
                 ShadowTool.Kind.VISION -> runVision(tool.spec, value)
                 ShadowTool.Kind.PRIVILEGE -> runPrivilege(tool.spec, value, confirmed)
-                ShadowTool.Kind.SCRIPT -> runScript(tool.spec, value, confirmed)
-                ShadowTool.Kind.REPO -> runRepo(tool.spec, value)
-                ShadowTool.Kind.SYSTEM -> runSystem(tool.spec)
+                ShadowTool.Kind.SCRIPT -> runScript(tool.spec, value, confirmed, runtime)
+                ShadowTool.Kind.REPO -> runRepo(tool.spec, value, runtime)
+                ShadowTool.Kind.SYSTEM -> runSystem(tool.spec, runtime)
                 ShadowTool.Kind.HARDWARE -> runHardware(tool.spec, value)
             }
         }.getOrElse { "❌ ${tool.name} 执行异常：${it.message}" }
@@ -284,7 +285,7 @@ object ToolRegistry {
         return (if (result.ok) "✅ " else "❌ ") + result.detail
     }
 
-    private suspend fun runScript(runtime: String, code: String, confirmed: Boolean = false): String {
+    private suspend fun runScript(lang: String, code: String, confirmed: Boolean = false, appRuntime: ShadowRuntime): String {
         // 统一执行网关：工具面板里跑的脚本同样不能绕开三类高危判定
         val decision = com.shadow.allthings.runtime.ExecutionGateway.decide(
             com.shadow.allthings.runtime.ExecutionGateway.Request(
@@ -295,12 +296,12 @@ object ToolRegistry {
             )
         )
         if (!decision.allowed) return "🔐 ${decision.reason}"
-        val result = AppGraph.sandbox.run(code, runtime)
+        val result = appRuntime.sandbox.run(code, lang)
         return result.display()
     }
 
-    private fun runRepo(spec: String, arg: String): String {
-        val dex = AppGraph.dex
+    private fun runRepo(spec: String, arg: String, runtime: ShadowRuntime): String {
+        val dex = runtime.dex
         return when (spec) {
             "dex-search" -> dex.search(arg.ifBlank { "自动化" }, null, 8)
                 .joinToString("\n") { "· ${it.name}｜${it.cat}\n  ${it.desc.take(70)}" }
@@ -309,22 +310,22 @@ object ToolRegistry {
                     "导入耗时 ${it.costMs}ms · 检索 ${dex.lastSearchMs}ms · FTS5=${it.fts5}"
             }
             "dex-domains" -> dex.domains().take(20).joinToString("\n") { "${it.first}：${it.second}" }
-            "kb-search" -> AppGraph.knowledge.search(arg.ifBlank { "排障" }, limit = 5)
+            "kb-search" -> runtime.knowledge.search(arg.ifBlank { "排障" }, limit = 5)
                 .joinToString("\n") { "·【${it.library.label}】${it.title}" }
-            "skills" -> AppGraph.memory.skills().take(12)
+            "skills" -> runtime.memory.skills().take(12)
                 .joinToString("\n") { "· ${it.name}（复用 ${it.successCount} 次）" }
-            "mistakes" -> AppGraph.memory.mistakes().take(8)
+            "mistakes" -> runtime.memory.mistakes().take(8)
                 .joinToString("\n") { "· ${it.goal}：${it.reason.take(40)}" }
-            "audits" -> AppGraph.memory.audits(10)
+            "audits" -> runtime.memory.audits(10)
                 .joinToString("\n") { "· ${it.action}" }
-            "workflows" -> AppGraph.workflows.all()
+            "workflows" -> runtime.workflows.all()
                 .joinToString("\n") { "· ${it.name}" }
-            "tools" -> AppGraph.memory.tools().joinToString("\n") { "· ${it.name}（${it.runtime}）" }
+            "tools" -> runtime.memory.tools().joinToString("\n") { "· ${it.name}（${it.runtime}）" }
             "forge" -> {
                 val hits = dex.search(arg.ifBlank { "打开" }, null, 30)
                 val forged = com.shadow.allthings.data.SkillForge.forgeAll(hits, 20)
                 forged.forEach {
-                    AppGraph.memory.saveSkill(it.name, it.goal, it.keywords,
+                    runtime.memory.saveSkill(it.name, it.goal, it.keywords,
                         com.shadow.allthings.automation.ActionCodec.encode(it.steps), 0, 0, 0)
                 }
                 "命中 ${hits.size} 条，锻造出 ${forged.size} 张可执行技能卡"
@@ -333,26 +334,26 @@ object ToolRegistry {
         }.ifBlank { "（暂无数据）" }
     }
 
-    private suspend fun runSystem(spec: String): String = when (spec) {
-        "vitals" -> AppGraph.guard.snapshot().let {
+    private suspend fun runSystem(spec: String, runtime: ShadowRuntime): String = when (spec) {
+        "vitals" -> runtime.guard.snapshot().let {
             "电量 ${it.batteryPercent}%（充电=${it.charging}）· 温度档 ${it.thermalStatus} · 可用内存 ${it.availableMemMb}MB"
         }
-        "memory-guard" -> com.shadow.allthings.swarm.MemorySentinel.guard(AppGraph.appContext)
-            ?: com.shadow.allthings.swarm.MemorySentinel.snapshot(AppGraph.appContext)
+        "memory-guard" -> com.shadow.allthings.swarm.MemorySentinel.guard(runtime.appContext)
+            ?: com.shadow.allthings.swarm.MemorySentinel.snapshot(runtime.appContext)
                 .let { "水位正常：可用 ${it.availMb}MB / 总 ${it.totalMb}MB" }
-        "policy" -> AppGraph.guard.currentPolicy().note
-        "network" -> AppGraph.network.state.value.let { "${it.label}（${it.transport}）" }
-        "lan-scan" -> AppGraph.link.scanLan().let { list ->
+        "policy" -> runtime.guard.currentPolicy().note
+        "network" -> runtime.network.state.value.let { "${it.label}（${it.transport}）" }
+        "lan-scan" -> runtime.link.scanLan().let { list ->
             if (list.isEmpty()) "未发现设备" else list.joinToString("\n") { "${it.name} ${it.address} ${it.kind}" }
         }
-        "devices" -> AppGraph.devices.all().joinToString("\n") { "${it.name} ${it.address} ${it.state}" }
+        "devices" -> runtime.devices.all().joinToString("\n") { "${it.name} ${it.address} ${it.state}" }
             .ifBlank { "尚未登记设备" }
-        "evolution" -> AppGraph.memory.skills().let { cards ->
+        "evolution" -> runtime.memory.skills().let { cards ->
             val xp = cards.sumOf { it.successCount } * 10 + cards.size * 20
             "技能卡 ${cards.size} 张 · 成功复用 ${cards.sumOf { it.successCount }} 次 · 经验 $xp · 等级 ${1 + xp / 200}"
         }
         "kb-count" -> com.shadow.allthings.data.KnowledgeLibrary.entries.joinToString("\n") {
-            "${it.label}：${AppGraph.knowledge.list(it).size} 条"
+            "${it.label}：${runtime.knowledge.list(it).size} 条"
         }
         "foreground-app" -> AccessibilityBridge.currentPackage().ifBlank { "无障碍未开启，读不到前台包名" }
         "snapshot" -> AccessibilityBridge.snapshot()?.let {

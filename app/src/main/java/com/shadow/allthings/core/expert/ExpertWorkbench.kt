@@ -299,7 +299,7 @@ object ExpertWorkbench {
                         System.currentTimeMillis() - started)
                 }
                 val tool = ToolRegistry.tools.first { it.id == toolId }
-                val result = ToolRegistry.execute(tool, arg = task, confirmed = false)
+                val result = ToolRegistry.execute(tool, runtime, arg = task, confirmed = false)
                 val failed = result.startsWith("❌")
                 return Outcome(
                     ok = !failed,

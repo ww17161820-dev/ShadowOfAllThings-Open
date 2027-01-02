@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import com.shadow.allthings.automation.AccessibilityBridge
 import com.shadow.allthings.core.CapabilityGuard
+import com.shadow.allthings.core.ShadowRuntime
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -12,6 +13,14 @@ import kotlinx.coroutines.sync.withLock
  * 只保留最后一帧在内存里，供界面预览与自动化链路复用。
  */
 object VisionHub {
+
+    /** 批次 F3：装配层启动时注入运行时，视觉引擎不再直读静态单例。 */
+    @Volatile
+    private var runtime: ShadowRuntime? = null
+
+    fun attach(runtime: ShadowRuntime) {
+        this.runtime = runtime
+    }
 
     data class TapResult(val ok: Boolean, val detail: String, val block: VisionBlock? = null)
 
@@ -80,7 +89,7 @@ object VisionHub {
         bitmap: Bitmap,
         prompt: String = "用中文简洁描述这张手机屏幕的内容："
     ): String {
-        val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull() ?: return "ERR|应用上下文未就绪"
+        val ctx = runtime?.appContext ?: return "ERR|应用上下文未就绪"
         val result = VlmRuntime.describe(ctx, bitmap, prompt)
         if (result.startsWith("OK|")) latestVlmDescription = result.removePrefix("OK|").trim()
         return result
@@ -88,7 +97,7 @@ object VisionHub {
 
     /** 主动调用端侧 YOLOv8n 目标检测，返回带置信度与归一化框的真实检测结果。 */
     fun detectObjects(bitmap: Bitmap): List<OnnxModelRuntime.Detection> {
-        val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull() ?: return emptyList()
+        val ctx = runtime?.appContext ?: return emptyList()
         val hits = OnnxModelRuntime.detectObjects(ctx, bitmap)
         latestDetections = hits
         return hits
@@ -226,13 +235,13 @@ object VisionHub {
                 val bestDistance = matches.firstOrNull()?.second
                 if (bestDistance != null && bestDistance >= 0.12f) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("VisionHub") {
-                        com.shadow.allthings.core.OmniNetAutoSync.observeUnknownIcon(masked.first, bestDistance)
+                        com.shadow.allthings.core.OmniNetAutoSync.observeUnknownIcon(masked.first, bestDistance, runtime)
                     }
                 }
             }
             // 端侧模型矩阵按能力卡启用：VLM 看图说话 + YOLOv8n 目标检测，纯本机推理，不阻塞默认快速 OCR 链路
             var enriched = frame
-            val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull()
+            val ctx = runtime?.appContext
             if (ctx != null && (CapabilityGuard.isOn("vlm_scene") || CapabilityGuard.isOn("yolo_detect"))) {
                 val desc = if (CapabilityGuard.isOn("vlm_scene")) {
                     val raw = VlmRuntime.describe(ctx, masked.first)
@@ -292,7 +301,10 @@ object VisionHub {
         threshold: Double = 0.72,
         multiScale: Boolean = true
     ): TemplateMatch? {
-        val store = com.shadow.allthings.core.AppGraph.templates
+        val store = runtime?.templates ?: run {
+            lastError = "装配尚未完成"
+            return null
+        }
         val template = store.bitmap(name) ?: run {
             lastError = "模板「$name」不存在"
             return null
@@ -337,7 +349,7 @@ object VisionHub {
             ?: return TapResult(false, "无障碍服务未开启，无法执行点击")
         val bitmap = latestBitmap ?: readScreen()?.let { latestBitmap }
             ?: return TapResult(false, lastError ?: "截图服务未开启")
-        val ctx = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("VisionHub") { com.shadow.allthings.core.AppGraph.appContext }.getOrNull()
+        val ctx = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("VisionHub") { runtime?.appContext }.getOrNull()
             ?: return TapResult(false, "装配尚未完成")
         val hit = OrbMatcher.find(ctx, name, bitmap, minInliers)
             ?: return TapResult(false, "ORB 未匹配到「$name」（内点不足，或这张图标还没学过）")
