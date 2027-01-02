@@ -23,7 +23,11 @@ class OwmWorldBrain(
     /** 在线学到多少条就自动落盘一次（掉电/被杀也不丢"做对过的"经验）。 */
     private val autoSaveEvery: Int = 12,
     /** 原型记忆（跨界面抽象出的类级规则，对照 Soar chunking / ACT-R 产生式编译）。 */
-    val prototypes: OwmPrototypeStore = OwmPrototypeStore()
+    val prototypes: OwmPrototypeStore = OwmPrototypeStore(),
+    /** 工作记忆（对照 Soar working memory）：当前目标、当前界面类、最近几步，容量 7 项，不落盘。 */
+    val working: OwmWorkingMemory = OwmWorkingMemory(),
+    /** 能力地图（元认知）：哪类界面会、哪类不会，如实记账（对照 Soar 僵局报告）。 */
+    val competence: OwmCompetenceMap = OwmCompetenceMap()
 ) {
 
     private var pendingSaves: Int = 0
@@ -42,6 +46,9 @@ class OwmWorldBrain(
             table.lexSha = cur
             // 知识换版 → 界面类定义也变了，跨界面抽象出来的原型一并退回待重验
             prototypes.invalidateAll()
+            // 界面类定义变了：能力账本清零重记，工作记忆里旧的界面类也不再作数
+            competence.reset()
+            working.clear()
         }
     }
 
@@ -79,6 +86,19 @@ class OwmWorldBrain(
         val toCls = screenClass(to)
         if (fromCls.isNotEmpty() && toCls.isNotEmpty()) {
             prototypes.observe(from.packageName, fromCls, action, toCls, from.fingerprint, ok, now)
+        }
+        // 工作记忆：记住「现在在哪类界面、刚做了什么、成没成」
+        if (fromCls.isNotEmpty()) {
+            working.push(OwmWorkingMemory.KIND_SCREEN, "${from.packageName}|$fromCls", fromCls, now)
+            working.push(
+                OwmWorkingMemory.KIND_ACTION, "$action|$fromCls",
+                (if (ok) OwmWorkingMemory.OK_MARK else OwmWorkingMemory.FAIL_MARK) + action, now
+            )
+            // 能力地图：真实实践的成败记到「这类界面」头上
+            competence.observe(
+                from.packageName, fromCls,
+                if (ok) CompetenceOutcome.SUCCESS else CompetenceOutcome.FAIL, now
+            )
         }
         // 应用自己的经验攒够一小批就自动落盘，进程被杀也不用重学
         pendingSaves++
@@ -135,9 +155,21 @@ class OwmWorldBrain(
         now: Long = System.currentTimeMillis()
     ): ExploreDecision {
         val sig = lexicon.classify(snapshot.elements)
+        val fromCls = if (sig.primitives.isEmpty()) "" else sig.primitives.distinct().sorted().joinToString("+")
         val avoided = reflection.avoided(snapshot.packageName, sig.hash)
-        val decision = explorer.choose(snapshot, table, confidence, action, avoided.keys, now)
+        val explored = explorer.choose(snapshot, table, confidence, action, avoided.keys, now)
+        // 工作记忆回忆：这个具体状态表里确实没把握、正要去"探索"时，先看刚才在这类界面做成功过的动作（单次成功也作数）
+        val stateAbstained = explored.mode == "explore" && action == null &&
+            table.predict(snapshot.packageName, snapshot.fingerprint, sig.hash, null, confidence, now).abstained
+        val recalled = if (stateAbstained) working.recentSuccess(fromCls, now) else null
+        val decision = if (recalled != null && recalled !in avoided && !working.lastFailed(fromCls, recalled, now)) {
+            ExploreDecision(
+                recalled, "recall", confidence.score(1, 0),
+                "工作记忆：刚才在这类界面做过 $recalled 成功了，先用它"
+            )
+        } else explored
         if (decision.action != null && decision.action in avoided) {
+            competence.observe(snapshot.packageName, fromCls, CompetenceOutcome.ABSTAIN, now)
             return ExploreDecision(
                 null, "abstain", 0.0,
                 "动作 ${decision.action} 已被反思否决，交还用户"
@@ -146,14 +178,41 @@ class OwmWorldBrain(
         if (decision.action == null && avoided.isNotEmpty()) {
             val cands = explorer.candidates(snapshot)
             if (cands.isNotEmpty() && cands.all { it in avoided }) {
+                competence.observe(snapshot.packageName, fromCls, CompetenceOutcome.ABSTAIN, now)
                 return ExploreDecision(
                     null, "abstain", 0.0,
                     "候选动作都被反思否决（${cands.first()}），交还用户"
                 )
             }
         }
+        if (decision.action == null || decision.mode == "abstain") {
+            // 承认不知道也要记账：这类界面我目前不会
+            competence.observe(snapshot.packageName, fromCls, CompetenceOutcome.ABSTAIN, now)
+            return decision
+        }
         return decision
     }
+
+    /** 设定当前目标（写进工作记忆，供上下文与状态播报使用）。 */
+    fun setGoal(goal: String, now: Long = System.currentTimeMillis()) {
+        working.setGoal(goal, now)
+    }
+
+    /** 此刻它记得什么：目标 / 当前界面类 / 最近几步（给对话与规划当上下文，不落盘）。 */
+    @Synchronized
+    fun contextText(now: Long = System.currentTimeMillis()): String = working.contextText(now)
+
+    /** 老实说哪类界面我不会（能力地图，按最近遇到排序）。 */
+    @Synchronized
+    fun weakSpots(limit: Int = 4): List<String> = competence.weakSpots(limit)
+
+    /** 哪类界面上手（能力地图）。 */
+    @Synchronized
+    fun goodAt(limit: Int = 4): List<String> = competence.goodAt(limit)
+
+    /** 某种界面类上「会不会」：会 / 在学 / 不会 / 未知。 */
+    @Synchronized
+    fun competenceOf(pkg: String, cls: String): String = competence.level(pkg, cls)
 
     /** L3：目标规划——在已知状态表里找一条到目标状态的已知动作序列，没有就返回 null。 */
     @Synchronized
@@ -166,6 +225,7 @@ class OwmWorldBrain(
         val n = table.forget(now, floor)
         reflection.prune(now)
         prototypes.gc(now)
+        working.prune(now)
         return n
     }
 
@@ -202,8 +262,9 @@ class OwmWorldBrain(
         val c = confidence.load()
         val d = reflection.load()
         val e = prototypes.load()
+        val f = competence.load()
         syncKnowledge()
-        return a || b || c || d || e
+        return a || b || c || d || e || f
     }
 
     @Synchronized
@@ -213,6 +274,7 @@ class OwmWorldBrain(
         confidence.save()
         reflection.save()
         prototypes.save()
+        competence.save()
     }
 
     /** 一句话说清这个应用自己的大脑现在知道多少（生命舱/诊断展示，不造假数据）。 */
@@ -220,8 +282,10 @@ class OwmWorldBrain(
     fun summaryText(): String {
         val s = table.stats()
         val ps = prototypes.stats()
+        val cs = competence.stats()
         return "世界大脑：已知 ${s["known"] ?: 0} 条 · 巩固 ${s["consolidated"] ?: 0} 条 · 待重验 ${s["stale"] ?: 0} 条" +
             " · 未知 ${s["unknown"] ?: 0} 条 · 原型规则 ${ps["ready"] ?: 0} 条" +
+            " · 能力地图：会 ${cs["good"] ?: 0} 类 · 不会 ${cs["weak"] ?: 0} 类" +
             " · 校准样本 ${confidence.samples()} · 反思 ${reflection.size()} 条 · 词典 v${lexicon.version}"
     }
 
@@ -238,6 +302,7 @@ class OwmWorldBrain(
         confidence.load()
         reflection.load()
         prototypes.load()
+        competence.load()
         syncKnowledge()
     }
 
@@ -255,6 +320,10 @@ class OwmWorldBrain(
         "consolidatedEdges" to (table.stats()["consolidated"] ?: 0),
         "prototypeRules" to prototypes.size(),
         "prototypeReady" to (prototypes.stats()["ready"] ?: 0),
+        "workingMemory" to working.size(),
+        "competenceClasses" to competence.size(),
+        "competenceGood" to (competence.stats()["good"] ?: 0),
+        "competenceWeak" to (competence.stats()["weak"] ?: 0),
         "calibrationSamples" to confidence.samples(),
         "threshold" to confidence.threshold,
         "reflections" to reflection.size()
@@ -268,7 +337,8 @@ class OwmWorldBrain(
                 OwmStateTable(File(dir, "state_table.json")),
                 OwmConfidence(File(dir, "confidence.json")),
                 reflection = OwmReflectionStore(File(dir, "reflections.json")),
-                prototypes = OwmPrototypeStore(File(dir, "prototypes.json"))
+                prototypes = OwmPrototypeStore(File(dir, "prototypes.json")),
+                competence = OwmCompetenceMap(File(dir, "competence.json"))
             )
             brain.load()
             return brain

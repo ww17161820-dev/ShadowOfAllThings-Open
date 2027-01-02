@@ -62,6 +62,13 @@ class OwmExplorer(private val lexicon: UiPrimitiveLexicon, private val exploreWe
             }
         }
 
+        // 表内已有把握且该动作没被排除 → 直接利用，不再按候选顺序另选（避免"明明会却判成探索"）
+        if (!pred.abstained && pred.action != null && pred.action !in exclude) {
+            val unseenCnt = candidates(snapshot).count { (table.edge(pkg, fp, sig.hash, it)?.total ?: 0) == 0 }
+            val nov = if (candidates(snapshot).isEmpty()) 0.0 else unseenCnt.toDouble() / candidates(snapshot).size
+            return ExploreDecision(pred.action, "exploit", pred.confidence, pred.reason, nov)
+        }
+
         val visits = cands.sumOf { table.edge(pkg, fp, sig.hash, it)?.total ?: 0 }
         val scored = cands.map { act ->
             val e = table.edge(pkg, fp, sig.hash, act)

@@ -173,7 +173,16 @@ fun WorldLivingPanel(vm: ShadowViewModel, inlineCouncil: Boolean = false) {
             if (vm.worldBrainRecent.isNotBlank()) {
                 Text("最近学会：\n${vm.worldBrainRecent}", color = ShadowMuted, fontSize = 8.sp, lineHeight = 12.sp, maxLines = 6,
                     modifier = Modifier.padding(top = 2.dp))
-            } else {
+            }
+            if (vm.worldBrainContext.isNotBlank()) {
+                Text("此刻记得：${vm.worldBrainContext}", color = ShadowGreen, fontSize = 8.sp, lineHeight = 12.sp, maxLines = 3,
+                    modifier = Modifier.padding(top = 2.dp))
+            }
+            if (vm.worldBrainWeak.isNotBlank()) {
+                Text("它自己承认还不会：\n${vm.worldBrainWeak}", color = ShadowAmber, fontSize = 8.sp, lineHeight = 12.sp, maxLines = 5,
+                    modifier = Modifier.padding(top = 2.dp))
+            }
+            if (vm.worldBrainRecent.isBlank()) {
                 Text("尚未学到界面经验：打开无障碍并真实操作一次，它就会记住「哪个界面做什么 → 会到哪」",
                     color = ShadowMuted, fontSize = 8.sp, lineHeight = 12.sp, maxLines = 3)
             }

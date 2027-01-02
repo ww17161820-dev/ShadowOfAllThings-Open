@@ -6236,6 +6236,10 @@ class ShadowViewModel @Inject constructor(
         private set
     var worldBrainRecent by mutableStateOf("")
         private set
+    var worldBrainWeak by mutableStateOf("")
+        private set
+    var worldBrainContext by mutableStateOf("")
+        private set
 
     /** 刷新生命舱「世界大脑」区块：知道多少条 / 最近学会什么（全部读应用自己的 OWM 状态表）。 */
     fun refreshWorldBrain() {
@@ -6243,6 +6247,8 @@ class ShadowViewModel @Inject constructor(
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             worldBrainSummary = appRuntime.owm.summaryText()
             worldBrainRecent = appRuntime.owm.recentKnown(4).joinToString("\n") { "· $it" }
+            worldBrainWeak = appRuntime.owm.weakSpots(3).joinToString("\n") { "· $it" }
+            worldBrainContext = appRuntime.owm.contextText()
         }
     }
 
