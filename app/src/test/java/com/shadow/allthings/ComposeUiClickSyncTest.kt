@@ -306,14 +306,14 @@ class ComposeUiClickSyncTest {
         compose.waitForIdle()
         val lib = KnowledgeLibrary.entries[1]
         clickFirstText(lib.label)
-        assertEquals("点击分类后应切换当前知识库", lib, vm.library)
+        assertEquals("点击分类后应切换当前知识库", lib, vm.knowledgeUiState.library)
         clickFirstText("检索")
         clickFirstText("蒸馏")
         assertTrue("应打开知识蒸馏面板", hasVisibleText("知识蒸馏闭环", substring = true))
         clickFirstText("关闭")
         assertFalse("关闭后蒸馏面板应消失", hasVisibleText("知识蒸馏闭环", substring = true))
         clickFirstText("全部阶")
-        assertEquals("点击全部阶应清空阶段筛选", null, vm.stage)
+        assertEquals("点击全部阶应清空阶段筛选", null, vm.knowledgeUiState.stage)
 
         // 武器库：页签切换、方位估算真实点击
         compose.runOnIdle { vm.switchPage(Page.ARSENAL) }

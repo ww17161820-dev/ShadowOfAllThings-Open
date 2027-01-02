@@ -573,7 +573,7 @@ private fun SettingsDialog(vm: ShadowViewModel) {
                     vm.useDistillAuto(it)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ConfirmPill(if (vm.distillBusy) "蒸馏中…" else "立即跑一轮", ShadowGreen) {
+                    ConfirmPill(if (vm.knowledgeUiState.distillBusy) "蒸馏中…" else "立即跑一轮", ShadowGreen) {
                         vm.runDistillNow()
                     }
                 }

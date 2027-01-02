@@ -174,6 +174,25 @@ class ShadowViewModel @Inject constructor(
             }
         )
     }
+
+    /**
+     * 批次 E：按 feature 边界拆 ViewModel 第二步——知识库页（Knowledge）专属状态控制器。
+     * 七库切换 / 四阶筛选 / 检索 / 条目详情 / 蒸馏闭环（含自动蒸馏回执）全部迁出本类，
+     * ViewModel 只保留 KnowledgeActions 契约转发、hub 口径与全量总计回写。
+     */
+    private val knowledgeController: com.shadow.allthings.ui.controllers.KnowledgePageController by lazy {
+        com.shadow.allthings.ui.controllers.KnowledgePageController(
+            scope = viewModelScope,
+            runtime = { appRuntime },
+            onShadow = { appendShadow(it) },
+            onArsenalChanged = { refreshArsenal() },
+            onTotals = { libraryTotal, overall ->
+                kbLibraryTotal = libraryTotal
+                kbTotal = overall
+            },
+            globalKnowledgeTotal = { totalKnowledge + totalChatbook }
+        )
+    }
     private val verifiedActionLoop = VerifiedActionLoop()
     private var digitalSpeakSeq = 0
     var digitalTask by mutableStateOf<DigitalTask?>(null)
@@ -1480,22 +1499,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    // 知识库
-    var library by mutableStateOf(KnowledgeLibrary.TROUBLESHOOTING)
-        private set
-    var stage by mutableStateOf<KnowledgeStage?>(null)
-        private set
-    var subTag by mutableStateOf<String?>(null)
-        private set
-    var kbQuery by mutableStateOf("")
-    var kbResults by mutableStateOf<List<KnowledgeEntry>>(emptyList())
-        private set
-    var selectedEntry by mutableStateOf<KnowledgeEntry?>(null)
-    /** 按需加载语料包时的进度提示。 */
-    var kbLoading by mutableStateOf(false)
-        private set
-    var kbNote by mutableStateOf("")
-        private set
+    // 知识库（检索 / 筛选 / 详情 / 蒸馏状态已迁入 KnowledgePageController，ViewModel 只留全量计数）
     /** 灌库失败原因：非空时主界面直接显示，不静默吞掉。 */
     var kbErrorNote by mutableStateOf("")
         private set
@@ -1532,10 +1536,6 @@ class ShadowViewModel @Inject constructor(
     var careerSuggestion by mutableStateOf("")
         private set
     private var wasA11yReady = false
-    var kbTrusted by mutableIntStateOf(0)
-        private set
-    var kbTiers by mutableStateOf<Map<Int, Int>>(emptyMap())
-        private set
     /** 七大知识库预载进度（0f~1f），主界面亮出后在后台分批灌库。 */
     var kbProgress by mutableFloatStateOf(0f)
         private set
@@ -1546,75 +1546,64 @@ class ShadowViewModel @Inject constructor(
         private set
     var kbLoadDone by mutableStateOf(false)
         private set
-    // 知识蒸馏闭环
-    var distillTopic by mutableStateOf("")
-    var distillBusy by mutableStateOf(false)
-        private set
-    var distillLines by mutableStateOf<List<String>>(emptyList())
-        private set
-    var showDistill by mutableStateOf(false)
 
     /**
-     * 批次 E：Knowledge 页单一不可变 UiState（状态下流）。
+     * 批次 E / F4：Knowledge 页单一不可变 UiState（状态下流，由知识库控制器投影）。
      * 检索/筛选/详情/蒸馏/全库口径全部汇总，页面只读它。
      */
     val knowledgeUiState: KnowledgeUiState by derivedStateOf {
-        val h = hub
-        val labOn = capabilityOn(com.shadow.allthings.lab.OmniDisciplineLab.CARD_ID)
-        KnowledgeUiState(
-            library = library,
-            stage = stage,
-            subTag = subTag,
-            query = kbQuery,
-            results = kbResults,
-            selectedEntry = selectedEntry,
-            loading = kbLoading,
-            note = kbNote,
-            trusted = kbTrusted,
-            tiers = kbTiers,
-            distillTopic = distillTopic,
-            distillBusy = distillBusy,
-            distillLines = distillLines,
-            distillOpen = showDistill,
-            hubLoading = h.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
-                h.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING,
-            hubError = h.error,
-            sevenLibraryCount = h.sevenLibraryCount,
-            encyclopediaCount = h.encyclopediaCount,
-            knowledgeTotal = h.knowledgeTotal,
-            labEnabled = labOn,
-            labs = if (labOn) {
-                com.shadow.allthings.lab.OmniDisciplineLab.enginesFor(library)
-                    .map { QuickLab(it.id, it.index, it.name) }
-            } else {
-                emptyList()
-            }
-        )
+        knowledgeController.uiState(hub, ::capabilityOn)
     }
+
+    // ---------- 批次 F4：知识库页动作契约实现（转发到 KnowledgePageController） ----------
 
     /** 事件上行：检索词变更（页面不再直接写状态）。 */
     override fun onKbQueryChange(value: String) {
-        kbQuery = value
+        knowledgeController.onKbQueryChange(value)
     }
 
     /** 事件上行：打开条目详情。 */
     override fun selectEntry(entry: KnowledgeEntry) {
-        selectedEntry = entry
+        knowledgeController.selectEntry(entry)
     }
 
     /** 事件上行：关闭条目详情。 */
     override fun clearSelectedEntry() {
-        selectedEntry = null
+        knowledgeController.clearSelectedEntry()
     }
 
     /** 事件上行：蒸馏主题变更。 */
     override fun onDistillTopicChange(value: String) {
-        distillTopic = value
+        knowledgeController.onDistillTopicChange(value)
     }
 
     /** 事件上行：关闭蒸馏弹窗（蒸馏进行中不允许关闭）。 */
     override fun closeDistill() {
-        if (!distillBusy) showDistill = false
+        knowledgeController.closeDistill()
+    }
+
+    override fun selectLibrary(lib: KnowledgeLibrary) {
+        knowledgeController.selectLibrary(lib)
+    }
+
+    override fun selectStage(value: KnowledgeStage?) {
+        knowledgeController.selectStage(value)
+    }
+
+    override fun selectSubTag(value: String?) {
+        knowledgeController.selectSubTag(value)
+    }
+
+    override fun searchKb() {
+        knowledgeController.searchKb()
+    }
+
+    override fun openDistill() {
+        knowledgeController.openDistill()
+    }
+
+    override fun runKnowledgeDistill() {
+        knowledgeController.runKnowledgeDistill()
     }
 
     /**
@@ -1966,7 +1955,6 @@ class ShadowViewModel @Inject constructor(
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             messages = appRuntime.chats.recent(60)
-            library = KnowledgeLibrary.TROUBLESHOOTING
             // 首屏统计由后台 IO 实时刷新；主线程绝不触发 1.16 GB 镜像哈希校验
             kbLoadDone = true
             kbProgress = 1f
@@ -2015,7 +2003,7 @@ class ShadowViewModel @Inject constructor(
             // 首帧后按需异步加载：不阻塞 0.2 秒直进主页
             viewModelScope.launch(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshCatalogStats() }
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { reloadKbSync() }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { knowledgeController.reloadKb() }
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshArsenal() }
                 // 冷启动恢复定时工作流：强杀/重启后系统 Alarm 会被清空，这里按持久化工作流重新排程
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
@@ -2597,7 +2585,7 @@ class ShadowViewModel @Inject constructor(
                                 }
                                 if (autoSaved) {
                                     appendShadow("🧬 OmniNetAutoSync：本次高价值答案已自动查重写入七大知识库加密库（未复核）。")
-                                    reloadKb()
+                                    knowledgeController.reloadKb()
                                 }
                             } else {
                                 chainSteps = chainSteps + "⑤ 网页内容未通过隔离校验，未写入知识库"
@@ -2938,7 +2926,7 @@ class ShadowViewModel @Inject constructor(
                 else "入库被门禁拒绝：内容未通过七大知识库/技能卡/职业卡边界校验$careerPart"
             }
             appendShadow(msg)
-            if (msg.startsWith("✅")) reloadKb()
+            if (msg.startsWith("✅")) knowledgeController.reloadKb()
         }
     }
 
@@ -3100,7 +3088,7 @@ class ShadowViewModel @Inject constructor(
                         }
                         if (autoSaved) {
                             appendShadow("🧬 OmniNetAutoSync：四阶求知干货已查重写入七大知识库进化库。")
-                            reloadKb()
+                            knowledgeController.reloadKb()
                         }
                     }
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.voice.speak(quest.finalAnswer.take(220), appRuntime.settings) }
@@ -4013,63 +4001,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    // ---------- 知识库 ----------
-
-    override fun selectLibrary(lib: KnowledgeLibrary) {
-        library = lib
-        stage = null
-        subTag = null
-        // 切库清洗查询条件：旧库的表单/选择题关键词不许串到新库（历史选择题彻底隔离）
-        kbQuery = ""
-        kbNote = ""
-        reloadKb()
-        loadLibraryPack(lib)
-    }
-
-    override fun selectStage(value: KnowledgeStage?) {
-        stage = value
-        reloadKb()
-    }
-
-    override fun selectSubTag(value: String?) {
-        subTag = value
-        reloadKb()
-    }
-
-    /** 按需加载：只在用户打开该库时把四阶语料包解压入库，缺失则显示【暂无记录】。 */
-    /** 只读镜像已直挂：彻底删除按库/分卷灌库链路，切库只在后台按需查询。 */
-    private fun loadLibraryPack(lib: KnowledgeLibrary) {
-        if (!appRuntime.ready) return
-        kbLoading = false
-        kbNote = ""
-        reloadKb()
-    }
-
-    override fun searchKb() {
-        reloadKb()
-    }
-
-    private fun reloadKb() {
-        if (!appRuntime.ready) return
-        viewModelScope.launch(Dispatchers.IO) {
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { reloadKbSync() }
-        }
-    }
-
-    private fun reloadKbSync() {
-        val list = with(appRuntime.knowledge) {
-            if (kbQuery.isBlank()) list(library, stage, subTag)
-            else search(kbQuery, library, stage, 40, subTag)
-        }
-        val total = appRuntime.knowledge.countOf(library)
-        val trusted = appRuntime.knowledge.countTrusted(library)
-        val tiers = appRuntime.knowledge.tierCounts(library)
-        kbResults = list
-        kbLibraryTotal = total
-        kbTotal = maxOf(totalKnowledge + totalChatbook, total)
-        kbTrusted = trusted
-        kbTiers = tiers
-    }
+    // ---------- 知识库（实现已迁入 KnowledgePageController，此处只留跨页统计回调） ----------
 
     /** 全量看板统计：只在 IO 线程读取镜像 meta_summary / 各仓库总数，绝不使用当前单库 1492 条冒充全量。 */
     private fun refreshCatalogStats() {
@@ -4202,55 +4134,7 @@ class ShadowViewModel @Inject constructor(
         bootError = text
     }
 
-    // ---------- 知识自动蒸馏闭环 ----------
-
-    override fun openDistill() {
-        showDistill = true
-        if (distillTopic.isBlank() && kbQuery.isNotBlank()) distillTopic = kbQuery
-    }
-
-    override fun runKnowledgeDistill() {
-        val raw = distillTopic.trim()
-        if (raw.isBlank() || distillBusy || !appRuntime.ready) return
-        val topics = raw.split('，', ',', '、', ' ', '\n')
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .take(5)
-        if (topics.isEmpty()) return
-        distillBusy = true
-        distillLines = listOf("正在按 ${library.label} · ${(stage ?: KnowledgeStage.L2).label} 规划…")
-        viewModelScope.launch {
-            val report = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val distiller = com.shadow.allthings.knowledge.KnowledgeDistiller(
-                        collector = com.shadow.allthings.knowledge.WikipediaCollector(),
-                        verifier = com.shadow.allthings.knowledge.ShadowLabVerifier(),
-                        sink = com.shadow.allthings.knowledge.KnowledgeSink(appRuntime.knowledge) { action, detail ->
-                            appRuntime.memory.audit("knowledge", action, detail)
-                        }
-                    )
-                    distiller.run(
-                        com.shadow.allthings.knowledge.DistillPlan(
-                            library = library,
-                            stage = stage ?: KnowledgeStage.L2,
-                            subTags = listOfNotNull(subTag),
-                            topics = topics
-                        )
-                    )
-                }.getOrNull()
-            }
-            distillBusy = false
-            distillLines = if (report == null) {
-                listOf("蒸馏失败：网络或解析异常（已留审计，可稍后重试）")
-            } else {
-                listOf(report.summary) + report.lines + report.rejected.take(6).map { "· $it" }
-            }
-            reloadKb()
-            appendShadow("知识蒸馏：${report?.summary ?: "失败"}")
-            refreshArsenal()
-        }
-    }
+    // ---------- 知识自动蒸馏闭环（对话入口转发到 KnowledgePageController） ----------
 
     // ---------- 连接 ----------
 
@@ -5684,16 +5568,13 @@ class ShadowViewModel @Inject constructor(
             }
             core.registerSkill("知识蒸馏", listOf("蒸馏", "采集知识", "知识闭环")) { text ->
                 page = Page.KNOWLEDGE
-                distillTopic = text
-                    .replace("知识蒸馏", "").replace("蒸馏", "").replace("采集知识", "")
-                    .replace("知识闭环", "").trim()
-                    .ifBlank { kbQuery }
-                openDistill()
-                if (distillTopic.isBlank()) {
+                knowledgeController.onDistillCommand(text)
+                knowledgeController.openDistill()
+                if (knowledgeController.distillTopic.isBlank()) {
                     "把要采集的公开主题一起说给我，比如「蒸馏 劳动法 试用期」。"
                 } else {
-                    runKnowledgeDistill()
-                    "已按 ${library.label} 规划蒸馏「$distillTopic」，结果会打到知识库页与对话里。"
+                    knowledgeController.runKnowledgeDistill()
+                    "已按 ${knowledgeController.library.label} 规划蒸馏「${knowledgeController.distillTopic}」，结果会打到知识库页与对话里。"
                 }
             }
             hubNote = "中枢就绪：${core.skillLabels().size} 个内部功能 · ${ToolRegistry.tools.size} 项工具 · 五级路由"
@@ -8350,17 +8231,15 @@ class ShadowViewModel @Inject constructor(
     fun runDistillNow() {
         if (!appRuntime.ready) return
         viewModelScope.launch {
-            distillBusy = true
+            knowledgeController.beginAutoDistill()
             distillAutoNote = "正在跑一轮自动蒸馏（忽略充电条件）…"
             val text = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                     com.shadow.allthings.knowledge.AutoDistiller.run(getApplication(), appRuntime, force = true)
                 }.getOrElse { "自动蒸馏失败：${it.message ?: it.javaClass.simpleName}" }
             }
-            distillBusy = false
             distillAutoNote = text
-            distillLines = listOf(text)
-            reloadKb()
+            knowledgeController.endAutoDistill(text)
             appendShadow(text)
         }
     }
@@ -8524,8 +8403,7 @@ class ShadowViewModel @Inject constructor(
 
     /** 只读镜像模式不再需要重灌；保留兼容入口只刷新视图。 */
     fun forceReloadKnowledge() {
-        kbNote = "只读系统镜像已直挂，无需重灌知识分卷"
-        reloadKb()
+        knowledgeController.forceReload()
     }
 
     // ---------- 免提 / 声纹 / 代聊 / 摄像感知 ----------
@@ -8860,7 +8738,7 @@ class ShadowViewModel @Inject constructor(
     fun switchPage(target: Page) {
         page = target
         if (!appRuntime.ready) return
-        if (target == Page.KNOWLEDGE) reloadKb()
+        if (target == Page.KNOWLEDGE) knowledgeController.reloadKb()
         if (target == Page.ARSENAL) refreshArsenal()
         if (target == Page.LINK) linkController.loadDevices()
     }

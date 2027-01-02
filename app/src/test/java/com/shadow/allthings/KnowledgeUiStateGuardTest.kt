@@ -45,14 +45,7 @@ class KnowledgeUiStateGuardTest {
         val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
         assertTrue("ViewModel 必须实现 feature 动作契约", vm.contains("KnowledgeActions"))
         assertTrue("必须暴露 knowledgeUiState", vm.contains("val knowledgeUiState: KnowledgeUiState by derivedStateOf"))
-        val block = vm.substringAfter("val knowledgeUiState: KnowledgeUiState by derivedStateOf").take(1600)
-        assertTrue("必须汇总检索词", block.contains("query = kbQuery"))
-        assertTrue("必须汇总检索结果", block.contains("results = kbResults"))
-        assertTrue("必须从 hub 派生加载态", block.contains("hubLoading = h.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING"))
-        assertTrue("必须从 hub 派生失败原因", block.contains("hubError = h.error"))
-        assertTrue("必须从 hub 派生全库口径", block.contains("knowledgeTotal = h.knowledgeTotal"))
-        assertTrue("必须投影实验室总闸", block.contains("labEnabled = labOn"))
-        assertTrue("必须投影实验室快捷入口", block.contains("labs = if (labOn)"))
+        assertTrue("UiState 必须由知识库控制器投影", vm.contains("knowledgeController.uiState(hub, ::capabilityOn)"))
         for (m in listOf(
             "override fun onKbQueryChange(", "override fun selectEntry(", "override fun clearSelectedEntry()",
             "override fun onDistillTopicChange(", "override fun closeDistill()", "override fun selectLibrary(",
@@ -61,6 +54,55 @@ class KnowledgeUiStateGuardTest {
         )) {
             assertTrue("动作必须由 ViewModel 实现：缺少 $m", vm.contains(m))
         }
+    }
+
+    @Test
+    fun `Knowledge 页状态与引擎交互已按 feature 边界拆入独立控制器`() {
+        val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+        val ctrl = read("app/src/main/java/com/shadow/allthings/ui/controllers/KnowledgePageController.kt")
+        // 控制器产出唯一不可变 UiState，并包含全部页面读取字段
+        assertTrue("控制器必须产出 KnowledgeUiState", ctrl.contains("fun uiState(hub: GlobalUiStateHub.State, capabilityOn: (String) -> Boolean): KnowledgeUiState"))
+        for (field in listOf(
+            "library = library", "stage = stage", "subTag = subTag", "query = kbQuery", "results = kbResults",
+            "selectedEntry = selectedEntry", "loading = kbLoading", "note = kbNote", "trusted = kbTrusted",
+            "tiers = kbTiers", "distillTopic = distillTopic", "distillBusy = distillBusy",
+            "distillLines = distillLines", "distillOpen = showDistill",
+            "hubLoading = hub.phase == GlobalUiStateHub.Phase.LOADING", "hubError = hub.error",
+            "sevenLibraryCount = hub.sevenLibraryCount", "encyclopediaCount = hub.encyclopediaCount",
+            "knowledgeTotal = hub.knowledgeTotal", "labEnabled = labOn", "labs = if (labOn)"
+        )) {
+            assertTrue("控制器投影缺少 $field", ctrl.contains(field))
+        }
+        // 知识库状态必须由控制器持有
+        for (state in listOf(
+            "var library by mutableStateOf", "var stage by mutableStateOf", "var subTag by mutableStateOf",
+            "var kbQuery by mutableStateOf", "var kbResults by mutableStateOf",
+            "var selectedEntry by mutableStateOf", "var kbLoading by mutableStateOf",
+            "var kbNote by mutableStateOf", "var kbTrusted by mutableIntStateOf",
+            "var kbTiers by mutableStateOf", "var distillTopic by mutableStateOf",
+            "var distillBusy by mutableStateOf", "var distillLines by mutableStateOf",
+            "var showDistill by mutableStateOf"
+        )) {
+            assertTrue("知识库状态必须由控制器持有：$state", ctrl.contains(state))
+        }
+        // 引擎交互必须迁入控制器
+        for (op in listOf(
+            "runtime().knowledge", "list(library, stage, subTag)", "search(kbQuery, library, stage, 40, subTag)",
+            "countOf(library)", "countTrusted(library)", "tierCounts(library)",
+            "KnowledgeDistiller(", "DistillPlan(", "WikipediaCollector()", "ShadowLabVerifier()", "KnowledgeSink("
+        )) {
+            assertTrue("引擎交互必须迁入控制器：$op", ctrl.contains(op))
+        }
+        // ViewModel 不得残留知识库读取状态与直连引擎实现
+        for (leftover in listOf(
+            "var library by mutableStateOf", "var kbQuery by mutableStateOf", "var kbResults by mutableStateOf",
+            "var selectedEntry by mutableStateOf", "var kbNote by mutableStateOf", "var kbTrusted by mutableIntStateOf",
+            "var kbTiers by mutableStateOf", "var distillTopic by mutableStateOf", "var showDistill by mutableStateOf",
+            "KnowledgeDistiller(", "DistillPlan("
+        )) {
+            assertFalse("ViewModel 不得再保留知识库实现：$leftover", vm.contains(leftover))
+        }
+        assertTrue("ViewModel 必须通过按页控制器转发", vm.contains("KnowledgePageController("))
     }
 
     @Test
