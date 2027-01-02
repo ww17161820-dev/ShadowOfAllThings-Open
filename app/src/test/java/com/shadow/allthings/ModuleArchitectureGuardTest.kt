@@ -104,4 +104,31 @@ class ModuleArchitectureGuardTest {
             )
         }
     }
+
+    @Test
+    fun `core common 必须是纯 Kotlin 工具模块且不回流 app`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :core:common", settings.contains("include(\":core:common\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :core:common", app.contains("implementation(project(\":core:common\"))"))
+        val common = read("core/common/build.gradle.kts")
+        assertTrue("common 模块必须走 shadow.jvm.library", common.contains("id(\"shadow.jvm.library\")"))
+        assertFalse("common 模块不得是 Android 模块", common.contains("shadow.android.library"))
+        assertFalse("common 模块不得引入 Hilt", common.contains("hilt"))
+        val root = repoRoot()
+        for (f in listOf(
+            "dialog/SpeechFixups.kt", "runtime/SessionTurnCoordinator.kt",
+            "core/EphemeralScratchpad.kt", "speech/VoicePlaybackState.kt", "vision/HumanTouch.kt",
+            "core/Onboarding.kt", "diagnostics/TraceLog.kt", "game/HidMapper.kt"
+        )) {
+            assertTrue(
+                "$f 必须物理位于 core:common",
+                File(root, "core/common/src/main/kotlin/com/shadow/allthings/$f").isFile
+            )
+            assertFalse(
+                "$f 不得回流 app 模块",
+                File(root, "app/src/main/java/com/shadow/allthings/$f").exists()
+            )
+        }
+    }
 }

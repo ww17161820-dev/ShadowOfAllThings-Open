@@ -21,3 +21,4 @@ rootProject.name = "ShadowOfAllThings"
 include(":app")
 include(":core:designsystem")
 include(":core:model")
+include(":core:common")
