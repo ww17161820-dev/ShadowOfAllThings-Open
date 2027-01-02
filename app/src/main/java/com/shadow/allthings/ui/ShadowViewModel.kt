@@ -6897,7 +6897,7 @@ class ShadowViewModel @Inject constructor(
         viewModelScope.launch {
             val report = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    com.shadow.allthings.core.FullAnatomyCheck.run(getApplication())
+                    com.shadow.allthings.core.FullAnatomyCheck.run(getApplication(), appRuntime)
                 }.getOrNull()
             }
             if (report == null) {

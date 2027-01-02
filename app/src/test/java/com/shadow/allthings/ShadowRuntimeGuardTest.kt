@@ -93,6 +93,28 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `解剖检查与诊断导出及动作链不再直连 AppGraph`() {
+        val anatomy = read("app/src/main/java/com/shadow/allthings/core/FullAnatomyCheck.kt")
+        assertFalse("FullAnatomyCheck/BootPreheat 不得再引用 AppGraph", anatomy.contains("AppGraph"))
+        assertTrue("run 必须接收注入运行时", anatomy.contains("suspend fun run(\n        context: Context,\n        runtime: ShadowRuntime,"))
+        assertTrue("systems 必须接收注入运行时", anatomy.contains("suspend fun systems(context: Context, runtime: ShadowRuntime)"))
+        assertTrue("BootPreheat.run 必须接收注入运行时", anatomy.contains("fun run(context: Context, runtime: ShadowRuntime)"))
+
+        val exporter = read("app/src/main/java/com/shadow/allthings/diagnostics/DiagnosticsExporter.kt")
+        assertFalse("DiagnosticsExporter 不得再引用 AppGraph", exporter.contains("AppGraph"))
+        assertTrue("DiagnosticsExporter 必须注入运行时", exporter.contains("private val runtime: ShadowRuntime"))
+
+        val chain = read("app/src/main/java/com/shadow/allthings/automation/ActionChainExecutor.kt")
+        assertFalse("ActionChainExecutor 不得再引用 AppGraph", chain.contains("AppGraph"))
+        assertTrue("ActionChainExecutor 必须注入运行时", chain.contains("private val appRuntime: com.shadow.allthings.core.ShadowRuntime"))
+
+        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
+        assertTrue("启动装配必须接收注入运行时", app.contains("fun init(context: Context, runtime: ShadowRuntime)"))
+        assertTrue("后台入口必须通过 Hilt EntryPoint 取运行时", app.contains("ShadowRuntimeEntryPoint::class.java"))
+        assertTrue("EntryPoint 必须存在", File(repoRoot(), "app/src/main/java/com/shadow/allthings/core/ShadowRuntimeEntryPoint.kt").isFile)
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

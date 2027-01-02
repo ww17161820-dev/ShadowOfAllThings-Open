@@ -10,7 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.shadow.allthings.BuildConfig
 import com.shadow.allthings.automation.AccessibilityBridge
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.vision.VisionHub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,7 +25,10 @@ import java.util.zip.ZipOutputStream
  * 一键诊断包：脱敏后的设备/权限/视觉/语音/纯原生算法状态 + 操作轨迹 + 崩溃栈 + 应用日志。
  * 默认不包含画面文字内容，避免把聊天记录、账号界面带出去。
  */
-class DiagnosticsExporter(private val context: Context) {
+class DiagnosticsExporter(
+    private val context: Context,
+    private val runtime: ShadowRuntime
+) {
 
     suspend fun export(includeScreenText: Boolean = false): Result<File> =
         withContext(Dispatchers.IO) {
@@ -85,12 +88,12 @@ class DiagnosticsExporter(private val context: Context) {
                 sb.appendLine("画面文字：未包含（隐私默认关闭）")
             }
         }
-        sb.appendLine("图标模板数：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.templates.list().size }.getOrDefault(0)}")
+        sb.appendLine("图标模板数：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.templates.list().size }.getOrDefault(0)}")
         sb.appendLine()
 
         sb.appendLine("== 端侧中文语音 ==")
-        sb.appendLine("识别：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.asr.status() }.getOrDefault("未知")}")
-        sb.appendLine("播报：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.voice.ttsStatus() }.getOrDefault("未知")}")
+        sb.appendLine("识别：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.asr.status() }.getOrDefault("未知")}")
+        sb.appendLine("播报：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.voice.ttsStatus() }.getOrDefault("未知")}")
         sb.appendLine()
 
         sb.appendLine("== 推理引擎 ==")
@@ -98,12 +101,12 @@ class DiagnosticsExporter(private val context: Context) {
         sb.appendLine()
 
         sb.appendLine("== 数据与配置 ==")
-        sb.appendLine("技能卡：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.memory.skills().size }.getOrDefault(0)}")
-        sb.appendLine("错题：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.memory.mistakes().size }.getOrDefault(0)}")
-        sb.appendLine("工具：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.memory.tools().size }.getOrDefault(0)}")
-        sb.appendLine("工作流：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.workflows.all().size }.getOrDefault(0)}")
-        sb.appendLine("Home Assistant：${if (com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.settings.haBaseUrl }.getOrDefault("").isNotBlank()) "已配置" else "未配置"}")
-        sb.appendLine("网络在线：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { AppGraph.network.isOnline() }.getOrDefault(false)}")
+        sb.appendLine("技能卡：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.memory.skills().size }.getOrDefault(0)}")
+        sb.appendLine("错题：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.memory.mistakes().size }.getOrDefault(0)}")
+        sb.appendLine("工具：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.memory.tools().size }.getOrDefault(0)}")
+        sb.appendLine("工作流：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.workflows.all().size }.getOrDefault(0)}")
+        sb.appendLine("Home Assistant：${if (com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.settings.haBaseUrl }.getOrDefault("").isNotBlank()) "已配置" else "未配置"}")
+        sb.appendLine("网络在线：${com.shadow.allthings.diagnostics.ErrorCenter.runCatching("DiagnosticsExporter") { runtime.network.isOnline() }.getOrDefault(false)}")
         sb.appendLine()
         sb.appendLine("== ErrorCenter 收敛错误 ==")
         sb.appendLine(ErrorCenter.summary(20))

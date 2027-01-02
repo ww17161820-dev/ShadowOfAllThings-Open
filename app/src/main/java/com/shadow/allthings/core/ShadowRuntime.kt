@@ -46,8 +46,11 @@ class ShadowRuntime @Inject constructor(
 
     /** 启动装配入口（异步首帧后执行）：UI 不再直接触碰 AppGraph.init。 */
     fun init(context: Context) {
-        AppGraph.init(context)
+        AppGraph.init(context, this)
     }
+
+    /** 未初始化时为 null；供需要「可空 Context」语义的组件使用。 */
+    fun appContextOrNull(): Context? = AppGraph.appContextOrNull()
 
     val modelInstaller: com.shadow.allthings.model.ModelInstaller
         get() = AppGraph.modelInstaller
@@ -192,4 +195,33 @@ class ShadowRuntime @Inject constructor(
         get() = AppGraph.webResearch
     val workflows: WorkflowRepository
         get() = AppGraph.workflows
+
+    val world: com.shadow.allthings.world.UiWorldModel
+        get() = AppGraph.world
+    val tournament: com.shadow.allthings.skill.SkillTournament
+        get() = AppGraph.tournament
+    val memoryEvolution: com.shadow.allthings.memory.MemoryEvolutionCenter
+        get() = AppGraph.memoryEvolution
+    val livingReady: Boolean
+        get() = AppGraph.livingReady
+    val voiceReady: Boolean
+        get() = AppGraph.voiceReady
+    val asrReady: Boolean
+        get() = AppGraph.asrReady
+    val templatesReady: Boolean
+        get() = AppGraph.templatesReady
+    val knowledgeReady: Boolean
+        get() = AppGraph.knowledgeReady
+    val memoryEvolutionReady: Boolean
+        get() = AppGraph.memoryEvolutionReady
+    val dexReady: Boolean
+        get() = AppGraph.dexReady
+    val careersReady: Boolean
+        get() = AppGraph.careersReady
+    val chatbookReady: Boolean
+        get() = AppGraph.chatbookReady
+    val sandboxReady: Boolean
+        get() = AppGraph.sandboxReady
+    val networkReady: Boolean
+        get() = AppGraph.networkReady
 }

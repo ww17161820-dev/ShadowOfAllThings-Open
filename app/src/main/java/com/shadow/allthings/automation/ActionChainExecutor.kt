@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
  */
 class ActionChainExecutor(
     private val miner: SkillMiner,
+    private val appRuntime: com.shadow.allthings.core.ShadowRuntime,
     private val onEvent: ((String) -> Unit)? = null,
     private val learningEnabled: () -> Boolean = { true }
 ) {
@@ -258,10 +259,10 @@ class ActionChainExecutor(
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") {
             val pkg = initialSnapshot?.packageName.orEmpty()
             if (pkg.isNotBlank() && firstFingerprint.isNotBlank() && finalFingerprint.isNotBlank() &&
-                firstFingerprint != finalFingerprint && com.shadow.allthings.core.AppGraph.ready
+                firstFingerprint != finalFingerprint && appRuntime.ready
             ) {
-                com.shadow.allthings.core.AppGraph.world.recordTransition(pkg, firstFingerprint, goal.take(48), finalFingerprint, verified)
-                com.shadow.allthings.core.AppGraph.world.save()
+                appRuntime.world.recordTransition(pkg, firstFingerprint, goal.take(48), finalFingerprint, verified)
+                appRuntime.world.save()
             }
         }
         if (verified && learningEnabled()) {
@@ -412,8 +413,8 @@ class ActionChainExecutor(
         runCatching { onEvent?.invoke("技能卡「${card.name}」执行${if (result.ok) "成功" else "失败"}：${result.detail.take(120)}") }
         // 真实战绩写回 SkillTournament（持久化加密库），供 SkillDex 排序与 Dreamkeeper 夜间复盘
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") {
-            if (com.shadow.allthings.core.AppGraph.ready) {
-                com.shadow.allthings.core.AppGraph.tournament.record(card.id, card.name, result.ok, result.elapsedMs)
+            if (appRuntime.ready) {
+                appRuntime.tournament.record(card.id, card.name, result.ok, result.elapsedMs)
             }
         }
         return result
@@ -427,8 +428,8 @@ class ActionChainExecutor(
                 val text = step.value.trim()
                 if (text.isBlank()) return ActionResult(false, "CHAT 步骤内容为空", 0, false, "", "")
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") {
-                    if (com.shadow.allthings.core.AppGraph.ready) {
-                        com.shadow.allthings.core.AppGraph.chats.append("shadow", text.take(600))
+                    if (appRuntime.ready) {
+                        appRuntime.chats.append("shadow", text.take(600))
                     }
                 }
                 TaskNotes.observe(text)
@@ -443,8 +444,8 @@ class ActionChainExecutor(
                 val runtime = step.target.ifBlank { "python" }
                 if (code.isBlank()) return ActionResult(false, "SCRIPT 步骤代码为空", 0, false, "", "")
                 val res = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") {
-                    if (com.shadow.allthings.core.AppGraph.ready) {
-                        com.shadow.allthings.core.AppGraph.sandbox.run(code, runtime, 3500)
+                    if (appRuntime.ready) {
+                        appRuntime.sandbox.run(code, runtime, 3500)
                     } else null
                 }.getOrNull()
                 val ok = res?.ok == true
@@ -458,7 +459,7 @@ class ActionChainExecutor(
             ActionType.NOTIFY -> {
                 val title = step.target.ifBlank { "影子意识" }
                 val body = step.value.ifBlank { "动作链通知" }
-                val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull()
+                val ctx = appRuntime.appContextOrNull()
                 val ok = if (ctx != null) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") {
                         com.shadow.allthings.workflow.Notifier.alert(ctx, title, body); true

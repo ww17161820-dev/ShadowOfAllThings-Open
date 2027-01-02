@@ -216,6 +216,10 @@ class ShadowApp : Application(), androidx.work.Configuration.Provider {
  */
 object AppGraph {
 
+    /** 批次 F3：启动装配时注入的运行时，供对象内部方法构造已迁出的可注入组件。 */
+    @Volatile
+    private var bootRuntime: ShadowRuntime? = null
+
     lateinit var appContext: Context
         private set
     lateinit var vault: KeystoreVault
@@ -707,8 +711,9 @@ object AppGraph {
         }.isSuccess
 
     @Synchronized
-    fun init(context: Context) {
+    fun init(context: Context, runtime: ShadowRuntime) {
         if (ready) return
+        bootRuntime = runtime
         appContext = context.applicationContext
         CapabilityGuard.attach(appContext)
         // 批次 F4：core:data 版本号信号（SystemMirror 标记校验用），必须在任何数据层调用前注入
@@ -778,6 +783,7 @@ object AppGraph {
         step("ActionChainExecutor") {
             chain = ActionChainExecutor(
                 miner,
+                runtime,
                 onEvent = { msg ->
                     recordSoul(com.shadow.allthings.living.WorldOrgan.HANDS, "automation", msg, source = "action_chain")
                 }
@@ -899,7 +905,7 @@ object AppGraph {
         step("HaWebSocket") { haSocket = com.shadow.allthings.link.HaWebSocket(settings) }
         step("MdnsDiscovery") { mdns = com.shadow.allthings.link.MdnsDiscovery(appContext) }
         step("TemplateStore/OpenCV") { templates = com.shadow.allthings.vision.TemplateStore(appContext) }
-        step("DiagnosticsExporter") { diagnostics = com.shadow.allthings.diagnostics.DiagnosticsExporter(appContext) }
+        step("DiagnosticsExporter") { diagnostics = com.shadow.allthings.diagnostics.DiagnosticsExporter(appContext, runtime) }
         step("SkillDex") { dex = com.shadow.allthings.data.SkillDex(db, appContext) }
         step("CareerCardRepository") { careers = com.shadow.allthings.data.CareerCardRepository(appContext, db) }
         step("PrivilegeChannel") { com.shadow.allthings.privilege.PrivilegeChannel.attach(appContext) }
@@ -1779,7 +1785,8 @@ object AppGraph {
                 val areas = if (areaArg.isBlank()) null else areaArg.split(',').mapNotNull { raw ->
                     com.shadow.allthings.core.AnatomyArea.values().firstOrNull { it.name.equals(raw.trim(), true) }
                 }.toSet().takeIf { it.isNotEmpty() }
-                val report = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.run(appContext, areas) }
+                val rt = bootRuntime ?: return reply(false, action, "核心运行时未就绪", 503)
+                val report = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.run(appContext, rt, areas) }
                 com.shadow.allthings.core.FullAnatomyCheck.saveLast(appContext, report)
                 return reply(
                     report.allGreen, action,
@@ -1792,7 +1799,8 @@ object AppGraph {
             "organ" -> {
                 val name = req.optString("name", req.optString("id", "")).trim()
                 if (name.isBlank()) return reply(false, action, "organ 需要 name/id", 400)
-                val items = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.systems(appContext) }
+                val rt = bootRuntime ?: return reply(false, action, "核心运行时未就绪", 503)
+                val items = kotlinx.coroutines.runBlocking { com.shadow.allthings.core.FullAnatomyCheck.systems(appContext, rt) }
                 val item = items.firstOrNull { it.id == name } ?: items.firstOrNull { it.label.contains(name) }
                     ?: return reply(false, action, "未找到器官：$name（可用：${items.joinToString("、") { it.id }}）", 404)
                 return reply(item.ok, action, "${item.label}：${item.status} · ${item.detail}", data = org.json.JSONObject().apply {
@@ -1925,7 +1933,7 @@ object AppGraph {
             warmupDone.value = true
             // v5.2.1：预热视觉模板 / ASR 声学字典 / 知识检索页缓存（检索压进 200ms 内）
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
-                com.shadow.allthings.core.BootPreheat.run(appContext)
+                bootRuntime?.let { com.shadow.allthings.core.BootPreheat.run(appContext, it) }
             }.onFailure { Log.w("AppGraph", "启动预热失败", it) }
             // 主动关怀：低电量 / 长时间未互动，本地轮询，只在必要时打扰一次
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { com.shadow.allthings.care.ProactiveWatcher.start(appContext) }
@@ -1934,6 +1942,12 @@ object AppGraph {
     }
 
     fun safeInit(context: Context): Boolean {
-        return com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { init(context); true }.getOrDefault(false)
+        return com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+            val rt = bootRuntime ?: dagger.hilt.android.EntryPointAccessors
+                .fromApplication(context.applicationContext, ShadowRuntimeEntryPoint::class.java)
+                .shadowRuntime()
+            init(context, rt)
+            true
+        }.getOrDefault(false)
     }
 }

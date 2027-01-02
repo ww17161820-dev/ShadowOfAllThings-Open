@@ -186,6 +186,7 @@ object FullAnatomyCheck {
     /** 一站式：跑完全部区域；传 areas 可只跑指定区（无线通道逐区实测，避免整包超时）。 */
     suspend fun run(
         context: Context,
+        runtime: ShadowRuntime,
         areas: Set<AnatomyArea>? = null,
         onArea: ((AnatomyArea) -> Unit)? = null
     ): AnatomyReport = withContext(Dispatchers.IO) {
@@ -193,15 +194,15 @@ object FullAnatomyCheck {
         val items = ArrayList<AnatomyItem>(200)
         fun want(a: AnatomyArea) = areas == null || areas.contains(a)
 
-        if (want(AnatomyArea.SYSTEM)) { items += systems(context); onArea?.invoke(AnatomyArea.SYSTEM) }
-        if (want(AnatomyArea.CARD)) { items += cards(context); onArea?.invoke(AnatomyArea.CARD) }
+        if (want(AnatomyArea.SYSTEM)) { items += systems(context, runtime); onArea?.invoke(AnatomyArea.SYSTEM) }
+        if (want(AnatomyArea.CARD)) { items += cards(context, runtime); onArea?.invoke(AnatomyArea.CARD) }
         if (want(AnatomyArea.LAB)) { items += labs(); onArea?.invoke(AnatomyArea.LAB) }
-        if (want(AnatomyArea.TOOL)) { items += tools(context); onArea?.invoke(AnatomyArea.TOOL) }
-        if (want(AnatomyArea.SANDBOX)) { items += sandboxAndSkills(context); onArea?.invoke(AnatomyArea.SANDBOX) }
-        if (want(AnatomyArea.CAREER)) { items += careers(); onArea?.invoke(AnatomyArea.CAREER) }
-        if (want(AnatomyArea.KNOWLEDGE)) { items += knowledge(context); onArea?.invoke(AnatomyArea.KNOWLEDGE) }
+        if (want(AnatomyArea.TOOL)) { items += tools(context, runtime); onArea?.invoke(AnatomyArea.TOOL) }
+        if (want(AnatomyArea.SANDBOX)) { items += sandboxAndSkills(context, runtime); onArea?.invoke(AnatomyArea.SANDBOX) }
+        if (want(AnatomyArea.CAREER)) { items += careers(runtime); onArea?.invoke(AnatomyArea.CAREER) }
+        if (want(AnatomyArea.KNOWLEDGE)) { items += knowledge(context, runtime); onArea?.invoke(AnatomyArea.KNOWLEDGE) }
         if (want(AnatomyArea.BRAIN)) { items += brain(context); onArea?.invoke(AnatomyArea.BRAIN) }
-        if (want(AnatomyArea.MEMORY)) { items += memory(); onArea?.invoke(AnatomyArea.MEMORY) }
+        if (want(AnatomyArea.MEMORY)) { items += memory(runtime); onArea?.invoke(AnatomyArea.MEMORY) }
         if (want(AnatomyArea.PAGE)) { items += pages(); onArea?.invoke(AnatomyArea.PAGE) }
 
         AnatomyReport(
@@ -213,16 +214,16 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 九大系统
 
-    suspend fun systems(context: Context): List<AnatomyItem> = buildList {
+    suspend fun systems(context: Context, runtime: ShadowRuntime): List<AnatomyItem> = buildList {
         add(brainSystem(context))
-        add(ears(context))
-        add(mouth(context))
+        add(ears(context, runtime))
+        add(mouth(context, runtime))
         add(hands(context))
-        add(vision(context))
+        add(vision(context, runtime))
         add(sensors(context))
-        add(soul(context))
-        add(sandboxOrgan(context))
-        add(network(context))
+        add(soul(context, runtime))
+        add(sandboxOrgan(context, runtime))
+        add(network(context, runtime))
     }
 
     private fun brainSystem(context: Context): AnatomyItem {
@@ -236,14 +237,14 @@ object FullAnatomyCheck {
         )
     }
 
-    private fun ears(context: Context): AnatomyItem {
+    private fun ears(context: Context, runtime: ShadowRuntime): AnatomyItem {
         val mic = ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         val asrOk = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            AppGraph.ready && AppGraph.asrReady && AppGraph.asr.isReady()
+            runtime.ready && runtime.asrReady && runtime.asr.isReady()
         }.getOrDefault(false)
         val asrText = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.asrReady) AppGraph.asr.status() else "识别引擎未装配"
+            if (runtime.ready && runtime.asrReady) runtime.asr.status() else "识别引擎未装配"
         }.getOrDefault("识别引擎未装配")
         return AnatomyItem(
             id = "ears", label = "语音耳朵", area = AnatomyArea.SYSTEM,
@@ -259,9 +260,9 @@ object FullAnatomyCheck {
         )
     }
 
-    private fun mouth(context: Context): AnatomyItem {
+    private fun mouth(context: Context, runtime: ShadowRuntime): AnatomyItem {
         val tts = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.voiceReady) AppGraph.voice.ttsStatus() else "语音模块未装配"
+            if (runtime.ready && runtime.voiceReady) runtime.voice.ttsStatus() else "语音模块未装配"
         }.getOrDefault("语音模块未装配")
         val ok = tts.contains("已就绪")
         return AnatomyItem(
@@ -292,11 +293,11 @@ object FullAnatomyCheck {
         )
     }
 
-    private fun vision(context: Context): AnatomyItem {
+    private fun vision(context: Context, runtime: ShadowRuntime): AnatomyItem {
         val camera = ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         val templates = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.templatesReady) AppGraph.templates.list().size else 0
+            if (runtime.ready && runtime.templatesReady) runtime.templates.list().size else 0
         }.getOrDefault(0)
         val cast = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             com.shadow.allthings.vision.ScreenCast.isRunning
@@ -340,10 +341,10 @@ object FullAnatomyCheck {
         )
     }
 
-    private fun soul(context: Context): AnatomyItem {
-        val ready = AppGraph.ready && AppGraph.livingReady
+    private fun soul(context: Context, runtime: ShadowRuntime): AnatomyItem {
+        val ready = runtime.ready && runtime.livingReady
         val events = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (ready) AppGraph.living.soul.events().size else 0
+            if (ready) runtime.living.soul.events().size else 0
         }.getOrDefault(0)
         val file = File(context.filesDir, "living/soul_v3.bin")
         return AnatomyItem(
@@ -354,11 +355,11 @@ object FullAnatomyCheck {
         )
     }
 
-    private suspend fun sandboxOrgan(context: Context): AnatomyItem {
+    private suspend fun sandboxOrgan(context: Context, runtime: ShadowRuntime): AnatomyItem {
         val result = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             withTimeoutOrNull(8_000) {
-                if (AppGraph.ready && AppGraph.sandboxReady) {
-                    AppGraph.sandbox.run("print(6*7)", "python", 5_000)
+                if (runtime.ready && runtime.sandboxReady) {
+                    runtime.sandbox.run("print(6*7)", "python", 5_000)
                 } else null
             }
         }.getOrNull()
@@ -375,12 +376,12 @@ object FullAnatomyCheck {
         )
     }
 
-    private fun network(context: Context): AnatomyItem {
+    private fun network(context: Context, runtime: ShadowRuntime): AnatomyItem {
         val online = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            AppGraph.ready && AppGraph.networkReady && AppGraph.network.isOnline()
+            runtime.ready && runtime.networkReady && runtime.network.isOnline()
         }.getOrDefault(false)
         val label = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.networkReady) AppGraph.network.state.value.label else "未装配"
+            if (runtime.ready && runtime.networkReady) runtime.network.state.value.label else "未装配"
         }.getOrDefault("未装配")
         return AnatomyItem(
             id = "network", label = "网络与连接", area = AnatomyArea.SYSTEM,
@@ -392,7 +393,7 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 能力卡
 
-    private suspend fun cards(context: Context): List<AnatomyItem> = buildList {
+    private suspend fun cards(context: Context, runtime: ShadowRuntime): List<AnatomyItem> = buildList {
         CapabilityRegistry.all.forEach { card ->
             if (!CapabilityGuard.isOn(card.id)) {
                 add(
@@ -469,7 +470,7 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 89 工具
 
-    private suspend fun tools(context: Context): List<AnatomyItem> {
+    private suspend fun tools(context: Context, runtime: ShadowRuntime): List<AnatomyItem> {
         val a11y = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             AccessibilityBridge.isReady()
         }.getOrDefault(false)
@@ -484,7 +485,7 @@ object FullAnatomyCheck {
         }.getOrDefault(false)
         val sandboxOk = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             withTimeoutOrNull(8_000) {
-                if (AppGraph.ready && AppGraph.sandboxReady) AppGraph.sandbox.run("print(1+1)", "python", 5_000).ok else false
+                if (runtime.ready && runtime.sandboxReady) runtime.sandbox.run("print(1+1)", "python", 5_000).ok else false
             }
         }.getOrNull() == true
         return ToolRegistry.tools.map { tool ->
@@ -519,11 +520,11 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 沙箱 / 技能库
 
-    private suspend fun sandboxAndSkills(context: Context): List<AnatomyItem> = buildList {
+    private suspend fun sandboxAndSkills(context: Context, runtime: ShadowRuntime): List<AnatomyItem> = buildList {
         val py = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             withTimeoutOrNull(10_000) {
-                if (AppGraph.ready && AppGraph.sandboxReady) {
-                    AppGraph.sandbox.run("print('shadow-ok', 3*14)", "python", 6_000)
+                if (runtime.ready && runtime.sandboxReady) {
+                    runtime.sandbox.run("print('shadow-ok', 3*14)", "python", 6_000)
                 } else null
             }
         }.getOrNull()
@@ -539,8 +540,8 @@ object FullAnatomyCheck {
         )
         val js = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
             withTimeoutOrNull(8_000) {
-                if (AppGraph.ready && AppGraph.sandboxReady) {
-                    AppGraph.sandbox.run("1+2*3", "js", 4_000)
+                if (runtime.ready && runtime.sandboxReady) {
+                    runtime.sandbox.run("1+2*3", "js", 4_000)
                 } else null
             }
         }.getOrNull()
@@ -555,10 +556,10 @@ object FullAnatomyCheck {
             )
         )
         val skills = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.dexReady) AppGraph.dex.total() else -1
+            if (runtime.ready && runtime.dexReady) runtime.dex.total() else -1
         }.getOrDefault(-1)
         val hit = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.dexReady) AppGraph.dex.search("二维码", limit = 3).size else -1
+            if (runtime.ready && runtime.dexReady) runtime.dex.search("二维码", limit = 3).size else -1
         }.getOrDefault(-1)
         add(
             AnatomyItem(
@@ -573,13 +574,13 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 职业卡
 
-    private suspend fun careers(): List<AnatomyItem> = buildList {
+    private suspend fun careers(runtime: ShadowRuntime): List<AnatomyItem> = buildList {
         val total = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.careersReady) AppGraph.careers.total() else -1
+            if (runtime.ready && runtime.careersReady) runtime.careers.total() else -1
         }.getOrDefault(-1)
         val started = System.nanoTime()
         val hits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.careersReady) AppGraph.careers.search("护士", limit = 3) else emptyList()
+            if (runtime.ready && runtime.careersReady) runtime.careers.search("护士", limit = 3) else emptyList()
         }.getOrDefault(emptyList())
         val ms = (System.nanoTime() - started) / 1_000_000
         add(
@@ -604,12 +605,12 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 知识库
 
-    private suspend fun knowledge(context: Context): List<AnatomyItem> = buildList {
+    private suspend fun knowledge(context: Context, runtime: ShadowRuntime): List<AnatomyItem> = buildList {
         val mirrorReady = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            AppGraph.ready && AppGraph.knowledgeReady && AppGraph.knowledge.isMirrorReady()
+            runtime.ready && runtime.knowledgeReady && runtime.knowledge.isMirrorReady()
         }.getOrDefault(false)
         val total = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (mirrorReady) AppGraph.knowledge.mirrorTotalFast() else 0
+            if (mirrorReady) runtime.knowledge.mirrorTotalFast() else 0
         }.getOrDefault(0)
         add(
             AnatomyItem(
@@ -627,7 +628,7 @@ object FullAnatomyCheck {
         queries.forEach { q ->
             val started = System.nanoTime()
             val size = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-                if (AppGraph.ready && AppGraph.knowledgeReady) AppGraph.knowledge.search(q, limit = 3).size else 0
+                if (runtime.ready && runtime.knowledgeReady) runtime.knowledge.search(q, limit = 3).size else 0
             }.getOrDefault(0)
             val ms = (System.nanoTime() - started) / 1_000_000
             worst = maxOf(worst, ms)
@@ -647,10 +648,10 @@ object FullAnatomyCheck {
             )
         )
         val chatbook = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.chatbookReady) AppGraph.chatbook.ask("高血压", limit = 3).size else -1
+            if (runtime.ready && runtime.chatbookReady) runtime.chatbook.ask("高血压", limit = 3).size else -1
         }.getOrDefault(-1)
         val skills = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (AppGraph.ready && AppGraph.dexReady) AppGraph.dex.total() else -1
+            if (runtime.ready && runtime.dexReady) runtime.dex.total() else -1
         }.getOrDefault(-1)
         add(
             AnatomyItem(
@@ -737,10 +738,10 @@ object FullAnatomyCheck {
 
     // ---------------------------------------------------------------- 三级记忆
 
-    private fun memory(): List<AnatomyItem> = buildList {
-        val ready = AppGraph.ready && AppGraph.memoryEvolutionReady
+    private fun memory(runtime: ShadowRuntime): List<AnatomyItem> = buildList {
+        val ready = runtime.ready && runtime.memoryEvolutionReady
         val stats = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-            if (ready) AppGraph.memoryEvolution.stats() else null
+            if (ready) runtime.memoryEvolution.stats() else null
         }.getOrNull()
         add(
             AnatomyItem(
@@ -854,31 +855,31 @@ object BootPreheat {
     @Volatile var asrReady: Boolean = false
         private set
 
-    fun run(context: Context) {
+    fun run(context: Context, runtime: ShadowRuntime) {
         if (done) return
         // 1) 视觉模板目录预扫描（真机 0 模板时也如实记为 0，不伪造）
         visionTemplates = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
-            if (AppGraph.ready && AppGraph.templatesReady) AppGraph.templates.list().size else 0
+            if (runtime.ready && runtime.templatesReady) runtime.templates.list().size else 0
         }.getOrDefault(0)
         // 2) ASR 声学字典预热：首句语音不用再等解码器
         asrReady = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
-            if (AppGraph.ready && AppGraph.asrReady) AppGraph.asr.ensureLoaded() else false
+            if (runtime.ready && runtime.asrReady) runtime.asr.ensureLoaded() else false
         }.getOrDefault(false)
         // 3) 知识检索预热：多组真实查询把 SQLite 页缓存与 FTS 倒排读热
         val started = System.nanoTime()
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
-            if (AppGraph.ready && AppGraph.knowledgeReady) {
+            if (runtime.ready && runtime.knowledgeReady) {
                 listOf("高血压", "二维码", "劳动合同", "网络排障").forEach { q ->
-                    runCatching { AppGraph.knowledge.search(q, limit = 3) }
-                    runCatching { AppGraph.chatbook.ask(q, limit = 2) }
+                    runCatching { runtime.knowledge.search(q, limit = 3) }
+                    runCatching { runtime.chatbook.ask(q, limit = 2) }
                 }
             }
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
-            if (AppGraph.ready && AppGraph.dexReady) runCatching { AppGraph.dex.search("二维码", limit = 3) }
+            if (runtime.ready && runtime.dexReady) runCatching { runtime.dex.search("二维码", limit = 3) }
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
-            if (AppGraph.ready && AppGraph.careersReady) runCatching { AppGraph.careers.search("护士", limit = 3) }
+            if (runtime.ready && runtime.careersReady) runCatching { runtime.careers.search("护士", limit = 3) }
         }
         knowledgeMs = (System.nanoTime() - started) / 1_000_000
         at = System.currentTimeMillis()
@@ -888,9 +889,9 @@ object BootPreheat {
         // 必然大红；此处改测预热完成后的单条真实查询，全量耗时另存 warmupTotalMs 仅作诊断。
         warmupTotalMs = knowledgeMs
         knowledgeMs = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BootPreheat") {
-            if (AppGraph.ready && AppGraph.knowledgeReady) {
+            if (runtime.ready && runtime.knowledgeReady) {
                 val t = System.nanoTime()
-                runCatching { AppGraph.knowledge.search("高血压", limit = 3) }
+                runCatching { runtime.knowledge.search("高血压", limit = 3) }
                 (System.nanoTime() - t) / 1_000_000
             } else -1L
         }.getOrDefault(-1L)
