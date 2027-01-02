@@ -21,7 +21,9 @@ class OwmWorldBrain(
     val explorer: OwmExplorer = OwmExplorer(lexicon),
     val reflection: OwmReflectionStore = OwmReflectionStore(),
     /** 在线学到多少条就自动落盘一次（掉电/被杀也不丢"做对过的"经验）。 */
-    private val autoSaveEvery: Int = 12
+    private val autoSaveEvery: Int = 12,
+    /** 原型记忆（跨界面抽象出的类级规则，对照 Soar chunking / ACT-R 产生式编译）。 */
+    val prototypes: OwmPrototypeStore = OwmPrototypeStore()
 ) {
 
     private var pendingSaves: Int = 0
@@ -38,11 +40,23 @@ class OwmWorldBrain(
         } else if (table.lexSha != cur) {
             table.invalidateAllOnKnowledgeChange()
             table.lexSha = cur
+            // 知识换版 → 界面类定义也变了，跨界面抽象出来的原型一并退回待重验
+            prototypes.invalidateAll()
         }
     }
 
     /** 把一屏抽象成原语签名。 */
     fun signatureOf(snapshot: ScreenSnapshot): PrimitiveSignature = lexicon.classify(snapshot.elements)
+
+    /**
+     * 界面类：只看"这屏有哪些原语"（去重排序），不看具体文字、坐标和指纹。
+     * 两个不同的设置页/列表页因此归为同一类，原型规则才能在没见过的界面上先出手。
+     */
+    fun screenClass(snapshot: ScreenSnapshot): String {
+        val sig = lexicon.classify(snapshot.elements)
+        if (sig.primitives.isEmpty()) return ""
+        return sig.primitives.distinct().sorted().joinToString("+")
+    }
 
     /** L1：观察一次真实动作（从 from 状态、执行 action、到达 to 状态），回写状态表并更新校准与教训。 */
     @Synchronized
@@ -60,6 +74,12 @@ class OwmWorldBrain(
         val raw = confidence.score(prev?.success ?: 0, prev?.failure ?: 0)
         table.record(from.packageName, from.fingerprint, sig.hash, action, to.fingerprint, ok, now)
         confidence.observe(raw, ok)
+        // 类级抽象：把这次「这类界面 + 动作 → 结果类」累计进原型记忆（跨界面都能用）
+        val fromCls = if (sig.primitives.isEmpty()) "" else sig.primitives.distinct().sorted().joinToString("+")
+        val toCls = screenClass(to)
+        if (fromCls.isNotEmpty() && toCls.isNotEmpty()) {
+            prototypes.observe(from.packageName, fromCls, action, toCls, from.fingerprint, ok, now)
+        }
         // 应用自己的经验攒够一小批就自动落盘，进程被杀也不用重学
         pendingSaves++
         if (autoSaveEvery > 0 && pendingSaves >= autoSaveEvery) {
@@ -82,8 +102,29 @@ class OwmWorldBrain(
         now: Long = System.currentTimeMillis()
     ): OwmPrediction {
         val sig = lexicon.classify(snapshot.elements)
-        val base = table.predict(snapshot.packageName, snapshot.fingerprint, sig.hash, action, confidence, now)
-        return base.copy(composite = lexicon.matchComposites(sig).firstOrNull()?.id)
+        val exact = table.predict(snapshot.packageName, snapshot.fingerprint, sig.hash, action, confidence, now)
+        // 精确状态表没把握时，看原型记忆里"这类界面"有没有固化下来的做法（Soar chunking 式类级经验）
+        val fallback = if (exact.abstained && sig.primitives.isNotEmpty()) {
+            prototypes.predict(
+                snapshot.packageName,
+                sig.primitives.distinct().sorted().joinToString("+"),
+                action, confidence, now
+            )
+        } else null
+        val chosen = if (fallback != null) {
+            exact.copy(
+                action = fallback.action,
+                target = fallback.target,
+                confidence = fallback.confidence,
+                abstained = false,
+                reason = fallback.reason,
+                samples = fallback.samples,
+                alternatives = fallback.alternatives,
+                generalized = true,
+                toClass = fallback.toClass
+            )
+        } else exact
+        return chosen.copy(composite = lexicon.matchComposites(sig).firstOrNull()?.id)
     }
 
     /** L3：自己决定下一步——先用经验（exploit），没经验就主动探索（explore），都不行就交还用户。 */
@@ -124,6 +165,7 @@ class OwmWorldBrain(
     fun forget(now: Long = System.currentTimeMillis(), floor: Double = 0.05): Int {
         val n = table.forget(now, floor)
         reflection.prune(now)
+        prototypes.gc(now)
         return n
     }
 
@@ -159,8 +201,9 @@ class OwmWorldBrain(
         val b = table.load()
         val c = confidence.load()
         val d = reflection.load()
+        val e = prototypes.load()
         syncKnowledge()
-        return a || b || c || d
+        return a || b || c || d || e
     }
 
     @Synchronized
@@ -169,13 +212,16 @@ class OwmWorldBrain(
         table.save()
         confidence.save()
         reflection.save()
+        prototypes.save()
     }
 
     /** 一句话说清这个应用自己的大脑现在知道多少（生命舱/诊断展示，不造假数据）。 */
     @Synchronized
     fun summaryText(): String {
         val s = table.stats()
-        return "世界大脑：已知 ${s["known"] ?: 0} 条 · 待重验 ${s["stale"] ?: 0} 条 · 未知 ${s["unknown"] ?: 0} 条" +
+        val ps = prototypes.stats()
+        return "世界大脑：已知 ${s["known"] ?: 0} 条 · 巩固 ${s["consolidated"] ?: 0} 条 · 待重验 ${s["stale"] ?: 0} 条" +
+            " · 未知 ${s["unknown"] ?: 0} 条 · 原型规则 ${ps["ready"] ?: 0} 条" +
             " · 校准样本 ${confidence.samples()} · 反思 ${reflection.size()} 条 · 词典 v${lexicon.version}"
     }
 
@@ -191,6 +237,7 @@ class OwmWorldBrain(
         table.load()
         confidence.load()
         reflection.load()
+        prototypes.load()
         syncKnowledge()
     }
 
@@ -205,6 +252,9 @@ class OwmWorldBrain(
         "knownEdges" to (table.stats()["known"] ?: 0),
         "unknownEdges" to (table.stats()["unknown"] ?: 0),
         "staleEdges" to (table.stats()["stale"] ?: 0),
+        "consolidatedEdges" to (table.stats()["consolidated"] ?: 0),
+        "prototypeRules" to prototypes.size(),
+        "prototypeReady" to (prototypes.stats()["ready"] ?: 0),
         "calibrationSamples" to confidence.samples(),
         "threshold" to confidence.threshold,
         "reflections" to reflection.size()
@@ -217,7 +267,8 @@ class OwmWorldBrain(
                 UiPrimitiveLexicon(File(dir, "lexicon.json")),
                 OwmStateTable(File(dir, "state_table.json")),
                 OwmConfidence(File(dir, "confidence.json")),
-                reflection = OwmReflectionStore(File(dir, "reflections.json"))
+                reflection = OwmReflectionStore(File(dir, "reflections.json")),
+                prototypes = OwmPrototypeStore(File(dir, "prototypes.json"))
             )
             brain.load()
             return brain

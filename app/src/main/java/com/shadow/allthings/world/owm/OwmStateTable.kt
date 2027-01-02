@@ -19,7 +19,16 @@ data class OwmEdge(
     /** 成功之后连续失败的次数（一次成功就清零）。 */
     val streakFail: Int = 0,
     /** 方式变了：做对过的路被连续证伪，退回"不知道"，等重新学会。 */
-    val stale: Boolean = false
+    val stale: Boolean = false,
+    /**
+     * ACT-R 式基础激活（对照 ACT-R 的 base-level activation）：每次实践 +1，随时间指数衰减；
+     * 越常用越牢、久不用变淡（只影响排序/加固判断，不影响"做对过永久保留"）。
+     */
+    val strength: Double = 0.0,
+    /** 上次结算强度的时刻。 */
+    val strengthAt: Long = 0L,
+    /** 巩固（对照 ACT-R 产生式编译/Soar chunking）：多次做对且未被证伪，进长期记忆，不再随时间衰减。 */
+    val consolidated: Boolean = false
 ) {
     val key: String get() = "$pkg|$from|$sig|$action"
     val total: Int get() = success + failure
@@ -37,7 +46,11 @@ data class OwmPrediction(
     val reason: String = "",
     val samples: Int = 0,
     val alternatives: List<String> = emptyList(),
-    val composite: String? = null
+    val composite: String? = null,
+    /** 是否来自"原型规则"（跨界面抽象出来的类级经验），而不是某个具体界面的精确记录。 */
+    val generalized: Boolean = false,
+    /** 原型规则的目标界面类（预测"会到哪一类界面"；精确目标指纹未知时为 null）。 */
+    val toClass: String? = null
 )
 
 /**
@@ -50,7 +63,9 @@ data class OwmPrediction(
 class OwmStateTable(
     private val store: File? = null,
     private val maxEntries: Int = 20_000,
-    private val ttlMs: Long = 30L * 24 * 3600 * 1000
+    private val ttlMs: Long = 30L * 24 * 3600 * 1000,
+    /** 强度衰减时间常数：默认 7 天，约一周衰减到 1/e。 */
+    private val strengthTauMs: Long = 7L * 24 * 3600 * 1000
 ) {
 
     private val edges = LinkedHashMap<String, OwmEdge>()
@@ -78,6 +93,9 @@ class OwmStateTable(
         if (pkg.isBlank() || from.isBlank() || to.isBlank() || action.isBlank()) return null
         val key = "$pkg|$from|$sig|$action"
         val old = edges[key]
+        // 先按时间把旧强度衰减到现在，再加这一次实践（ACT-R 式基础激活累积）
+        val baseStrength = old?.let { activation(it, now) } ?: 0.0
+        val nextStrength = baseStrength + 1.0
         val merged = if (old == null) {
             OwmEdge(
                 pkg = pkg, from = from, sig = sig, action = action, to = to,
@@ -85,27 +103,47 @@ class OwmStateTable(
                 failure = if (ok) 0 else 1,
                 lastSeen = now,
                 unknown = if (ok) 0 else 1,
-                streakFail = if (ok) 0 else 1
+                streakFail = if (ok) 0 else 1,
+                strength = nextStrength,
+                strengthAt = now,
+                consolidated = false
             )
         } else {
             val streak = if (ok) 0 else old.streakFail + 1
+            val nextSuccess = old.success + if (ok) 1 else 0
+            val nextStale = if (ok) false else (old.stale || (old.success > 0 && streak >= INVALIDATE_AFTER))
             OwmEdge(
                 pkg = old.pkg, from = old.from, sig = old.sig, action = old.action,
                 // 成功才更新目标；失败保留最后一次做对时的目标
                 to = if (ok) to else old.to,
-                success = old.success + if (ok) 1 else 0,
+                success = nextSuccess,
                 failure = old.failure + if (ok) 0 else 1,
                 lastSeen = now,
                 // 从没成功过时，失败算"又确认了一次不知道"；做过对的失败不算
                 unknown = if (!ok && old.success == 0) old.unknown + 1 else old.unknown,
                 streakFail = streak,
                 // 做对过的路连续失败到阈值 = 方式变了 → 退回"不知道"；再成功一次立刻恢复"知道"
-                stale = if (ok) false else (old.stale || (old.success > 0 && streak >= INVALIDATE_AFTER))
+                stale = nextStale,
+                strength = nextStrength,
+                strengthAt = now,
+                // 做对到阈值且没被证伪 → 巩固进长期记忆
+                consolidated = !nextStale && nextSuccess >= CONSOLIDATE_AFTER
             )
         }
         edges[key] = merged
         prune(now)
         return merged
+    }
+
+    /**
+     * 当前强度（ACT-R 式激活）：已巩固的边保持恒定（长期记忆不衰减），其余按 strengthTauMs 指数衰减。
+     * 只用于排序、提示与"还新不新"的展示；"做对过"的边永不因强度低被删除。
+     */
+    fun activation(edge: OwmEdge, now: Long): Double {
+        if (edge.strength <= 0.0) return 0.0
+        if (edge.consolidated) return edge.strength
+        val age = (now - edge.strengthAt).coerceAtLeast(0L)
+        return edge.strength * kotlin.math.exp(-age.toDouble() / strengthTauMs.toDouble())
     }
 
     @Synchronized
@@ -132,7 +170,13 @@ class OwmStateTable(
         }
         val ranked = cands
             .map { it to confidence.decide(it.success, it.failure) }
-            .sortedByDescending { it.second.confidence }
+            .sortedWith(
+                compareBy<Pair<OwmEdge, ConfidenceDecision>>(
+                    { -it.second.confidence },
+                    { -activation(it.first, now) },
+                    { -it.first.lastSeen }
+                )
+            )
         val (best, dec) = ranked.first()
         val alts = ranked.drop(1)
             .filter { !it.second.abstained }
@@ -234,7 +278,8 @@ class OwmStateTable(
         "states" to states(),
         "known" to edges.values.count { it.known },
         "unknown" to edges.values.count { !it.known && !it.stale },
-        "stale" to edges.values.count { it.stale }
+        "stale" to edges.values.count { it.stale },
+        "consolidated" to edges.values.count { it.consolidated }
     )
 
     /** TTL 过期清理 + 超上限按最近使用淘汰。 */
@@ -260,6 +305,7 @@ class OwmStateTable(
                     put("pkg", e.pkg); put("from", e.from); put("sig", e.sig); put("action", e.action)
                     put("to", e.to); put("s", e.success); put("f", e.failure); put("t", e.lastSeen)
                     put("u", e.unknown)
+                    put("st", e.strength); put("sta", e.strengthAt); put("c", e.consolidated)
                 })
             }
         })
@@ -274,10 +320,20 @@ class OwmStateTable(
         val next = LinkedHashMap<String, OwmEdge>()
         for (i in 0 until arr.length()) {
             val e = arr.optJSONObject(i) ?: continue
+            val sCount = e.optInt("s", 0).coerceAtLeast(0)
+            val fCount = e.optInt("f", 0).coerceAtLeast(0)
+            val t = e.optLong("t", 0L)
+            val stale = e.optBoolean("stale", false)
+            // 旧版本文件没有强度字段：按成败次数回填（成功 1.0 / 失败 0.25），时间记在 lastSeen
+            val rawStrength = e.optDouble("st", Double.NaN)
+            val strength = if (rawStrength.isNaN()) sCount + 0.25 * fCount else rawStrength.coerceAtLeast(0.0)
+            val strengthAt = if (e.has("sta")) e.optLong("sta", t) else t
+            val consolidated = e.optBoolean("c", sCount >= CONSOLIDATE_AFTER && !stale)
             val edge = OwmEdge(
                 e.optString("pkg"), e.optString("from"), e.optString("sig"), e.optString("action"),
-                e.optString("to"), e.optInt("s", 0).coerceAtLeast(0), e.optInt("f", 0).coerceAtLeast(0),
-                e.optLong("t", 0L), e.optInt("u", 0).coerceAtLeast(0)
+                e.optString("to"), sCount, fCount, t, e.optInt("u", 0).coerceAtLeast(0),
+                e.optInt("sf", 0).coerceAtLeast(0), stale,
+                strength, strengthAt, consolidated
             )
             if (edge.pkg.isBlank() || edge.from.isBlank() || edge.action.isBlank() || edge.to.isBlank()) continue
             next[edge.key] = edge
@@ -299,26 +355,39 @@ class OwmStateTable(
             if (pkg.isBlank() || from.isBlank() || action.isBlank() || to.isBlank()) continue
             val key = "$pkg|$from|$sig|$action"
             val old = edges[key]
+            val addS = e.optInt("s", 0).coerceAtLeast(0)
+            val addF = e.optInt("f", 0).coerceAtLeast(0)
+            val inTime = e.optLong("t", 0L)
+            val inStrength = e.optDouble("st", Double.NaN).let {
+                if (it.isNaN()) addS + 0.25 * addF else it.coerceAtLeast(0.0)
+            }
+            val inConsolidated = e.optBoolean("c", false) || (addS >= CONSOLIDATE_AFTER && !e.optBoolean("stale", false))
             val mergedEdge = if (old == null) {
                 OwmEdge(
                     pkg = pkg, from = from, sig = sig, action = action, to = to,
-                    success = e.optInt("s", 0).coerceAtLeast(0),
-                    failure = e.optInt("f", 0).coerceAtLeast(0),
-                    lastSeen = e.optLong("t", 0L),
+                    success = addS,
+                    failure = addF,
+                    lastSeen = inTime,
                     unknown = e.optInt("u", 0).coerceAtLeast(0),
                     streakFail = e.optInt("sf", 0).coerceAtLeast(0),
-                    stale = e.optBoolean("stale", false)
+                    stale = e.optBoolean("stale", false),
+                    strength = inStrength,
+                    strengthAt = if (e.has("sta")) e.optLong("sta", inTime) else inTime,
+                    consolidated = inConsolidated
                 )
             } else {
-                val addS = e.optInt("s", 0).coerceAtLeast(0)
                 val mergedSuccess = old.success + addS
                 old.copy(
                     to = if (addS > 0) to else old.to,
                     success = mergedSuccess,
-                    failure = old.failure + e.optInt("f", 0).coerceAtLeast(0),
-                    lastSeen = maxOf(old.lastSeen, e.optLong("t", 0L)),
+                    failure = old.failure + addF,
+                    lastSeen = maxOf(old.lastSeen, inTime),
                     unknown = old.unknown + e.optInt("u", 0).coerceAtLeast(0),
-                    stale = if (addS > 0) false else old.stale
+                    stale = if (addS > 0) false else old.stale,
+                    // 强度取"衰减到合并时刻的旧值"与"导入值"的较大者，不重复叠加
+                    strength = maxOf(activation(old, maxOf(old.strengthAt, inTime)), inStrength),
+                    strengthAt = maxOf(old.strengthAt, if (e.has("sta")) e.optLong("sta", inTime) else inTime),
+                    consolidated = old.consolidated || inConsolidated
                 )
             }
             edges[key] = mergedEdge
@@ -360,5 +429,7 @@ class OwmStateTable(
         private const val UNKNOWN_TTL_MS = 14 * DAY_MS
         /** 做对过的路连续失败这么多次 = 方式变了，退回"不知道"。 */
         private const val INVALIDATE_AFTER = 2
+        /** 做对这么多次且未被证伪 → 巩固进长期记忆（不再随时间衰减）。 */
+        private const val CONSOLIDATE_AFTER = 3
     }
 }
