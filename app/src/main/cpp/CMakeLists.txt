@@ -38,3 +38,11 @@ target_link_options(shadowquickjs PRIVATE
 # 解码算子内核默认编入（SHADOW_DECODER_KERNEL=ON）；显式 -DSHADOW_DECODER_KERNEL=OFF 时才退回
 # 仅元数据解析，此时 JNI 如实返回 KERNEL_NOT_COMPILED。
 add_subdirectory(shadow_llama)
+
+# 真 PTY（libshadowpty）：forkpty + poll + TIOCSWINSZ，给内置终端用
+add_library(shadowpty SHARED
+        shadow_pty/shadow_pty.c)
+target_link_libraries(shadowpty ${log-lib})
+target_link_options(shadowpty PRIVATE
+        "-Wl,-z,max-page-size=16384"
+        "-Wl,-z,common-page-size=16384")

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  #term { width: 100%; height: 100%; padding: 2px 4px; box-sizing: border-box; }
+  .xterm { height: 100%; }
+</style>
+</head>
+<body>
+<div id="term"></div>
+<script src="xterm.js"></script>
+<script>
+(function () {
+  var host = document.getElementById('term');
+  var term;
+  try {
+    term = new Terminal({
+      cursorBlink: true,
+      fontSize: 12,
+      lineHeight: 1.15,
+      fontFamily: "'JetBrains Mono', 'Droid Sans Mono', monospace",
+      theme: { background: '#000000', foreground: '#D5DAE1', cursor: '#FFC15E' },
+      scrollback: 20000,
+      allowProposedApi: true,
+      convertEol: false
+    });
+    term.open(host);
+  } catch (e) {
+    document.body.innerHTML = '<pre style="color:#ff6b6b;font-size:11px;padding:8px">xterm init failed: ' + e + '</pre>';
+    return;
+  }
+
+  function toB64(u8) {
+    var s = '';
+    for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+    return btoa(s);
+  }
+  function fromB64(b64) {
+    var bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  // 用户按键/输入 → 发回原生 PTY（UTF-8 字节）
+  term.onData(function (d) {
+    try {
+      if (window.Android && Android.write) Android.write(toB64(new TextEncoder().encode(d)));
+    } catch (e) {}
+  });
+
+  // 原生输出 → 写入终端（原始字节，xterm 自己解析 ANSI）
+  window.termWrite = function (b64) { try { term.write(fromB64(b64)); } catch (e) {} };
+  window.termReset = function () { try { term.reset(); } catch (e) {} };
+  window.termClear = function () { try { term.clear(); } catch (e) {} };
+  window.termFocus = function () { try { term.focus(); } catch (e) {} };
+
+  // 尺寸同步：按 12px 等宽字估算 cols/rows，变化才上报，避免抖动
+  var lastCols = 0, lastRows = 0;
+  function fit() {
+    var cw = 7.2, ch = 14.2;
+    var cols = Math.max(20, Math.floor((host.clientWidth - 8) / cw));
+    var rows = Math.max(4, Math.floor((host.clientHeight - 6) / ch));
+    if (cols !== lastCols || rows !== lastRows) {
+      lastCols = cols; lastRows = rows;
+      try { term.resize(cols, rows); } catch (e) {}
+      try { if (window.Android && Android.resize) Android.resize(cols, rows); } catch (e) {}
+    }
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('load', function () { fit(); setTimeout(fit, 80); setTimeout(fit, 300); });
+  fit();
+})();
+</script>
+</body>
+</html>
