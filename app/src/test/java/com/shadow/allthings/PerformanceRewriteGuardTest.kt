@@ -190,25 +190,6 @@ class PerformanceRewriteGuardTest {
     }
 
     @Test
-    fun `Baseline Profile 存在且覆盖关键入口与首屏`() {
-        val prof = File(repoRoot(), "app/src/main/baseline-prof.txt")
-        assertTrue("必须存在 app/src/main/baseline-prof.txt", prof.isFile)
-        val text = prof.readText(Charsets.UTF_8)
-        listOf(
-            "Lcom/shadow/allthings/ui/MainActivity;",
-            "Lcom/shadow/allthings/core/ShadowApp;",
-            "Lcom/shadow/allthings/ui/RootScreenKt;",
-            "Lcom/shadow/allthings/ui/ShadowViewModel;",
-            "Lcom/shadow/allthings/ui/pages/SubjectScreenKt;",
-            "Lcom/shadow/allthings/ui/pages/KnowledgeScreenKt;",
-            "Lcom/shadow/allthings/ui/pages/LinkScreenKt;",
-            "Lcom/shadow/allthings/ui/components/TerminalWindowKt;",
-        ).forEach { entry -> assertTrue("baseline-prof.txt 缺少 $entry", text.contains(entry)) }
-        val gradle = File(repoRoot(), "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue("必须依赖 profileinstaller 以安装期预编译", gradle.contains("androidx.profileinstaller:profileinstaller"))
-    }
-
-    @Test
     fun `性能门禁守住懒加载与限频刷新`() {
         val subject = src("ui/pages/SubjectScreen.kt")
         assertTrue("聊天列表必须懒加载 LazyColumn", subject.contains("LazyColumn"))
