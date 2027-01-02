@@ -319,7 +319,7 @@ class ComposeUiClickSyncTest {
         compose.runOnIdle { vm.switchPage(Page.ARSENAL) }
         compose.waitForIdle()
         clickFirstText("工具")
-        assertEquals("点击工具页签应选中工具列表", 2, vm.arsenalTab)
+        assertEquals("点击工具页签应选中工具列表", 2, vm.arsenalUiState.arsenalTab)
         assertTrue("工具页应真实渲染新建工具入口", hasVisibleText("新建工具", substring = true))
         assertTrue("工具页应真实渲染模块流水线入口", hasVisibleText("模块流水线", substring = true))
         clickFirstSubstring("新建工具")
@@ -329,10 +329,10 @@ class ComposeUiClickSyncTest {
         assertFalse("点击取消后造工具面板应关闭", hasVisibleText("造一个工具", substring = true))
         compose.onAllNodesWithText("视觉", substring = false)[0].performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals("点击视觉页签应选中视觉面板", 5, vm.arsenalTab)
+        assertEquals("点击视觉页签应选中视觉面板", 5, vm.arsenalUiState.arsenalTab)
         compose.onAllNodesWithText("技能卡", substring = false)[0].performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals("点击技能卡页签应回到技能卡", 0, vm.arsenalTab)
+        assertEquals("点击技能卡页签应回到技能卡", 0, vm.arsenalUiState.arsenalTab)
         clickFirstText("方位估算")
         assertTrue("点击方位估算应显示真实提示", hasVisibleText("方位估算", substring = true) || hasVisibleText("无法估算方位", substring = true))
     }

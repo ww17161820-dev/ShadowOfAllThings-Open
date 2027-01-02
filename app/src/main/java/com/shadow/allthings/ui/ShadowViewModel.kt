@@ -193,6 +193,40 @@ class ShadowViewModel @Inject constructor(
             globalKnowledgeTotal = { totalKnowledge + totalChatbook }
         )
     }
+
+    /**
+     * 批次 E：按 feature 边界拆 ViewModel 第三步——军械库页（Arsenal）专属状态控制器。
+     * 12 个页签的读取状态（技能卡/错题/工具/工作流/审计/行业卡/演示造卡/工具箱/全网库/职业卡/五客/
+     * 挂机/视觉/模板）与全部引擎交互迁出本类，并实现 ArsenalActions；
+     * ViewModel 只保留契约转发、跨页回调（对话下发、hub 计数、安全闸门、审计、权限刷新、演示合成）。
+     */
+    private val arsenalController: com.shadow.allthings.ui.controllers.ArsenalPageController by lazy {
+        com.shadow.allthings.ui.controllers.ArsenalPageController(
+            scope = viewModelScope,
+            runtime = { appRuntime },
+            app = { getApplication<android.app.Application>() },
+            onShadow = { appendShadow(it) },
+            onBusy = { busyLabel = it },
+            onHubCounts = { refreshHubCounts() },
+            onRefreshEvolution = { refreshEvolution() },
+            onAuditAndRefresh = { category, action, detail -> auditAndRefresh(category, action, detail) },
+            onReceipt = { action, detail -> recordActionReceipt(action, detail) },
+            onGate = { source, action, text, runtime -> gatewayGate(source, action, text, runtime) },
+            onRunInSubject = { command ->
+                page = Page.SUBJECT
+                send(command)
+            },
+            onInputToSubject = { inputText, shadow ->
+                input = inputText
+                page = Page.SUBJECT
+                appendShadow(shadow)
+            },
+            onPermissionRefresh = { refreshPermissionStatus() },
+            onDemoMacroStart = { universalA11y.startMacro() },
+            onDemoMacroCancel = { universalA11y.macroRecorder.cancel() },
+            onPersistDemo = { draft -> persistDemoAndSynthesize(draft) }
+        )
+    }
     private val verifiedActionLoop = VerifiedActionLoop()
     private var digitalSpeakSeq = 0
     var digitalTask by mutableStateOf<DigitalTask?>(null)
@@ -227,12 +261,12 @@ class ShadowViewModel @Inject constructor(
 
     /** 操作小窗是否取景：只在它真的在听/想/做/说/挂机游戏时抓屏，待机不抓，省电也不偷看。 */
     val operationWindowActive: Boolean
-        get() = busyLabel != null || digitalSpeaking || voiceListening || thinking || gameRunning ||
+        get() = busyLabel != null || digitalSpeaking || voiceListening || thinking || arsenalController.gameRunning ||
             digitalTask?.status == com.shadow.allthings.digital.TaskStatus.RUNNING
 
     /** 操作小窗底部动作条：游戏挂机时优先显示真实识别的场景，否则显示真实执行链末步。 */
     val operationWindowAction: String
-        get() = if (gameRunning) "挂机 · ${gameScene.ifBlank { "识别中" }}" else consciousnessAction
+        get() = if (arsenalController.gameRunning) "挂机 · ${arsenalController.gameScene.ifBlank { "识别中" }}" else consciousnessAction
 
     /** 小窗镜像同步的如实反馈：未授权 / 无障碍未连接 / 已注入，不假装点到了。 */
     var mirrorHint by mutableStateOf("")
@@ -1169,8 +1203,8 @@ class ShadowViewModel @Inject constructor(
     }
 
     fun universalStartOrStopMacro() {
-        if (recordingDemo) {
-            stopDemoRecord()
+        if (arsenalController.recordingDemo) {
+            arsenalController.stopDemoRecord()
             universalA11yResult = "演示造卡/宏录制已结束：已按既有流程保存为技能卡"
         } else {
             startDemoRecord()
@@ -1285,12 +1319,12 @@ class ShadowViewModel @Inject constructor(
             }
             UniversalIntent.SELF_CHECK -> universalSelfCheck()
             UniversalIntent.MACRO_START -> {
-                if (!recordingDemo) startDemoRecord()
+                if (!arsenalController.recordingDemo) arsenalController.startDemoRecord()
                 universalA11yResult = "宏录制/演示造卡已开始，已录步骤会实时计数，停止后保存为技能卡"
                 appendShadow("🔴 $universalA11yResult")
             }
             UniversalIntent.MACRO_STOP -> {
-                if (recordingDemo) stopDemoRecord() else {
+                if (arsenalController.recordingDemo) arsenalController.stopDemoRecord() else {
                     val macro = universalA11y.stopMacro("无障碍宏")
                     universalA11yResult = if (macro == null) "没有进行中的宏录制" else "宏「${macro.name}」已保存，共 ${macro.steps.size} 步"
                 }
@@ -1533,8 +1567,6 @@ class ShadowViewModel @Inject constructor(
         private set
     var updateNote by mutableStateOf("")
         private set
-    var careerSuggestion by mutableStateOf("")
-        private set
     private var wasA11yReady = false
     /** 七大知识库预载进度（0f~1f），主界面亮出后在后台分批灌库。 */
     var kbProgress by mutableFloatStateOf(0f)
@@ -1625,44 +1657,14 @@ class ShadowViewModel @Inject constructor(
     }
 
     // 武器库
-    var skills by mutableStateOf<List<SkillCard>>(emptyList())
-        private set
-    var mistakes by mutableStateOf<List<MistakeEntry>>(emptyList())
-        private set
-    var tools by mutableStateOf<List<ToolEntry>>(emptyList())
-        private set
-    var workflows by mutableStateOf<List<WorkflowEntry>>(emptyList())
-        private set
-    var audits by mutableStateOf<List<com.shadow.allthings.data.AuditEntry>>(emptyList())
-        private set
     /** 行业对标：GB/T 4754—2017 97 大类 + ISIC Rev.4 88 division 覆盖自检结果。 */
-    var industryAuditResult by mutableStateOf("")
-        private set
-    var industryAuditRunning by mutableStateOf(false)
-        private set
     /** 行业卡：GB/T 4754—2017 全部 97 个大类的逐类手写实战卡（只读资产）。 */
-    var industryCards by mutableStateOf<List<com.shadow.allthings.data.IndustryCardRepository.Card>>(emptyList())
-        private set
-    var industryCardsLoaded by mutableStateOf(false)
-        private set
-    var industryCardReceipt by mutableStateOf("")
-        private set
-    var industryCardRunning by mutableStateOf(false)
-        private set
-    var industryCardAuditResult by mutableStateOf("")
-        private set
-    var industryCardAuditRunning by mutableStateOf(false)
-        private set
     /** 2.0.4：一键全系统自我体检报告（意识页/开发者诊断展示）。 */
     var selfAuditReport by mutableStateOf("")
         private set
     var selfAuditRunning by mutableStateOf(false)
         private set
-    var toolResult by mutableStateOf<String?>(null)
     /** 按工具 id 隔离输出，避免一个工具的结果串到所有工具卡下面。 */
-    var toolResults by mutableStateOf<Map<Long, String>>(emptyMap())
-        private set
-    var arsenalTab by mutableStateOf(0)
 
     // 设置
     var voiceEnabled by mutableStateOf(true)
@@ -1863,30 +1865,11 @@ class ShadowViewModel @Inject constructor(
     }
 
     // ---------- 真视觉（截图 + 本地 OCR） ----------
-    var visionReady by mutableStateOf(false)
-        private set
-    var visionBusy by mutableStateOf(false)
-        private set
-    var visionError by mutableStateOf<String?>(null)
-        private set
-    var visionFrame by mutableStateOf<VisionFrame?>(null)
-        private set
-    var visionBitmap by mutableStateOf<Bitmap?>(null)
-        private set
-    var visionQuery by mutableStateOf("")
     var requestScreenPermission: (() -> Unit)? = null
     var requestAudioPermission: (() -> Unit)? = null
     var requestBlePermission: (() -> Unit)? = null
 
     // ---------- 图标模板（OpenCV） ----------
-    var templates by mutableStateOf<List<com.shadow.allthings.vision.TemplateStore.Template>>(emptyList())
-        private set
-    var templateHits by mutableStateOf<List<com.shadow.allthings.vision.TemplateMatcher.Hit>>(emptyList())
-        private set
-    var templateMatchName by mutableStateOf("")
-        private set
-    var templateStatus by mutableStateOf("")
-        private set
 
     // ---------- 诊断包 ----------
     var diagnosticsFile by mutableStateOf<File?>(null)
@@ -1895,18 +1878,6 @@ class ShadowViewModel @Inject constructor(
         private set
 
     // ---------- 状态机挂机 ----------
-    var gamePlanText by mutableStateOf(DEFAULT_GAME_PLAN)
-    var gameGoalScene by mutableStateOf("")
-    var gameMaxRounds by mutableIntStateOf(80)
-    var gameRunning by mutableStateOf(false)
-        private set
-    var gameRound by mutableIntStateOf(0)
-        private set
-    var gameScene by mutableStateOf("未识别")
-        private set
-    var gameLog by mutableStateOf<List<String>>(emptyList())
-        private set
-    private var gameJob: kotlinx.coroutines.Job? = null
 
     // ---------- 离线语音 ----------
     var asrReady by mutableStateOf(true)
@@ -1979,9 +1950,7 @@ class ShadowViewModel @Inject constructor(
             preferOfflineModel = appRuntime.settings.preferOfflineModel
             remoteMcpUrl = appRuntime.settings.remoteMcpUrl
             remoteSshTarget = appRuntime.settings.remoteSshTarget
-            visionReady = VisionHub.isCaptureReady()
-            visionFrame = VisionHub.latestFrame
-            visionBitmap = VisionHub.latestBitmap
+            arsenalController.syncVisionState()
             asrReady = appRuntime.asr.isReady()
             voiceEngineStatus = appRuntime.asr.status()
             loadAvatar()
@@ -2092,7 +2061,7 @@ class ShadowViewModel @Inject constructor(
             }
             // 后台点火进度 → UI：技能库灌完自动刷新武器库，不阻塞首帧
             viewModelScope.launch {
-                appRuntime.dexProgress.collect { dexProgress = it }
+                appRuntime.dexProgress.collect { arsenalController.onDexProgress(it) }
             }
             viewModelScope.launch {
                 appRuntime.kbError.collect { kbErrorNote = it }
@@ -2149,7 +2118,7 @@ class ShadowViewModel @Inject constructor(
             auditAndRefresh("a11y", if (transition.becameReady) "授权成功自检" else "无障碍状态", line)
             appendShadow(line)
         }
-        visionReady = VisionHub.isCaptureReady()
+        arsenalController.syncVisionReady()
         appRuntime.network.refresh()
         if (appRuntime.ready) resourceNote = appRuntime.guard.currentPolicy().note
         ghostPipOn = com.shadow.allthings.vision.GhostPipService.isRunning
@@ -2694,7 +2663,7 @@ class ShadowViewModel @Inject constructor(
             }
             reply.scheduleAt != null -> {
                 val time = appRuntime.brain.parseForUi(input).slot("time") ?: "08:00"
-                val created = createWorkflowInternal(
+                val created = arsenalController.createWorkflowInternal(
                     time = time,
                     goal = reply.suggestions.firstOrNull() ?: input,
                     daily = reply.scheduleDaily,
@@ -2930,27 +2899,6 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    /** 全网技能库按需联网补给：GitHub / ClawSkills → 加密用户库 → 参与检索。 */
-    override fun webSearchSkills(query: String) {
-        if (!com.shadow.allthings.core.CapabilityGuard.isOn("web_skills")) {
-            note("全网技能库能力卡已关闭（CapabilityGuard: web_skills）")
-            return
-        }
-        val q = query.trim().ifBlank { "skills" }
-        viewModelScope.launch {
-            busyLabel = "全网自动补给：$q…"
-            val outcome = withContext(Dispatchers.IO) {
-                com.shadow.allthings.core.OmniNetAutoSync.syncSkills(q, 6, appRuntime)
-            }
-            busyLabel = null
-            if (outcome.saved > 0) {
-                appendShadow("🌐 OmniNetAutoSync 技能/协议补给：${outcome.note}（安全排毒后已热挂载，可在技能库搜索到）。")
-                viewModelScope.launch(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshDex() } }
-            } else {
-                appendShadow("联网技能补给未入库：${outcome.note}")
-            }
-        }
-    }
 
     // ---------- 第 27～32 卡运行期辅助 ----------
 
@@ -3432,7 +3380,7 @@ class ShadowViewModel @Inject constructor(
     private fun auditAndRefresh(category: String, action: String, detail: String = "") {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit(category, action, detail) }
         com.shadow.allthings.runtime.AuditFlow.record(category, action, detail)
-        audits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audits(60) }.getOrDefault(audits)
+        arsenalController.reloadAudits()
     }
 
     fun runSwarm(goal: String) {
@@ -4153,17 +4101,6 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 武器库 ----------
 
-    fun refreshArsenal() {
-        if (!appRuntime.ready) return
-        skills = appRuntime.memory.skills()
-        mistakes = appRuntime.memory.mistakes()
-        tools = appRuntime.memory.tools()
-        workflows = appRuntime.workflows.all()
-        audits = appRuntime.memory.audits(60)
-        refreshEvolution()
-        // 技能增删/导入后立即回写唯一权威源
-        refreshHubCounts()
-    }
 
     // ---------- 记忆流 ----------
 
@@ -4485,86 +4422,9 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 五客安全体系（受控能力目录 + 统一铁律） ----------
 
-    var hatKind by mutableStateOf(com.shadow.allthings.security.HatKind.WHITE)
-    var hatTarget by mutableStateOf("")
-    var hatAction by mutableStateOf("")
-    var hatScopeNote by mutableStateOf("")
-    var hatMinutesText by mutableStateOf("30")
-    var hatDrill by mutableStateOf(false)
-    var hatConsent by mutableStateOf(true)
-    var hatBusy by mutableStateOf(false)
-        private set
-    var hatGateHint by mutableStateOf("闸门：填写目标与授权范围后可执行")
-        private set
-    var hatOutcomes by mutableStateOf<List<com.shadow.allthings.security.HatOutcome>>(emptyList())
-        private set
 
-    /** 当前五客动作是否属于高危（需要管理员指纹 / 密码）。 */
-    fun hatNeedsAdmin(): Boolean =
-        hatKind.risk == com.shadow.allthings.security.HatRisk.HIGH ||
-            hatKind.risk == com.shadow.allthings.security.HatRisk.CRITICAL
 
-    fun buildHatRequest(): com.shadow.allthings.security.HatRequest {
-        val now = System.currentTimeMillis()
-        val minutes = hatMinutesText.trim().toLongOrNull()?.coerceIn(1, 720) ?: 30
-        val target = hatTarget.trim()
-        return com.shadow.allthings.security.HatRequest(
-            kind = hatKind,
-            target = target,
-            action = hatAction.trim(),
-            scope = if (target.isBlank()) null else com.shadow.allthings.security.AuthorizationScope(
-                target = target,
-                issuedBy = "本机管理员",
-                issuedAt = now,
-                expiresAt = now + minutes * 60_000,
-                writtenConsent = hatConsent,
-                note = hatScopeNote.trim()
-            ),
-            drill = hatDrill
-        )
-    }
 
-    /**
-     * 五客统一铁律：明确授权范围 → 安全闸门 → 执行 → 独立结果校验 → 完整审计。
-     * [adminConfirmed] 由界面经 SecureGate 指纹 / 密码确认后传入。
-     */
-    override fun runHat(adminConfirmed: Boolean) {
-        if (!appRuntime.ready || hatBusy) return
-        val request = buildHatRequest()
-        val now = System.currentTimeMillis()
-        val gate = com.shadow.allthings.security.FiveHats.preflight(request, now)
-        hatGateHint = "闸门：${gate.reason}"
-        if (!gate.allowed) {
-            appendShadow("五客·${hatKind.label} 已阻断：${gate.reason}")
-            return
-        }
-        if (gate.requiresAdmin && !adminConfirmed) {
-            appendShadow("五客·${hatKind.label}：高危动作需要管理员指纹或密码确认。")
-            return
-        }
-        hatBusy = true
-        viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                com.shadow.allthings.security.FiveHats.execute(
-                    request = request,
-                    now = now,
-                    adminConfirmed = adminConfirmed,
-                    executor = { req -> com.shadow.allthings.security.HatExecutor.execute(getApplication(), req) },
-                    verifier = { req, res -> com.shadow.allthings.security.HatExecutor.verify(getApplication(), req, res) },
-                    audit = { stage, detail -> appRuntime.memory.audit("five_hats", stage, detail) }
-                )
-            }
-            hatBusy = false
-            hatOutcomes = (listOf(outcome) + hatOutcomes).take(20)
-            com.shadow.allthings.bus.NerveBus.emit(
-                com.shadow.allthings.bus.NerveBus.Kind.ACTION,
-                "FiveHats",
-                "${hatKind.label}｜${outcome.status}｜${outcome.detail.take(80)}"
-            )
-            appendShadow("五客·${hatKind.label} → ${outcome.status}｜${outcome.detail}")
-            refreshArsenal()
-        }
-    }
 
     // ---------- 数字生命进化（全部由真实战绩换算，不做假进度） ----------
     var evolutionLevel by mutableIntStateOf(1)
@@ -4593,413 +4453,48 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 职业卡（14,640 张，浏览/搜索/对话一键执行） ----------
 
-    var careerQuery by mutableStateOf("")
-    var careerKind by mutableStateOf<String?>(null)
-        private set
-    var careerResults by mutableStateOf<List<com.shadow.allthings.data.CareerCard>>(emptyList())
-        private set
-    var careerKinds by mutableStateOf<List<Pair<String, Int>>>(emptyList())
-        private set
-    var careerIndustries by mutableStateOf<List<Pair<String, Int>>>(emptyList())
-        private set
-    var careerTotal by mutableIntStateOf(0)
-        private set
-    var careerMs by mutableLongStateOf(0L)
-        private set
-    var careerBusy by mutableStateOf(false)
-        private set
 
-    override fun refreshCareers() {
-        if (!appRuntime.ready) return
-        careerBusy = true
-        viewModelScope.launch {
-            val snapshot = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val recall = appRuntime.careers.recall(careerQuery, careerKind, null, 80)
-                    val kinds = appRuntime.careers.kinds()
-                    val inds = appRuntime.careers.industries()
-                    val total = appRuntime.careers.total()
-                    Triple(recall.cards, kinds, inds) to (total to recall.suggestionLine)
-                }.getOrNull()
-            }
-            snapshot?.let { (data, extra) ->
-                careerResults = data.first
-                careerKinds = data.second
-                careerIndustries = data.third
-                careerTotal = extra.first
-                careerSuggestion = extra.second
-            }
-            careerBusy = false
-            // 职业卡检索/筛选后同步权威源（职业卡总数口径唯一）
-            refreshHubCounts()
-        }
-    }
 
-    override fun onCareerQuery(text: String) {
-        careerQuery = text
-        refreshCareers()
-    }
 
-    override fun pickCareerKind(kind: String?) {
-        careerKind = if (careerKind == kind) null else kind
-        refreshCareers()
-    }
 
     /** 主体/武器库入口：切到武器库的职业卡页并加载。 */
     fun openCareerPanel() {
         page = Page.ARSENAL
-        arsenalTab = 10
-        refreshCareers()
+        arsenalController.selectArsenalTab(10)
+        arsenalController.refreshCareers()
     }
 
-    /** 职业卡一键执行：交给统一对话意图链路（含高危门禁与动作链校验）。 */
-    fun runCareerCard(card: com.shadow.allthings.data.CareerCard) {
-        if (!appRuntime.ready) return
-        if (!com.shadow.allthings.core.CapabilityGuard.isOn("career_sop")) {
-            appendShadow("职业卡能力卡已关闭（CapabilityGuard: career_sop）")
-            return
-        }
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            appRuntime.crossAppMemory.remember(
-                "career-${card.id}", "职业卡", card.kind, card.name.take(80)
-            )
-        }
-        page = Page.SUBJECT
-        send("执行职业卡 ${card.name}")
-    }
 
     // ---------- 全网技能库（9,000+ 条内置） ----------
 
-    var dexQuery by mutableStateOf("")
-    var dexDomain by mutableStateOf<String?>(null)
-        private set
-    var dexResults by mutableStateOf<List<DexEntry>>(emptyList())
-        private set
-    var dexDomains by mutableStateOf<List<Pair<String, Int>>>(emptyList())
-        private set
-    var dexStats by mutableStateOf(DexStats())
-        private set
-    var dexDetail by mutableStateOf<DexEntry?>(null)
-    var dexMs by mutableLongStateOf(0L)
-        private set
-    var dexProgress by mutableFloatStateOf(0f)
-        private set
 
-    val dexReady: Boolean get() = dexStats.total > 0
-    private var dexSearchSeq = 0L
 
-    fun refreshDex() {
-        if (!appRuntime.ready) return
-        val query = dexQuery
-        val domain = dexDomain
-        val seq = ++dexSearchSeq
-        viewModelScope.launch {
-            // 防止逐字输入时主线程被 9581 项技能检索阻塞（真机曾触发 ANR）
-            delay(120)
-            if (seq != dexSearchSeq) return@launch
-            val snapshot = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val stats = appRuntime.dex.stats()
-                    val domains = appRuntime.dex.domains()
-                    val results = appRuntime.dex.search(query, domain, 60)
-                    Triple(stats, domains, results to appRuntime.dex.lastSearchMs)
-                }.getOrNull()
-            } ?: return@launch
-            if (seq != dexSearchSeq) return@launch
-            val (stats, domains, results) = snapshot
-            dexStats = stats
-            if (dexDomains.isEmpty() || stats.total > 0) dexDomains = domains
-            dexResults = results.first
-            dexMs = results.second
-        }
-    }
 
-    override fun onDexQuery(text: String) {
-        dexQuery = text
-        refreshDex()
-    }
 
-    override fun pickDexDomain(domain: String?) {
-        dexDomain = domain
-        refreshDex()
-    }
 
-    /** 命中技能卡后立即交给主脑动手执行（被安全盾拦截的一律拒绝）。 */
-    fun runDexCard(entry: DexEntry) {
-        if (entry.blocked) {
-            appendShadow(
-                "⛔ 技能【${entry.name}】已被 SkillScanner 拦截：" +
-                    entry.hits.joinToString("、").ifBlank { "命中高危指令规则" } + "，已禁止执行。"
-            )
-            return
-        }
-        if (!appRuntime.ready) return
-        appRuntime.dex.markUse(entry.id)
-        dexDetail = null
-        page = Page.SUBJECT
-        val brief = buildString {
-            append("执行技能卡【").append(entry.name).append("】")
-            if (entry.desc.isNotBlank()) append("：").append(entry.desc)
-            if (entry.body.isNotBlank()) append("\n参考步骤：\n").append(entry.body.take(600))
-            append("\n直接动手执行，不要只给方案。")
-        }
-        send(brief)
-    }
 
-    /**
-     * 锻造：把条目里可落地的部分转成真技能卡（OPEN_URL / OPEN_APP / 读屏）。
-     * 没有可落地锚点的条目如实告知，不生成空壳。
-     */
-    fun forgeDexCard(entry: DexEntry) {
-        if (!appRuntime.ready) return
-        val forged = com.shadow.allthings.data.SkillForge.forge(entry)
-        if (forged == null) {
-            appendShadow(
-                "📄 「${entry.name}」只有操作剧本、没有可自动化的锚点，保留为资料卡；" +
-                    "点「立即执行」会交给影子按正文临场执行。"
-            )
-            return
-        }
-        saveForged(listOf(forged))
-        dexDetail = null
-        appendShadow(
-            "⚒ 已锻造成可执行技能卡：${forged.name}\n动作链：" +
-                ActionCodec.describe(forged.steps)
-        )
-    }
 
-    /** 批量锻造当前检索结果（去重、限量），真锻造不出的条目不会掺进来。 */
-    override fun forgeDexBatch() {
-        if (!appRuntime.ready) return
-        val forged = com.shadow.allthings.data.SkillForge.forgeAll(dexResults, 80)
-        if (forged.isEmpty()) {
-            appendShadow("这批结果里没有可直接固化成动作链的锚点，已全部保留为资料卡。")
-            return
-        }
-        saveForged(forged)
-        appendShadow(
-            "⚒ 本页锻造完成：新增/更新 ${forged.size} 张可执行技能卡（共检索 ${dexResults.size} 条，" +
-                "其余保留为资料卡）。"
-        )
-    }
 
-    /** 当前领域母版：读屏 + 领域检索。 */
-    override fun forgeDexDomainPack() {
-        val domain = dexDomain ?: run {
-            appendShadow("先在领域条里选一个领域，再锻造该领域的母版卡。")
-            return
-        }
-        val pack = com.shadow.allthings.data.SkillForge.domainPack(domain)
-        saveForged(pack)
-        appendShadow("⚒ 已生成「$domain」领域母版卡 ${pack.size} 张：读屏提取 + 领域检索。")
-    }
 
-    private fun saveForged(list: List<com.shadow.allthings.data.SkillForge.Forged>) {
-        for (f in list) {
-            appRuntime.memory.saveSkill(
-                name = f.name,
-                goal = f.goal,
-                keywords = f.keywords,
-                steps = ActionCodec.encode(f.steps),
-                successCount = 0,
-                failCount = 0,
-                avgMs = 0
-            )
-            appRuntime.memory.audit("skill", "锻造技能卡 ${f.name}", "来源：全网技能库")
-        }
-        refreshArsenal()
-    }
 
     // ---------- 66 项工具箱 + 特权通道 ----------
-    val shadowTools: List<ShadowTool> = ToolRegistry.tools
-    var toolArg by mutableStateOf("")
-    var toolOutput by mutableStateOf("")
-        private set
-    var toolRunning by mutableStateOf(false)
-        private set
-    var privilege by mutableStateOf(PrivilegeChannel.Status())
-        private set
 
-    fun refreshPrivilege() {
-        privilege = PrivilegeChannel.refresh()
-    }
 
-    override fun togglePrivilege(enabled: Boolean) {
-        PrivilegeChannel.setEnabled(getApplication(), enabled)
-        if (enabled) PrivilegeChannel.requestShizukuPermission()
-        refreshPrivilege()
-    }
 
-    fun runShadowTool(tool: ShadowTool) {
-        viewModelScope.launch {
-            toolRunning = true
-            toolOutput = "执行中…"
-            toolOutput = withContext(com.shadow.allthings.core.HeavyWork.dispatcher) {
-                ToolRegistry.execute(tool, appRuntime, toolArg.trim())
-            }
-            toolRunning = false
-            recordActionReceipt("工具 #${tool.id} ${tool.name}", toolOutput)
-            refreshPrivilege()
-        }
-    }
 
-    /** 一键把预置技能包重新灌进技能库 / 工作流 / 武器库。 */
-    fun reinstallSeedSkills() {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            busyLabel = "注入预置技能包…"
-            val added = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    com.shadow.allthings.data.SeedSkills.install(
-                        appRuntime.memory, appRuntime.workflows, appRuntime.settings, force = true
-                    )
-                }.getOrDefault(0)
-            }
-            busyLabel = null
-            refreshArsenal()
-            appendShadow(
-                "🧩 预置技能包已注入 $added 项：技能卡 ${skills.size} 张 · 工作流 ${workflows.size} 条 · 工具 ${tools.size} 个。"
-            )
-        }
-    }
 
-    /** 工具沉淀唯一入口：无论从哪里调用都先沙箱跑通再落库，禁止绕过验证直接写入。 */
-    fun saveTool(name: String, runtime: String, code: String, description: String) {
-        runAndSaveTool(name, runtime, code, description)
-    }
 
-    /** C9：先跑通再沉淀，运行失败/被闸门拦截的工具绝不落库。 */
-    override fun runAndSaveTool(name: String, runtime: String, code: String, description: String) {
-        if (name.isBlank() || code.isBlank()) return
-        if (!gatewayGate(com.shadow.allthings.runtime.ExecutionGateway.Source.LOCAL, "tool", code, runtime)) return
-        viewModelScope.launch {
-            busyLabel = "运行并验证工具…"
-            val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.sandbox.run(code, runtime) }.getOrNull()
-            }
-            busyLabel = null
-            if (result != null && result.ok) {
-                appRuntime.memory.saveTool(name.trim(), runtime, code, description.trim())
-                appRuntime.memory.audit("tool", "验证并沉淀工具 $name", runtime)
-                refreshArsenal()
-                toolResult = result.display()
-                appendShadow("✅ 工具「${name.trim()}」运行通过并已沉淀：\n${result.display().take(300)}")
-            } else {
-                val reason = result?.display() ?: "执行异常"
-                appendShadow("❌ 工具「${name.trim()}」未保存：运行未通过\n$reason")
-            }
-        }
-    }
 
-    fun runTool(tool: ToolEntry) {
-        if (!gatewayGate(com.shadow.allthings.runtime.ExecutionGateway.Source.LOCAL, "tool", tool.code, tool.runtime)) return
-        viewModelScope.launch {
-            toolResult = "执行中…"
-            toolResults = toolResults + (tool.id to "执行中…")
-            val result = withContext(Dispatchers.IO) { appRuntime.sandbox.run(tool.code, tool.runtime) }
-            appRuntime.memory.incrementToolRuns(tool.id)
-            toolResult = result.display()
-            toolResults = toolResults + (tool.id to result.display())
-            refreshArsenal()
-        }
-    }
 
-    override fun fillDebugInput(example: String) {
-        input = example
-        page = Page.SUBJECT
-        appendShadow("已填入对话调试台：${example.take(50)}")
-    }
 
-    fun askCareerCard(card: com.shadow.allthings.data.CareerCard) {
-        input = "请按职业卡「${card.name}」的 SOP，帮我分析当前任务并给出执行步骤"
-        page = Page.SUBJECT
-        appendShadow("已把职业卡「${card.name}」带入对话，直接发送即可继续提问。")
-    }
 
-    override fun deleteTool(id: Long) {
-        appRuntime.memory.deleteTool(id)
-        refreshArsenal()
-    }
 
-    override fun createWorkflow(time: String, goal: String, daily: Boolean, condition: String) {
-        createWorkflowInternal(time, goal, daily, condition, null)
-    }
 
-    private fun createWorkflowInternal(
-        time: String,
-        goal: String,
-        daily: Boolean,
-        condition: String = "",
-        onceAt: Long? = null
-    ): Boolean {
-        if (!appRuntime.ready) return false
-        val steps = listOf(ActionStep(ActionType.CHAT, target = goal))
-        val base = if (daily) {
-            "daily:$time"
-        } else {
-            val epoch = onceAt ?: com.shadow.allthings.runtime.UnifiedScheduler.nextTrigger("daily:$time", System.currentTimeMillis())
-            if (epoch == null) {
-                appendShadow("❌ 时间格式无法解析，未创建定时任务：$time")
-                return false
-            }
-            "once:$epoch"
-        }
-        val extra = condition.trim().trimStart('|')
-        val trigger = if (extra.isBlank()) base else "$base|$extra"
-        val spec = TriggerSpec.parse(trigger)
-        val name = (if (daily) "每日 " else "定时 ") + "$time · " + goal.take(10)
-        appRuntime.workflows.save(name, trigger, com.shadow.allthings.automation.ActionCodec.encode(steps))
-        refreshArsenal()
-        appRuntime.alarms.rescheduleAll(appRuntime.workflows.all())
-        appendShadow("🕗 已建立工作流「$name」：${spec.summary()}；断网自动入队。")
-        return true
-    }
 
-    fun toggleWorkflow(entry: WorkflowEntry, enabled: Boolean) {
-        appRuntime.workflows.setEnabled(entry.id, enabled)
-        if (enabled) appRuntime.alarms.schedule(entry) else appRuntime.alarms.cancel(entry.id)
-        refreshArsenal()
-    }
 
-    fun runWorkflowNow(entry: WorkflowEntry) {
-        viewModelScope.launch {
-            busyLabel = "执行工作流…"
-            val outcome = withContext(Dispatchers.IO) { appRuntime.engine.runWorkflow(entry.id) }
-            busyLabel = null
-            appendShadow(
-                (if (outcome.ok) "✅ " else "❌ ") + "工作流「${entry.name}」\n" +
-                    outcome.log.joinToString("\n")
-            )
-            refreshArsenal()
-        }
-    }
 
-    fun deleteWorkflow(entry: WorkflowEntry) {
-        appRuntime.alarms.cancel(entry.id)
-        appRuntime.workflows.delete(entry.id)
-        refreshArsenal()
-    }
 
-    fun runSkill(card: SkillCard) {
-        viewModelScope.launch {
-            busyLabel = "复用技能…"
-            val r = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.chain.executeSkill(card) }.getOrNull() }
-            busyLabel = null
-            appendShadow(
-                when {
-                    r == null -> "技能执行异常"
-                    r.ok -> "✅ ${r.detail}"
-                    else -> "❌ ${r.detail}"
-                }
-            )
-            refreshArsenal()
-        }
-    }
 
-    override fun deleteSkill(id: Long) {
-        appRuntime.memory.deleteSkill(id)
-        refreshArsenal()
-    }
 
     /** 技能/职业卡增删后立即回写权威源，六个页面同一帧内更新。 */
     private fun refreshHubCounts() {
@@ -5028,9 +4523,7 @@ class ShadowViewModel @Inject constructor(
             }
             selfAuditRunning = false
             refreshHubCounts()
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                audits = appRuntime.memory.audits(60)
-            }
+            arsenalController.reloadAudits()
         }
     }
 
@@ -5157,89 +4650,13 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 真视觉 ----------
 
-    override fun authorizeVision() {
-        if (VisionHub.isCaptureReady()) {
-            captureVision()
-            return
-        }
-        val launcher = requestScreenPermission
-        if (launcher == null) {
-            visionError = "当前界面无法发起截屏授权"
-            return
-        }
-        visionError = null
-        launcher.invoke()
-    }
 
-    fun onVisionAuthorized() {
-        visionReady = true
-        visionError = null
-        viewModelScope.launch {
-            delay(400)
-            captureVision()
-        }
-        refreshPermissionStatus()
-    }
 
-    fun onVisionDenied() {
-        visionReady = false
-        visionError = "你取消了截屏授权"
-        refreshPermissionStatus()
-    }
 
-    override fun captureVision() {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            visionBusy = true
-            val frame = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { VisionHub.readScreen() }.getOrNull()
-            }
-            visionFrame = frame
-            visionBitmap = VisionHub.latestBitmap
-            visionReady = VisionHub.isCaptureReady()
-            visionError = VisionHub.lastError
-            visionBusy = false
-            if (frame != null) appRuntime.settings.lastVisionAt = System.currentTimeMillis()
-        }
-    }
 
-    override fun tapVisionText() {
-        tapVisionTextInternal(null)
-    }
 
-    override fun tapVisionText(text: String) {
-        tapVisionTextInternal(text)
-    }
 
-    private fun tapVisionTextInternal(textOverride: String?) {
-        val query = (textOverride ?: visionQuery).trim()
-        if (query.isBlank()) {
-            visionError = "先输入要点击的画面文字"
-            return
-        }
-        viewModelScope.launch {
-            visionBusy = true
-            val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { VisionHub.tapText(query) }.getOrNull()
-            }
-            visionBusy = false
-            appendShadow(
-                if (result?.ok == true) "🤖 ${result.detail}"
-                else "❌ ${result?.detail ?: "看屏点击失败"}"
-            )
-            delay(280)
-            captureVision()
-        }
-    }
 
-    override fun stopVision() {
-        com.shadow.allthings.vision.ScreenCaptureService.stop(getApplication())
-        VisionHub.reset()
-        visionReady = false
-        visionFrame = null
-        visionBitmap = null
-        visionError = null
-    }
 
     // ---------- 端侧中文语音引擎 ----------
 
@@ -5378,7 +4795,7 @@ class ShadowViewModel @Inject constructor(
 
         override fun runTool(id: Int): String? {
             val tool = ToolRegistry.tools.firstOrNull { it.id == id } ?: return null
-            runShadowTool(tool)
+            arsenalController.playShadowTool(tool)
             return "已下发工具「${tool.name}」，结果会打到对话里。"
         }
 
@@ -5487,7 +4904,7 @@ class ShadowViewModel @Inject constructor(
                             appRuntime.miner.distill(goal, result.steps, System.currentTimeMillis() - started)
                         }.getOrNull()
                     }
-                    skills = appRuntime.memory.skills()
+                    arsenalController.reloadSkills()
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit("自主探索习得", "$goal · ${result.steps.size} 步") }
                     appendShadow(
                         "✅ 自主探索跑通：${result.note}；已固化成技能卡「${card?.name ?: goal}」" +
@@ -5674,67 +5091,10 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 图标模板（OpenCV） ----------
 
-    fun refreshTemplates() {
-        if (!appRuntime.ready) return
-        templates = appRuntime.templates.list()
-    }
 
-    override fun importTemplate(uri: Uri) {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.templates.import(uri).getOrThrow() }
-            }
-            result.onSuccess {
-                templateStatus = "已导入图标模板「${it.name}」"
-                refreshTemplates()
-            }.onFailure {
-                templateStatus = "模板导入失败：${it.message}"
-            }
-        }
-    }
 
-    override fun matchTemplate(name: String) {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            templateMatchName = name
-            templateStatus = "正在匹配「$name」…"
-            val match = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { VisionHub.matchTemplate(name) }.getOrNull()
-            }
-            templateHits = match?.hits.orEmpty()
-            templateStatus = when {
-                match == null -> VisionHub.lastError ?: "匹配失败"
-                match.hits.isEmpty() -> "画面里没有「$name」，先识别一次屏幕再试"
-                else -> "找到 ${match.hits.size} 处，最高匹配度 ${
-                    "%.2f".format(match.hits.first().score)
-                }"
-            }
-        }
-    }
 
-    override fun tapTemplate(name: String) {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { VisionHub.tapTemplate(name) }.getOrNull()
-            }
-            appendShadow(
-                if (result?.ok == true) "🖼 ${result.detail}"
-                else "❌ ${result?.detail ?: "找图点击失败"}"
-            )
-            delay(260)
-            captureVision()
-        }
-    }
 
-    override fun deleteTemplate(name: String) {
-        if (!appRuntime.ready) return
-        appRuntime.templates.delete(name)
-        templateHits = emptyList()
-        templateStatus = "已删除模板「$name」"
-        refreshTemplates()
-    }
 
     // ---------- 诊断包 ----------
 
@@ -5763,58 +5123,8 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 状态机挂机 ----------
 
-    override fun startGame() {
-        if (!appRuntime.ready || gameRunning) return
-        val plan = GamePlanParser.parse(gamePlanText, gameGoalScene, gameMaxRounds)
-        if (plan.scenes.isEmpty()) {
-            appendShadow("🧩 计划为空：按「场景=/关键词=/动作=」填写，场景之间用 --- 分隔")
-            return
-        }
-        gameRunning = true
-        gameRound = 0
-        gameScene = "识别中"
-        gameLog = emptyList()
-        gameJob = viewModelScope.launch {
-            val runner = GameRunner(plan, onEvent = { message ->
-                viewModelScope.launch {
-                    gameLog = (gameLog + message).takeLast(80)
-                    if (message.contains("场景：")) {
-                        gameScene = message.substringAfter("场景：").substringBefore("（").trim()
-                    }
-                    TraceLog.add("game", message)
-                }
-            }, runtime = appRuntime)
-            withContext(Dispatchers.IO) { runner.run() }
-            gameRunning = false
-            TraceLog.add("game", "挂机结束")
-        }
-    }
 
-    override fun stopGame() {
-        gameJob?.cancel()
-        gameJob = null
-        gameRunning = false
-        appendShadow("⏹ 已停止挂机")
-        TraceLog.add("game", "用户手动停止")
-    }
 
-    override fun detectGameSceneNow() {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            val plan = GamePlanParser.parse(gamePlanText, gameGoalScene, gameMaxRounds)
-            val frame = withContext(Dispatchers.IO) { VisionHub.readScreen() }
-            if (frame == null) {
-                gameScene = "截图失败"
-                appendShadow("❌ ${VisionHub.lastError ?: "识屏失败"}")
-                return@launch
-            }
-            val scene = plan.scenes.firstOrNull { candidate ->
-                candidate.keywords.any { frame.contains(it) }
-            }
-            gameScene = scene?.name ?: "未识别"
-            appendShadow("🔎 当前场景：${scene?.name ?: "未识别"}（${frame.blocks.size} 个文字块）")
-        }
-    }
 
     // ---------- 原生脚本合成（零大模型） ----------
 
@@ -6460,61 +5770,8 @@ class ShadowViewModel @Inject constructor(
     }
 
     // ---------- 演示造卡（ShowUI 意图蒸馏） ----------
-    var recordingDemo by mutableStateOf(false)
-        private set
-    var recordedSteps by mutableIntStateOf(0)
-        private set
 
-    override fun startDemoRecord() {
-        if (!appRuntime.ready) return
-        com.shadow.allthings.automation.SkillRecorder.start()
-        universalA11y.startMacro()
-        recordingDemo = true
-        recordedSteps = 0
-        appendShadow("🔴 演示造卡已开始：切到目标 App 正常操作一遍，回来点「结束造卡」。")
-        viewModelScope.launch {
-            while (recordingDemo) {
-                recordedSteps = com.shadow.allthings.automation.SkillRecorder.recordedCount()
-                delay(400)
-            }
-        }
-    }
 
-    override fun stopDemoRecord() {
-        if (!recordingDemo) return
-        recordingDemo = false
-        val draft = com.shadow.allthings.automation.SkillRecorder.stop()
-        if (draft == null) {
-            universalA11y.macroRecorder.cancel()
-            appendShadow("❌ 没录到有效点击：本应用的点击、无文字无描述的节点都会被剔除。")
-            return
-        }
-        universalA11y.macroRecorder.cancel()
-        val stamp = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
-            .format(java.util.Date())
-        val name = "演示技能 $stamp"
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            appRuntime.memory.saveSkill(
-                name,
-                "复现演示操作（${draft.packageName}）",
-                draft.anchors.take(6),
-                com.shadow.allthings.automation.ActionCodec.encode(draft.steps),
-                0, 0, 0
-            )
-        }.onFailure {
-            appendShadow("❌ 保存技能卡失败：${it.message}")
-            return
-        }
-        refreshArsenal()
-        val synthesized = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            persistDemoAndSynthesize(draft)
-        }.getOrNull()
-        appendShadow(
-            "✅ 造卡完成：$name\n目标 ${draft.packageName} · ${draft.steps.size} 个动作 · " +
-                "剔除 ${draft.dropped}/${draft.rawEvents} 次噪声\n锚点：${draft.anchors.take(8).joinToString("、")}" +
-                if (synthesized != null) "\n🧬 PBD 多演示合成：已生成/更新技能卡「$synthesized」" else ""
-        )
-    }
 
     // ---------- v2.3.5 全双工对话 / 通话代聊 / 高速视觉 / 多指手势 / 手势示教 / 文档直读 ----------
     var visualTeachingOn by mutableStateOf(false)
@@ -6768,84 +6025,9 @@ class ShadowViewModel @Inject constructor(
         saveGoldUiState()
     }
 
-    /** 页面按钮 / 指令共用：GB/T 4754 97 大类 + ISIC Rev.4 88 division 行业覆盖自检（真实读资产 + 真检索 + 学科可执行校验）。 */
-    override fun runIndustryCoverageAudit() {
-        if (industryAuditRunning) return
-        industryAuditRunning = true
-        industryAuditResult = "行业大类覆盖自检运行中…（GB/T 4754 97 大类 + ISIC Rev.4 88 division）"
-        viewModelScope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.omni.IndustryCoverageAudit.run(appRuntime.appContext, appRuntime)
-                }
-                industryAuditResult = result.message
-                appendShadow(result.message)
-                auditAndRefresh("行业对标", "行业大类覆盖自检", result.message)
-            } catch (e: Throwable) {
-                industryAuditResult = "行业大类覆盖自检异常：${e.message ?: e.javaClass.simpleName}"
-                appendShadow(industryAuditResult)
-            } finally {
-                industryAuditRunning = false
-            }
-        }
-    }
 
-    /** 行业卡页签：真实读取 97 张逐类手写行业卡（只读资产，不新增技能卡）。 */
-    override fun loadIndustryCards() {
-        if (industryCardsLoaded) return
-        industryCardsLoaded = true
-        viewModelScope.launch {
-            industryCards = withContext(Dispatchers.IO) {
-                com.shadow.allthings.data.IndustryCardRepository(appRuntime.appContext).all()
-            }
-        }
-    }
 
-    /** 行业卡「一键执行」：把该卡 Python 脚本交给真实 Chaquopy 沙箱执行并留痕。 */
-    fun runIndustryCard(card: com.shadow.allthings.data.IndustryCardRepository.Card) {
-        if (industryCardRunning) return
-        industryCardRunning = true
-        industryCardReceipt = "行业卡 ${card.code} ${card.name} 执行中…"
-        viewModelScope.launch {
-            try {
-                val out = com.shadow.allthings.script.PythonRuntime.run(appRuntime.appContext, card.script, 6000)
-                industryCardReceipt = if (out.ok) {
-                    "行业卡执行回执 ${card.code} ${card.name}｜${card.title}\n" + out.output.trim().take(600)
-                } else {
-                    "行业卡执行失败 ${card.code} ${card.name}：${out.error.ifBlank { out.output }.take(300)}"
-                }
-                appendShadow(industryCardReceipt)
-                auditAndRefresh("行业卡", "${card.code} ${card.name} 一键执行", industryCardReceipt.take(400))
-            } catch (e: Throwable) {
-                industryCardReceipt = "行业卡执行异常：${e.message ?: e.javaClass.simpleName}"
-                appendShadow(industryCardReceipt)
-            } finally {
-                industryCardRunning = false
-            }
-        }
-    }
 
-    /** F4 强制门禁：97 张行业卡脚本在真实 Chaquopy 沙箱逐张实跑，结果写入审计。 */
-    override fun runIndustryCardAudit() {
-        if (industryCardAuditRunning) return
-        industryCardAuditRunning = true
-        industryCardAuditResult = "行业卡脚本全量实跑中…（97 张逐张进 Chaquopy 沙箱）"
-        viewModelScope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.omni.IndustryCardAudit.run(appRuntime.appContext)
-                }
-                industryCardAuditResult = result.message
-                appendShadow(result.message)
-                auditAndRefresh("行业卡", "97 张行业卡脚本全量实跑", result.message)
-            } catch (e: Throwable) {
-                industryCardAuditResult = "行业卡脚本全量实跑异常：${e.message ?: e.javaClass.simpleName}"
-                appendShadow(industryCardAuditResult)
-            } finally {
-                industryCardAuditRunning = false
-            }
-        }
-    }
 
     /** 页面按钮 / 指令共用：真实运行 100,000 题金标自测并同步结果到页面。 */
     fun runGoldSelfTestUi() {
@@ -8087,48 +7269,6 @@ class ShadowViewModel @Inject constructor(
         return forged.name
     }
 
-    override fun synthesizeScript(goal: String) {        val target = goal.trim()
-        if (target.isBlank() || !appRuntime.ready) return
-        val draft = com.shadow.allthings.script.ScriptSynthesizer.compose(target)
-        if (draft == null) {
-            appendShadow(
-                "🧩 没有匹配到内置模板（当前支持：${
-                    com.shadow.allthings.script.ScriptSynthesizer.templateNames.joinToString("、")
-                }）。这条我不会硬编，换个说法或直接写成技能卡动作链。"
-            )
-            return
-        }
-        viewModelScope.launch {
-            busyLabel = "合成脚本 · ${draft.template}"
-            val verdict = ScriptGuard.inspect(draft.code, draft.runtime)
-            if (!verdict.allowed) {
-                busyLabel = null
-                appendShadow("⛔ 模板脚本被沙箱闸门拦截：${verdict.reason}")
-                return@launch
-            }
-            if (!gatewayGate(
-                    com.shadow.allthings.runtime.ExecutionGateway.Source.LOCAL,
-                    "template",
-                    draft.code,
-                    draft.runtime
-                )
-            ) {
-                busyLabel = null
-                return@launch
-            }
-            val run = withContext(Dispatchers.IO) { appRuntime.sandbox.run(draft.code, draft.runtime) }
-            busyLabel = null
-            appendShadow(
-                "🧩 模板合成（${draft.template} · ${draft.runtime}）\n${draft.explanation}\n\n" +
-                    draft.code.take(600) + "\n\n—— 执行结果 ——\n" + run.display()
-            )
-            if (run.ok) {
-                appRuntime.memory.saveTool("模板·${draft.template}", draft.runtime, draft.code, draft.explanation)
-                appRuntime.memory.audit("template", "模板合成脚本", target.take(120))
-                refreshArsenal()
-            }
-        }
-    }
 
     // ---------- 拟人轨迹 / 输入法 / MCP ----------
     var humanMotion by mutableStateOf(false)
@@ -8748,213 +7888,272 @@ class ShadowViewModel @Inject constructor(
      * 12 个页签的读取状态由 app 侧引擎状态投影为 :feature:arsenal 的只读模型；
      * 页面只读它，输入与切换走 [ArsenalActions]（事件上行）。
      */
+    /**
+     * 批次 F4 / E：Arsenal 页单一不可变 UiState（投影式契约，状态下流）。
+     * 由军械库控制器投影为 :feature:arsenal 的只读模型。
+     */
     val arsenalUiState: ArsenalUiState by derivedStateOf {
-        ArsenalUiState(
-            arsenalTab = arsenalTab,
-            skills = skills.map { it.toArsenalUi() },
-            mistakes = mistakes.map { it.toArsenalUi() },
-            tools = tools.map { it.toArsenalUi() },
-            workflows = workflows.map { it.toArsenalUi() },
-            audits = audits.map { it.toArsenalUi() },
-            industryAuditResult = industryAuditResult,
-            industryAuditRunning = industryAuditRunning,
-            industryCards = industryCards.map { it.toArsenalUi() },
-            industryCardReceipt = industryCardReceipt,
-            industryCardRunning = industryCardRunning,
-            industryCardAuditResult = industryCardAuditResult,
-            industryCardAuditRunning = industryCardAuditRunning,
-            recordingDemo = recordingDemo,
-            recordedSteps = recordedSteps,
-            toolResults = toolResults,
-            toolArg = toolArg,
-            toolOutput = toolOutput,
-            shadowTools = shadowTools.map { it.toArsenalUi() },
-            privilege = privilege.toArsenalUi(),
-            dexQuery = dexQuery,
-            dexResults = dexResults.map { it.toArsenalUi() },
-            dexDomains = dexDomains,
-            dexDomain = dexDomain,
-            dexProgress = dexProgress,
-            dexMs = dexMs,
-            dexDetail = dexDetail?.toArsenalUi(),
-            dexStats = dexStats.toArsenalUi(),
-            careerQuery = careerQuery,
-            careerResults = careerResults.map { it.toArsenalUi() },
-            careerKind = careerKind,
-            careerKinds = careerKinds,
-            careerIndustries = careerIndustries,
-            careerSuggestion = careerSuggestion,
-            careerMs = careerMs,
-            careerBusy = careerBusy,
-            hatKinds = arsenalHatKinds(),
-            hatCatalog = arsenalHatCatalog(),
-            hatKindKey = hatKind.key,
-            hatTarget = hatTarget,
-            hatAction = hatAction,
-            hatScopeNote = hatScopeNote,
-            hatMinutesText = hatMinutesText,
-            hatDrill = hatDrill,
-            hatConsent = hatConsent,
-            hatOutcomes = hatOutcomes.map { it.toArsenalUi() },
-            hatBusy = hatBusy,
-            hatGateHint = hatGateHint,
-            gameMaxRounds = gameMaxRounds,
-            gamePlanText = gamePlanText,
-            gameGoalScene = gameGoalScene,
-            gameRunning = gameRunning,
-            gameScene = gameScene,
-            gameRound = gameRound,
-            gameLog = gameLog,
-            visionReady = visionReady,
-            visionBusy = visionBusy,
-            visionError = visionError,
-            visionBitmap = visionBitmap,
-            visionFrame = visionFrame?.toArsenalUi(),
-            visionQuery = visionQuery,
-            templates = templates.map { it.toArsenalUi() },
-            templateHits = templateHits.map { it.toArsenalUi() },
-            templateStatus = templateStatus,
-            templateMatchName = templateMatchName,
-            scriptTemplateNames = com.shadow.allthings.script.ScriptSynthesizer.templateNames,
-            hub = com.shadow.feature.arsenal.ArsenalHubUi(
-                presetSkills = hub.presetSkills,
-                careerCount = hub.careerCount
-            )
-        )
+        arsenalController.uiState(hub)
     }
 
-    /** 事件上行：切换军械库页签。 */
+    // ---------- 批次 F4/E：ArsenalActions 全部转发到 ArsenalPageController ----------
+
+    /** 截屏授权：界面侧注册的系统弹窗通道从 ViewModel 透传给控制器。 */
+    override fun authorizeVision() {
+        arsenalController.requestVisionPermission(requestScreenPermission)
+    }
     override fun selectArsenalTab(index: Int) {
-        arsenalTab = index
+        arsenalController.selectArsenalTab(index)
     }
-
-    /** 事件上行：打开全网库条目正文。 */
-    fun showDexDetail(entry: DexEntry) {
-        dexDetail = entry
+    override fun runSkill(cardId: Long) {
+        arsenalController.runSkill(cardId)
     }
-
-    /** 事件上行：关闭全网库条目正文。 */
-    override fun clearDexDetail() {
-        dexDetail = null
+    override fun deleteSkill(id: Long) {
+        arsenalController.deleteSkill(id)
     }
-
-    /** 事件上行：设置挂机最大轮数（开始挂机前调用）。 */
+    override fun runTool(toolId: Long) {
+        arsenalController.runTool(toolId)
+    }
+    override fun deleteTool(id: Long) {
+        arsenalController.deleteTool(id)
+    }
+    override fun startDemoRecord() {
+        arsenalController.startDemoRecord()
+    }
+    override fun stopDemoRecord() {
+        arsenalController.stopDemoRecord()
+    }
+    override fun runAndSaveTool(name: String, runtime: String, code: String, description: String) {
+        arsenalController.runAndSaveTool(name, runtime, code, description)
+    }
+    override fun synthesizeScript(goal: String) {
+        arsenalController.synthesizeScript(goal)
+    }
+    override fun toggleWorkflow(workflowId: Long, enabled: Boolean) {
+        arsenalController.toggleWorkflow(workflowId, enabled)
+    }
+    override fun runWorkflowNow(workflowId: Long) {
+        arsenalController.runWorkflowNow(workflowId)
+    }
+    override fun deleteWorkflow(workflowId: Long) {
+        arsenalController.deleteWorkflow(workflowId)
+    }
+    override fun createWorkflow(time: String, goal: String, daily: Boolean, condition: String) {
+        arsenalController.createWorkflow(time, goal, daily, condition)
+    }
     override fun onGameMaxRoundsChange(value: Int) {
-        gameMaxRounds = value
+        arsenalController.onGameMaxRoundsChange(value)
     }
-
-    /** 事件上行：场景计划文本变更 / 恢复示例。 */
     override fun onGamePlanTextChange(value: String) {
-        gamePlanText = value
+        arsenalController.onGamePlanTextChange(value)
     }
-
-    /** 事件上行：到达即停场景变更。 */
     override fun onGameGoalSceneChange(value: String) {
-        gameGoalScene = value
+        arsenalController.onGameGoalSceneChange(value)
     }
-
-    /** 事件上行：视觉按文字点击的检索词变更。 */
+    override fun startGame() {
+        arsenalController.startGame()
+    }
+    override fun stopGame() {
+        arsenalController.stopGame()
+    }
+    override fun detectGameSceneNow() {
+        arsenalController.detectGameSceneNow()
+    }
+    override fun restoreGamePlanSample() {
+        arsenalController.restoreGamePlanSample()
+    }
+    override fun importTemplate(uri: Uri) {
+        arsenalController.importTemplate(uri)
+    }
+    override fun matchTemplate(name: String) {
+        arsenalController.matchTemplate(name)
+    }
+    override fun tapTemplate(name: String) {
+        arsenalController.tapTemplate(name)
+    }
+    override fun deleteTemplate(name: String) {
+        arsenalController.deleteTemplate(name)
+    }
+    override fun captureVision() {
+        arsenalController.captureVision()
+    }
+    override fun stopVision() {
+        arsenalController.stopVision()
+    }
     override fun onVisionQueryChange(value: String) {
-        visionQuery = value
+        arsenalController.onVisionQueryChange(value)
     }
-
-    /** 事件上行：工具箱参数变更。 */
+    override fun tapVisionText() {
+        arsenalController.tapVisionText()
+    }
+    override fun tapVisionText(text: String) {
+        arsenalController.tapVisionText(text)
+    }
+    override fun onDexQuery(value: String) {
+        arsenalController.onDexQuery(value)
+    }
+    override fun pickDexDomain(domain: String?) {
+        arsenalController.pickDexDomain(domain)
+    }
+    override fun forgeDexBatch() {
+        arsenalController.forgeDexBatch()
+    }
+    override fun forgeDexDomainPack() {
+        arsenalController.forgeDexDomainPack()
+    }
+    override fun webSearchSkills(query: String) {
+        arsenalController.webSearchSkills(query)
+    }
+    override fun runDexCard(entryId: Long) {
+        arsenalController.runDexCard(entryId)
+    }
+    override fun showDexDetail(entryId: Long) {
+        arsenalController.showDexDetail(entryId)
+    }
+    override fun clearDexDetail() {
+        arsenalController.clearDexDetail()
+    }
+    override fun forgeDexCard(entryId: Long) {
+        arsenalController.forgeDexCard(entryId)
+    }
+    override fun runIndustryCoverageAudit() {
+        arsenalController.runIndustryCoverageAudit()
+    }
+    override fun runIndustryCardAudit() {
+        arsenalController.runIndustryCardAudit()
+    }
+    override fun loadIndustryCards() {
+        arsenalController.loadIndustryCards()
+    }
+    override fun runIndustryCard(code: String) {
+        arsenalController.runIndustryCard(code)
+    }
+    override fun refreshCareers() {
+        arsenalController.refreshCareers()
+    }
+    override fun onCareerQuery(text: String) {
+        arsenalController.onCareerQuery(text)
+    }
+    override fun pickCareerKind(kind: String?) {
+        arsenalController.pickCareerKind(kind)
+    }
+    override fun runCareerCard(cardId: Long) {
+        arsenalController.runCareerCard(cardId)
+    }
+    override fun askCareerCard(cardId: Long) {
+        arsenalController.askCareerCard(cardId)
+    }
     override fun onToolArgChange(value: String) {
-        toolArg = value
+        arsenalController.onToolArgChange(value)
     }
-
-    /** 事件上行：五客身份选择。 */
-    fun selectHatKind(kind: com.shadow.allthings.security.HatKind) {
-        hatKind = kind
+    override fun runShadowTool(toolId: Int) {
+        arsenalController.runShadowTool(toolId)
     }
-
-    /** 事件上行：五客授权目标变更。 */
+    override fun togglePrivilege(enabled: Boolean) {
+        arsenalController.togglePrivilege(enabled)
+    }
+    override fun selectHatKind(key: String) {
+        arsenalController.selectHatKind(key)
+    }
     override fun onHatTargetChange(value: String) {
-        hatTarget = value
+        arsenalController.onHatTargetChange(value)
     }
-
-    /** 事件上行：五客动作/样本变更。 */
     override fun onHatActionChange(value: String) {
-        hatAction = value
+        arsenalController.onHatActionChange(value)
     }
-
-    /** 事件上行：五客授权范围说明变更。 */
     override fun onHatScopeNoteChange(value: String) {
-        hatScopeNote = value
+        arsenalController.onHatScopeNoteChange(value)
     }
-
-    /** 事件上行：五客授权有效期变更。 */
     override fun onHatMinutesTextChange(value: String) {
-        hatMinutesText = value
+        arsenalController.onHatMinutesTextChange(value)
     }
-
-    /** 事件上行：五客演练模式开关。 */
     override fun onHatDrillChange(value: Boolean) {
-        hatDrill = value
+        arsenalController.onHatDrillChange(value)
+    }
+    override fun onHatConsentChange(value: Boolean) {
+        arsenalController.onHatConsentChange(value)
+    }
+    override fun runHat(adminConfirmed: Boolean) {
+        arsenalController.runHat(adminConfirmed)
     }
 
-    /** 事件上行：五客书面授权开关。 */
-    override fun onHatConsentChange(value: Boolean) {
-        hatConsent = value
+    // ---------- E：非契约入口（跨页调用 / 生命周期刷新） ----------
+
+    /** LinkActions 的调试输入：直接写入对话输入框并切到互动页。 */
+    override fun fillDebugInput(example: String) {
+        input = example
+        page = Page.SUBJECT
+        appendShadow("已填入对话调试台：${example.take(50)}")
     }
+
+    /** 重新读取武器库全部列表（ViewModel 内多处刷新共用）。 */
+    fun refreshArsenal() {
+        arsenalController.refreshArsenal()
+    }
+
+    fun refreshDex() {
+        arsenalController.refreshDex()
+    }
+
+    fun refreshTemplates() {
+        arsenalController.refreshTemplates()
+    }
+
+    fun refreshPrivilege() {
+        arsenalController.refreshPrivilege()
+    }
+
+    fun reinstallSeedSkills() {
+        arsenalController.reinstallSeedSkills()
+    }
+
+    fun saveTool(name: String, runtime: String, code: String, description: String) {
+        arsenalController.saveTool(name, runtime, code, description)
+    }
+
+    fun onVisionAuthorized() {
+        arsenalController.onVisionAuthorized()
+    }
+
+    fun onVisionDenied() {
+        arsenalController.onVisionDenied()
+    }
+
+    fun hatNeedsAdmin(): Boolean = arsenalController.hatNeedsAdmin()
+
+    fun buildHatRequest(): com.shadow.allthings.security.HatRequest = arsenalController.buildHatRequest()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     // ---------- 批次 F4：:feature:arsenal 契约实现（id / key 回查真实实体） ----------
 
-    override fun runSkill(cardId: Long) {
-        skills.firstOrNull { it.id == cardId }?.let { runSkill(it) }
-    }
 
-    override fun runTool(toolId: Long) {
-        tools.firstOrNull { it.id == toolId }?.let { runTool(it) }
-    }
 
-    override fun toggleWorkflow(workflowId: Long, enabled: Boolean) {
-        workflows.firstOrNull { it.id == workflowId }?.let { toggleWorkflow(it, enabled) }
-    }
 
-    override fun runWorkflowNow(workflowId: Long) {
-        workflows.firstOrNull { it.id == workflowId }?.let { runWorkflowNow(it) }
-    }
 
-    override fun deleteWorkflow(workflowId: Long) {
-        workflows.firstOrNull { it.id == workflowId }?.let { deleteWorkflow(it) }
-    }
 
-    override fun restoreGamePlanSample() {
-        gamePlanText = DEFAULT_GAME_PLAN
-    }
 
-    override fun showDexDetail(entryId: Long) {
-        (dexResults.firstOrNull { it.id == entryId } ?: dexDetail?.takeIf { it.id == entryId })?.let { showDexDetail(it) }
-    }
 
-    override fun runDexCard(entryId: Long) {
-        (dexResults.firstOrNull { it.id == entryId } ?: dexDetail?.takeIf { it.id == entryId })?.let { runDexCard(it) }
-    }
 
-    override fun forgeDexCard(entryId: Long) {
-        (dexResults.firstOrNull { it.id == entryId } ?: dexDetail?.takeIf { it.id == entryId })?.let { forgeDexCard(it) }
-    }
 
-    override fun runIndustryCard(code: String) {
-        industryCards.firstOrNull { it.code == code }?.let { runIndustryCard(it) }
-    }
 
-    override fun runCareerCard(cardId: Long) {
-        careerResults.firstOrNull { it.id == cardId }?.let { runCareerCard(it) }
-    }
 
-    override fun askCareerCard(cardId: Long) {
-        careerResults.firstOrNull { it.id == cardId }?.let { askCareerCard(it) }
-    }
 
-    override fun runShadowTool(toolId: Int) {
-        shadowTools.firstOrNull { it.id == toolId }?.let { runShadowTool(it) }
-    }
 
-    override fun selectHatKind(key: String) {
-        com.shadow.allthings.security.HatKind.entries.firstOrNull { it.key == key }?.let { selectHatKind(it) }
-    }
 
     /**
      * 批次 E：Browser 页单一不可变 UiState（状态下流）。

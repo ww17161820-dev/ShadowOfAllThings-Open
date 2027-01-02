@@ -611,9 +611,12 @@ class Ultra1169Test {
         assertTrue(vm.contains("新增 \$cardSaved 条"))
         assertTrue(vm.contains("提纯结构化反哺职业卡"))
         // 工具沉淀单一入口：saveTool 委托 runAndSaveTool（先沙箱跑通再落库）
-        val saveIdx = vm.indexOf("fun saveTool(")
-        val saveBody = vm.substring(saveIdx, vm.indexOf("fun runAndSaveTool", saveIdx))
+        // 批次 E 第三步：工具沉淀实现已迁入 ArsenalPageController，ViewModel 只保留转发
+        val ctrl = locate("src/main/java/com/shadow/allthings/ui/controllers/ArsenalPageController.kt").readText()
+        val saveIdx = ctrl.indexOf("fun saveTool(")
+        val saveBody = ctrl.substring(saveIdx, ctrl.indexOf("fun runAndSaveTool", saveIdx))
         assertTrue(saveBody.contains("runAndSaveTool("))
+        assertTrue(vm.contains("fun saveTool(") && vm.contains("fun runAndSaveTool("))
     }
 
     @Test

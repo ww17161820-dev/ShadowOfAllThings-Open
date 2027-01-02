@@ -243,8 +243,8 @@ private fun DailyCategory(vm: ShadowViewModel) {
             ActionItem(if (vm.handsFreeOn) "关闭语音连续对话" else "语音连续对话 / 免提", ShadowCyan) { vm.toggleHandsFree() },
             ActionItem("识屏编号", ShadowCyan) { vm.readScreenOnce() },
             ActionItem("自主探索", ShadowViolet) { vm.send("自主探索：打开设置并找到显示设置") },
-            ActionItem(if (vm.recordingDemo) "结束造卡（${vm.recordedSteps}）" else "演示造卡", if (vm.recordingDemo) ShadowRed else ShadowViolet) {
-                if (vm.recordingDemo) vm.stopDemoRecord() else vm.startDemoRecord()
+            ActionItem(if (vm.arsenalUiState.recordingDemo) "结束造卡（${vm.arsenalUiState.recordedSteps}）" else "演示造卡", if (vm.arsenalUiState.recordingDemo) ShadowRed else ShadowViolet) {
+                if (vm.arsenalUiState.recordingDemo) vm.stopDemoRecord() else vm.startDemoRecord()
             },
             ActionItem(if (vm.imAutoOn) "关闭消息辅助" else "消息辅助", ShadowAmber) { vm.toggleImAuto() },
             ActionItem("职业卡", ShadowCyan) { vm.openCareerPanel() },
@@ -387,9 +387,9 @@ private fun EvolveCategory(
             },
             ActionItem("导入技能模板 JSON", ShadowCyan) { importSkillLauncher.launch(arrayOf("application/json", "text/*")) },
             ActionItem("导出技能模板 JSON", ShadowGreen) { exportSkillLauncher.launch("shadow-skill-templates.json") },
-            ActionItem("定时自动化工作流", ShadowAmber) { vm.arsenalTab = 3; onClose(); vm.switchPage(Page.ARSENAL) },
-            ActionItem("技能卡库 / 已学技能", ShadowViolet) { vm.arsenalTab = 0; onClose(); vm.switchPage(Page.ARSENAL) },
-            ActionItem("设备模板 / 自进化", ShadowCyan) { vm.arsenalTab = 0; onClose(); vm.switchPage(Page.ARSENAL) }
+            ActionItem("定时自动化工作流", ShadowAmber) { vm.selectArsenalTab(3); onClose(); vm.switchPage(Page.ARSENAL) },
+            ActionItem("技能卡库 / 已学技能", ShadowViolet) { vm.selectArsenalTab(0); onClose(); vm.switchPage(Page.ARSENAL) },
+            ActionItem("设备模板 / 自进化", ShadowCyan) { vm.selectArsenalTab(0); onClose(); vm.switchPage(Page.ARSENAL) }
         )
     )
     InfoCard(
@@ -504,7 +504,7 @@ private fun SecurityCategory(vm: ShadowViewModel, onClose: () -> Unit) {
                 ShadowRed
             ) { vm.generateDebugChannel() },
             ActionItem(if (showRedlines) "收起三道安全红线" else "三道安全红线设置", ShadowRed) { showRedlines = !showRedlines },
-            ActionItem("审计日志", ShadowAmber) { vm.arsenalTab = 8; onClose(); vm.switchPage(Page.ARSENAL) },
+            ActionItem("审计日志", ShadowAmber) { vm.selectArsenalTab(8); onClose(); vm.switchPage(Page.ARSENAL) },
             ActionItem(if (vm.isDefaultHome()) "默认桌面 ✓" else "默认桌面挂载", ShadowCyan) { vm.requestDefaultHome() },
             ActionItem("退出默认桌面", ShadowMuted) { vm.exitDefaultHome() },
             ActionItem("权限总控台", ShadowGreen) { onClose(); vm.openPermissionCenter() },
@@ -528,9 +528,9 @@ private fun SecurityCategory(vm: ShadowViewModel, onClose: () -> Unit) {
     }
     InfoCard(
         "安全状态",
-        "红线 ${com.shadow.allthings.life.BoschPersonaCore.forbiddenAutoActions.size} 类 · 实时审计 ${vm.audits.size} 步 · " +
+        "红线 ${com.shadow.allthings.life.BoschPersonaCore.forbiddenAutoActions.size} 类 · 实时审计 ${vm.arsenalUiState.audits.size} 步 · " +
             "默认桌面：${if (vm.isDefaultHome()) "已挂载" else "未挂载"}" +
-            (if (vm.audits.isNotEmpty()) "\n最近：${vm.audits.take(3).joinToString("；") { it.action }}" else "")
+            (if (vm.arsenalUiState.audits.isNotEmpty()) "\n最近：${vm.arsenalUiState.audits.take(3).joinToString("；") { it.action }}" else "")
     )
 }
 

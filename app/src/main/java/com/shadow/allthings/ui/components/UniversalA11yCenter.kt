@@ -73,7 +73,7 @@ fun UniversalA11yCenter(vm: ShadowViewModel, onClose: () -> Unit) {
                 CenterAction("🛠 无障碍自修", ShadowAmber) { vm.runA11ySelfRepair() }
                 CenterAction("全屏读屏", ShadowCyan) { vm.universalReadScreen(false) }
                 CenterAction("屏幕摘要", ShadowViolet) { vm.universalReadScreen(true) }
-                CenterAction(if (vm.recordingDemo) "停止宏录制" else "开始宏录制", ShadowAmber) { vm.universalStartOrStopMacro() }
+                CenterAction(if (vm.arsenalUiState.recordingDemo) "停止宏录制" else "开始宏录制", ShadowAmber) { vm.universalStartOrStopMacro() }
                 CenterAction("原生五脏六腑自检", ShadowGreen) { vm.embodimentSelfCheck() }
                 CenterAction(if (vm.handsFreeOn) "连续对话·开" else "连续对话", ShadowCyan) { vm.toggleHandsFree() }
             }
@@ -132,7 +132,7 @@ fun UniversalA11yCenter(vm: ShadowViewModel, onClose: () -> Unit) {
                                 Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                CenterAction(if (vm.recordingDemo) "停止并保存宏" else "开始宏录制", ShadowAmber) { vm.universalStartOrStopMacro() }
+                                CenterAction(if (vm.arsenalUiState.recordingDemo) "停止并保存宏" else "开始宏录制", ShadowAmber) { vm.universalStartOrStopMacro() }
                                 CenterAction("启动开关扫描", ShadowCyan) { vm.universalStartSwitchScan() }
                                 CenterAction("下一个开关", ShadowViolet) { vm.universalScanNext() }
                                 CenterAction("触发当前", ShadowGreen) { vm.universalScanTrigger() }

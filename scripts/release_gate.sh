@@ -168,7 +168,8 @@ script = pathlib.Path('scripts/release_gate.sh').read_text(encoding='utf-8')
 assert '--verify-remote' in script and 'api.github.com' in script
 # 行业对标真实入口：武器库-审计页「行业对标覆盖自检」必须真的绑到引擎
 assert 'fun runIndustryCoverageAudit(' in vm, 'ViewModel 缺少 runIndustryCoverageAudit'
-assert 'IndustryCoverageAudit.run(' in vm, 'runIndustryCoverageAudit 未调用真实引擎'
+arsenal_ctrl = pathlib.Path('app/src/main/java/com/shadow/allthings/ui/controllers/ArsenalPageController.kt').read_text(encoding='utf-8')
+assert 'IndustryCoverageAudit.run(' in arsenal_ctrl, 'runIndustryCoverageAudit 未调用真实引擎'
 arsenal = pathlib.Path('feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt').read_text(encoding='utf-8')
 assert 'runIndustryCoverageAudit()' in arsenal and 'GB/T 4754' in arsenal, '审计页缺少行业对标自检真实按钮'
 assert pathlib.Path('app/src/main/assets/industry/industry_coverage.json').is_file(), '缺少行业映射资产'

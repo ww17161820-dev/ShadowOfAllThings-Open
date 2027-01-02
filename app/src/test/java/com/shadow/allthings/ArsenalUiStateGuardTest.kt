@@ -43,17 +43,19 @@ class ArsenalUiStateGuardTest {
     @Test
     fun `ViewModel 通过 derivedStateOf 暴露投影式 UiState 并实现 ArsenalActions`() {
         val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+        val ctrl = read("app/src/main/java/com/shadow/allthings/ui/controllers/ArsenalPageController.kt")
         assertTrue("ViewModel 必须暴露 arsenalUiState", vm.contains("val arsenalUiState: ArsenalUiState by derivedStateOf"))
+        assertTrue("UiState 必须由军械库控制器投影", vm.contains("arsenalController.uiState(hub)"))
         assertTrue("ViewModel 必须实现 ArsenalActions", vm.contains("ArsenalActions {"))
-        val block = vm.substringAfter("val arsenalUiState: ArsenalUiState by derivedStateOf").take(4200)
         for (field in listOf(
+            "fun uiState(hub: GlobalUiStateHub.State): ArsenalUiState",
             "skills = skills.map { it.toArsenalUi() }",
             "toolResults = toolResults",
             "hatKinds = arsenalHatKinds()",
             "hatCatalog = arsenalHatCatalog()",
-            "hub = com.shadow.feature.arsenal.ArsenalHubUi("
+            "hub = ArsenalHubUi("
         )) {
-            assertTrue("arsenalUiState 必须投影 $field", block.contains(field))
+            assertTrue("控制器投影必须包含 $field", ctrl.contains(field))
         }
         for (m in listOf(
             "override fun selectArsenalTab(", "override fun showDexDetail(", "override fun clearDexDetail()",
@@ -66,6 +68,54 @@ class ArsenalUiStateGuardTest {
         )) {
             assertTrue("事件方法缺失：$m", vm.contains(m))
         }
+    }
+
+    @Test
+    fun `Arsenal 页状态与引擎交互已按 feature 边界拆入独立控制器`() {
+        val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+        val ctrl = read("app/src/main/java/com/shadow/allthings/ui/controllers/ArsenalPageController.kt")
+        assertTrue("控制器必须实现 ArsenalActions", ctrl.contains(") : ArsenalActions {"))
+        // 页面读取状态必须由控制器持有
+        for (state in listOf(
+            "var skills by mutableStateOf", "var mistakes by mutableStateOf", "var tools by mutableStateOf",
+            "var workflows by mutableStateOf", "var audits by mutableStateOf",
+            "var industryCards by mutableStateOf", "var industryCardReceipt by mutableStateOf",
+            "var toolResults by mutableStateOf", "var arsenalTab by mutableStateOf",
+            "var careerResults by mutableStateOf", "var careerSuggestion by mutableStateOf",
+            "var dexResults by mutableStateOf", "var dexStats by mutableStateOf", "var dexDetail by mutableStateOf",
+            "var visionReady by mutableStateOf", "var visionFrame by mutableStateOf",
+            "var visionBitmap by mutableStateOf", "var visionQuery by mutableStateOf",
+            "var templates by mutableStateOf", "var templateHits by mutableStateOf",
+            "var gamePlanText by mutableStateOf", "var gameRunning by mutableStateOf", "var gameScene by mutableStateOf",
+            "var hatKind by mutableStateOf", "var hatOutcomes by mutableStateOf",
+            "var toolArg by mutableStateOf", "var privilege by mutableStateOf",
+            "var recordingDemo by mutableStateOf", "var recordedSteps by mutableIntStateOf"
+        )) {
+            assertTrue("军械库状态必须由控制器持有：$state", ctrl.contains(state))
+        }
+        // 引擎交互必须迁入控制器
+        for (op in listOf(
+            "runtime().memory.skills()", "runtime().workflows.all()", "FiveHats.execute(",
+            "IndustryCoverageAudit.run(", "IndustryCardAudit.run(", "PythonRuntime.run(",
+            "VisionHub.readScreen()", "VisionHub.tapText(", "VisionHub.matchTemplate(",
+            "GamePlanParser.parse(", "ToolRegistry.execute(", "SkillForge.forge(",
+            "ScriptSynthesizer.compose(", "runtime().sandbox.run(", "runtime().careers.recall(",
+            "runtime().dex.search(", "KnowledgeDistiller" 
+        ).filter { it != "KnowledgeDistiller" }) {
+            assertTrue("引擎交互必须迁入控制器：$op", ctrl.contains(op))
+        }
+        // ViewModel 不得再保留军械库状态与直连引擎实现
+        for (leftover in listOf(
+            "var skills by mutableStateOf", "var mistakes by mutableStateOf", "var workflows by mutableStateOf",
+            "var dexQuery by mutableStateOf", "var dexResults by mutableStateOf", "var hatKind by mutableStateOf",
+            "var gamePlanText by mutableStateOf", "var visionQuery by mutableStateOf",
+            "var templates by mutableStateOf", "var toolArg by mutableStateOf", "var privilege by mutableStateOf",
+            "var recordingDemo by mutableStateOf", "VisionHub.readScreen()", "GamePlanParser.parse(",
+            "FiveHats.execute(", "IndustryCoverageAudit.run(", "ScriptSynthesizer.compose("
+        )) {
+            assertFalse("ViewModel 不得再保留军械库实现：$leftover", vm.contains(leftover))
+        }
+        assertTrue("ViewModel 必须通过按页控制器转发", vm.contains("ArsenalPageController("))
     }
 
     @Test
