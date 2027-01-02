@@ -30,3 +30,6 @@ include(":feature:link")
 include(":feature:knowledge")
 include(":feature:subject")
 include(":feature:arsenal")
+
+// 批次 G：方法级 Macrobenchmark 与 Baseline Profile 采集（com.android.test，target :app）
+include(":benchmark")

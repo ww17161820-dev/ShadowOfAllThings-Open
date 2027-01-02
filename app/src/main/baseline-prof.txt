@@ -1,16 +1,34 @@
-Lcom/shadow/allthings/ui/MainActivity;
-Lcom/shadow/allthings/core/ShadowApp;
-Lcom/shadow/allthings/core/AppGraph;
-Lcom/shadow/allthings/core/KeystoreVault;
-Lcom/shadow/allthings/core/SettingsStore;
+# 批次 G：方法级 Baseline Profile（结构冻结后由 benchmark/BaselineProfileGenerator.kt 采样一次）。
+# 历史遗留（F4 迁移前的 ui.pages.SubjectScreenKt / ArsenalScreenKt / AppGraph）已随结构对齐更新；
+# 五页全部位于 :feature:*，页面与路由壳及按页控制器均在启动/交互热路径上。
+# 格式：H=hot  S=startup  P=post-startup；类级条目表示整类预编译，方法级条目精确到签名。
+HSPLcom/shadow/allthings/ui/MainActivity;
+HSPLcom/shadow/allthings/ui/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/shadow/allthings/core/ShadowApp;
+HSPLcom/shadow/allthings/core/ShadowRuntime;
+HSPLcom/shadow/allthings/ui/ShadowViewModel;
+HSPLcom/shadow/allthings/ui/ShadowViewModel;-><init>(Landroid/app/Application;Lcom/shadow/allthings/core/ShadowRuntime;)V
+HSPLcom/shadow/allthings/core/KeystoreVault;
+HSPLcom/shadow/allthings/core/SettingsStore;
 Lcom/shadow/allthings/core/HeavyWork;
 Lcom/shadow/allthings/data/ShadowDb;
 Lcom/shadow/allthings/data/SkillDex;
 Lcom/shadow/allthings/data/KnowledgeRepository;
 Lcom/shadow/allthings/security/SkillScanner;
 Lcom/shadow/allthings/ui/RootScreenKt;
-Lcom/shadow/allthings/ui/ShadowViewModel;
-Lcom/shadow/allthings/ui/pages/SubjectScreenKt;
-Lcom/shadow/allthings/ui/pages/ArsenalScreenKt;
+Lcom/shadow/allthings/ui/SubjectRouteKt;
+Lcom/shadow/allthings/ui/BrowserRouteKt;
+Lcom/shadow/allthings/ui/LinkRouteKt;
+Lcom/shadow/allthings/ui/KnowledgeRouteKt;
+Lcom/shadow/allthings/ui/ArsenalRouteKt;
+Lcom/shadow/allthings/ui/controllers/LinkPageController;
+Lcom/shadow/allthings/ui/controllers/KnowledgePageController;
+Lcom/shadow/allthings/ui/controllers/ArsenalPageController;
+Lcom/shadow/allthings/ui/controllers/SubjectPageController;
+Lcom/shadow/feature/subject/SubjectScreenKt;
+Lcom/shadow/feature/browser/BrowserScreenKt;
+Lcom/shadow/feature/link/LinkScreenKt;
+Lcom/shadow/feature/knowledge/KnowledgeScreenKt;
+Lcom/shadow/feature/arsenal/ArsenalScreenKt;
 Lcom/shadow/allthings/ui/components/DigitalLifeCoreKt;
 Lorg/json/JSONObject;
