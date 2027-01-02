@@ -64,6 +64,35 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `Compose 与控制器层不再直连 AppGraph，改走注入运行时`() {
+        val activity = read("app/src/main/java/com/shadow/allthings/ui/MainActivity.kt")
+        assertFalse("MainActivity 不得直连 AppGraph", activity.contains("AppGraph"))
+        assertTrue("MainActivity 必须注入 ShadowRuntime", activity.contains("@Inject") && activity.contains("lateinit var appRuntime: ShadowRuntime"))
+        assertTrue("根部必须提供 CompositionLocal", activity.contains("CompositionLocalProvider(LocalShadowRuntime provides appRuntime)"))
+        assertTrue("启动装配必须走注入运行时", activity.contains("appRuntime.init("))
+
+        for (rel in listOf(
+            "ui/components/ModelBrainSection.kt",
+            "ui/components/SensesConsole.kt"
+        )) {
+            val src = read("app/src/main/java/com/shadow/allthings/${rel}")
+            assertFalse("$rel 不得直连 AppGraph", src.contains("AppGraph"))
+            assertTrue("$rel 必须从 CompositionLocal 读取运行时", src.contains("LocalShadowRuntime.current"))
+        }
+
+        val backup = read("app/src/main/java/com/shadow/allthings/ui/controllers/BackupController.kt")
+        assertFalse("BackupController 不得直连 AppGraph", backup.contains("AppGraph"))
+        assertTrue("BackupController 必须为 Hilt 单例类", backup.contains("@Singleton") && backup.contains("@Inject constructor("))
+        assertFalse("BackupController 不得再是全局 object", backup.contains("object BackupController"))
+        assertTrue("ShadowViewModel 必须注入备份控制器", vm().contains("lateinit var backupController"))
+
+        val acceptance = read("app/src/main/java/com/shadow/allthings/diagnostics/DeviceAcceptanceCenter.kt")
+        assertFalse("DeviceAcceptanceCenter 不得直连 AppGraph", acceptance.contains("AppGraph"))
+        assertTrue("探查器必须接收注入运行时", acceptance.contains("fun default(") && acceptance.contains("runtime?.ready"))
+        assertTrue("ViewModel 必须把运行时传入验收中心", vm().contains("DeviceAcceptanceCenter(appRuntime)"))
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

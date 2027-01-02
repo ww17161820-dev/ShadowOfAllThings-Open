@@ -112,6 +112,10 @@ class ShadowViewModel @Inject constructor(
     private val appRuntime: ShadowRuntime
 ) : AndroidViewModel(app) {
 
+    /** 批次 F3：备份控制器改为 Hilt 注入的 @Singleton 类，不再静态读全局单例。 */
+    @Inject
+    lateinit var backupController: com.shadow.allthings.ui.controllers.BackupController
+
     var bootError by mutableStateOf<String?>(null)
         private set
 
@@ -4095,7 +4099,7 @@ class ShadowViewModel @Inject constructor(
             busyLabel = "导出本地加密备份…"
             val res = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val token = com.shadow.allthings.ui.controllers.BackupController.exportEncrypted(passphrase)
+                    val token = backupController.exportEncrypted(passphrase)
                     val app = getApplication<Application>()
                     app.contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(token.toByteArray(Charsets.UTF_8))
@@ -4124,7 +4128,7 @@ class ShadowViewModel @Inject constructor(
                     val app = getApplication<Application>()
                     val token = app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
                         ?: error("无法读取备份文件")
-                    com.shadow.allthings.ui.controllers.BackupController.restoreFromEncrypted(token, passphrase)
+                    backupController.restoreFromEncrypted(token, passphrase)
                 }.getOrElse { "❌ 导入失败：${it.message}" }
             }
             busyLabel = null
@@ -7500,7 +7504,7 @@ class ShadowViewModel @Inject constructor(
         acceptanceExportPath = ""
         appendShadow("🧪 启动设备验收中心：正在运行 10 条全链路自检…")
         viewModelScope.launch {
-            val center = com.shadow.allthings.diagnostics.DeviceAcceptanceCenter()
+            val center = com.shadow.allthings.diagnostics.DeviceAcceptanceCenter(appRuntime)
             val report = withContext(Dispatchers.IO) { runCatching { center.runAll() }.getOrNull() }
             acceptanceRunning = false
             if (report == null) {
@@ -7524,7 +7528,7 @@ class ShadowViewModel @Inject constructor(
             appendShadow("⚠️ 请先运行一次设备自检再导出报告。")
             return
         }
-        val center = com.shadow.allthings.diagnostics.DeviceAcceptanceCenter()
+        val center = com.shadow.allthings.diagnostics.DeviceAcceptanceCenter(appRuntime)
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
         val file = java.io.File(getApplication<Application>().filesDir, "diagnostics/device_acceptance_$stamp.txt")
         // 落盘属于 IO：协程切到 Dispatchers.IO，避免原实现 runBlocking 在主线程阻塞 UI（主线程耗时阻塞隐患）

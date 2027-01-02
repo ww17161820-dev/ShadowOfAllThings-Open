@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.app.Activity
@@ -33,12 +33,17 @@ import androidx.activity.viewModels
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import androidx.fragment.app.FragmentActivity
 import com.shadow.allthings.ui.theme.ShadowTheme
 import com.shadow.allthings.vision.ScreenCaptureService
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+
+    /** 批次 F3：构造注入运行时，不再静态读取全局单例。 */
+    @Inject
+    lateinit var appRuntime: ShadowRuntime
 
     companion object {
         /** 输入法把用户那句话带回主界面时使用。 */
@@ -102,8 +107,11 @@ class MainActivity : FragmentActivity() {
         // onCreate 只做两件事：铺纯黑首帧 + 把装配推迟到首帧之后。
         // 这里绝不触碰数据库 / Keystore / Python / OpenCV / 语音引擎。
         setContent {
-            ShadowTheme {
-                SafeBootWrapper(vm, this)
+            // 批次 F3：Compose 层统一从 CompositionLocal 读取注入的运行时
+            androidx.compose.runtime.CompositionLocalProvider(LocalShadowRuntime provides appRuntime) {
+                ShadowTheme {
+                    SafeBootWrapper(vm, this)
+                }
             }
         }
         vm.requestScreenPermission = { requestScreenCapture() }
@@ -225,15 +233,15 @@ class MainActivity : FragmentActivity() {
     private fun SafeBootWrapper(vm: ShadowViewModel, activity: MainActivity) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
             val ready = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { com.shadow.allthings.core.AppGraph.init(activity.applicationContext) }
-                com.shadow.allthings.core.AppGraph.ready
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { appRuntime.init(activity.applicationContext) }
+                appRuntime.ready
             }
             if (ready) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { vm.onGraphReady() }
                     .onFailure { vm.reportBootError(it) }
             } else {
                 vm.reportBootErrorText(
-                    com.shadow.allthings.core.AppGraph.bootErrors.joinToString("\n")
+                    appRuntime.bootErrors.joinToString("\n")
                         .ifBlank { "核心存储未能初始化" }
                 )
             }
@@ -250,7 +258,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         vm.onAppForeground(false)
         // 会话结束：一次性临时内容用完即焚
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { if (com.shadow.allthings.core.AppGraph.ready) com.shadow.allthings.core.AppGraph.chats.clearSession() }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { if (appRuntime.ready) appRuntime.chats.clearSession() }
         // 第 27 卡：长视频解析索引只在内存，退后台即用完即焚
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("MainActivity") { com.shadow.allthings.vision.VideoTimelineAnalyzer.clear() }
         super.onStop()

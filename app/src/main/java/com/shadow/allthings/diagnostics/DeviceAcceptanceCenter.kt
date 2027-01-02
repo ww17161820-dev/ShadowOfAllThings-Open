@@ -9,6 +9,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import com.shadow.allthings.BuildConfig
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.automation.A11ySelfRepair
 import com.shadow.allthings.automation.AccessibilityBridge
 import com.shadow.allthings.automation.AxSnapshotBuilder
@@ -28,9 +29,10 @@ import java.util.Locale
  * 统一写入 ErrorCenter、AutomationEventBus 与 LivingSoul 时间线；支持本地离线报告导出，零联网。
  */
 class DeviceAcceptanceCenter(
-    private val probes: List<DeviceAcceptanceProbe> = DeviceAcceptanceProbes.default(),
+    private val runtime: ShadowRuntime? = null,
+    private val probes: List<DeviceAcceptanceProbe> = DeviceAcceptanceProbes.default(runtime),
     private val clock: () -> Long = { System.currentTimeMillis() },
-    private val auditSink: (AcceptanceResult) -> Unit = { DeviceAcceptanceAudit.record(it) }
+    private val auditSink: (AcceptanceResult) -> Unit = { DeviceAcceptanceAudit.record(it, runtime) }
 ) {
     private val lock = Any()
     private var last: AcceptanceReport? = null
@@ -86,7 +88,7 @@ class DeviceAcceptanceCenter(
 }
 
 object DeviceAcceptanceAudit {
-    fun record(result: AcceptanceResult) {
+    fun record(result: AcceptanceResult, runtime: ShadowRuntime? = null) {
         ErrorCenter.recordMessage(
             category = "DeviceAcceptance",
             action = result.requestId,
@@ -101,9 +103,9 @@ object DeviceAcceptanceAudit {
                 detail = result.evidence
             )
         }
-        if (runCatching { com.shadow.allthings.core.AppGraph.ready }.getOrDefault(false)) {
+        if (runtime != null && runCatching { runtime.ready }.getOrDefault(false)) {
             runCatching {
-                com.shadow.allthings.core.AppGraph.living.soul.record(
+                runtime.living.soul.record(
                     organ = com.shadow.allthings.living.WorldOrgan.BODY,
                     kind = "acceptance",
                     summary = "设备验收[${result.id}] ${result.status.label}：${result.chain}",
@@ -123,7 +125,11 @@ object DeviceAcceptanceAudit {
 /** 10 条链路的真实探查器；未连接/无权限/不支持时如实 SKIP/FAIL，绝不伪造 PASS。 */
 object DeviceAcceptanceProbes {
 
-    fun default(contextProvider: () -> Context? = { runCatching { com.shadow.allthings.core.AppGraph.appContextOrNull() }.getOrNull() }): List<DeviceAcceptanceProbe> {
+    fun default(
+        runtime: ShadowRuntime? = null,
+        contextProvider: (() -> Context?)? = null
+    ): List<DeviceAcceptanceProbe> {
+        val ctxProvider: () -> Context? = contextProvider ?: { runCatching { runtime?.appContext }.getOrNull() }
         fun probe(id: String, chain: String, block: () -> ProbeOutcome) = object : DeviceAcceptanceProbe {
             override val id: String = id
             override val chain: String = chain
@@ -131,23 +137,23 @@ object DeviceAcceptanceProbes {
         }
         return listOf(
             probe("ACC-01", "冷启动与记忆恢复") {
-                val ready = runCatching { com.shadow.allthings.core.AppGraph.ready }.getOrDefault(false)
+                val ready = runCatching { runtime?.ready == true }.getOrDefault(false)
                 if (!ready) {
-                    ProbeOutcome(AcceptanceStatus.FAIL, "AppGraph 未就绪，启动握手尚未完成", "等待启动完成或查看 ErrorCenter")
+                    ProbeOutcome(AcceptanceStatus.FAIL, "核心运行时未就绪，启动握手尚未完成", "等待启动完成或查看 ErrorCenter")
                 } else {
-                    val events = runCatching { com.shadow.allthings.core.AppGraph.living.soul.events().size }.getOrDefault(0)
-                    val lastSaved = runCatching { com.shadow.allthings.core.AppGraph.soulStore.lastSavedAt() }.getOrDefault(0L)
+                    val events = runCatching { runtime?.living?.soul?.events()?.size ?: 0 }.getOrDefault(0)
+                    val lastSaved = runCatching { runtime?.soulStore?.lastSavedAt() ?: 0L }.getOrDefault(0L)
                     val phase = runCatching { com.shadow.allthings.core.GlobalUiStateHub.current.phase.name }.getOrDefault("UNKNOWN")
                     val body = runCatching { com.shadow.allthings.core.GlobalUiStateHub.current.bodySummary }.getOrDefault("")
                     ProbeOutcome(
                         AcceptanceStatus.PASS,
-                        "AppGraph 就绪；灵魂事件 $events 条；记忆落盘时间戳 $lastSaved；UI 相位 $phase；$body",
+                        "核心运行时就绪；灵魂事件 $events 条；记忆落盘时间戳 $lastSaved；UI 相位 $phase；$body",
                         if (lastSaved == 0L) "尚未落盘，可点「立即落盘」后再验证恢复" else ""
                     )
                 }
             },
             probe("ACC-02", "权限引导（无障碍/悬浮窗/通知/电池白名单/自启动）") {
-                val ctx = contextProvider() ?: return@probe ProbeOutcome(
+                val ctx = ctxProvider() ?: return@probe ProbeOutcome(
                     AcceptanceStatus.SKIP, "无 Android Context，跳过权限探查", "在真机应用内运行验收"
                 )
                 val a11y = runCatching { AccessibilityBridge.isReady() }.getOrDefault(false)
@@ -259,7 +265,7 @@ object DeviceAcceptanceProbes {
                 }
             },
             probe("ACC-06", "USB 授权/打开/写入/回读") {
-                val usb = runCatching { com.shadow.allthings.core.AppGraph.usb }.getOrNull()
+                val usb = runCatching { runtime?.usb }.getOrNull()
                     ?: return@probe ProbeOutcome(AcceptanceStatus.SKIP, "USB 桥未初始化（需真机启动）", "在真机应用内运行验收")
                 val devices = runCatching { usb.list() }.getOrDefault(emptyList())
                 if (devices.isEmpty()) {
@@ -299,7 +305,7 @@ object DeviceAcceptanceProbes {
                 }
             },
             probe("ACC-07", "BLE 扫描/连接/读写/断连重连") {
-                val ble = runCatching { com.shadow.allthings.core.AppGraph.ble }.getOrNull()
+                val ble = runCatching { runtime?.ble }.getOrNull()
                     ?: return@probe ProbeOutcome(AcceptanceStatus.SKIP, "BLE 桥未初始化（需真机启动）", "在真机应用内运行验收")
                 if (!runCatching { ble.hasPermission() }.getOrDefault(false)) {
                     return@probe ProbeOutcome(AcceptanceStatus.FAIL, "缺少蓝牙扫描/连接权限", "授予附近设备/蓝牙权限后重试")
@@ -336,7 +342,7 @@ object DeviceAcceptanceProbes {
                 )
             },
             probe("ACC-08", "蓝牙 HID / 红外 / 传感器 / Shizuku") {
-                val ctx = contextProvider() ?: return@probe ProbeOutcome(
+                val ctx = ctxProvider() ?: return@probe ProbeOutcome(
                     AcceptanceStatus.SKIP, "无 Android Context，无法检查硬件子系统", "在真机应用内运行验收"
                 )
                 val hub = NativeSensorAndHardwareHub(ctx)
@@ -345,7 +351,7 @@ object DeviceAcceptanceProbes {
                 val ir = all.firstOrNull { it.kind.name == "INFRARED" }
                 val irReady = ir?.state?.name == "READY"
                 val shizuku = runCatching { ShizukuBridge.state(ctx) }.getOrDefault(ShizukuBridge.State.NOT_INSTALLED)
-                val hidState = runCatching { com.shadow.allthings.core.AppGraph.btHid?.state?.name }.getOrNull().orEmpty().ifBlank { "未初始化" }
+                val hidState = runCatching { runtime?.btHid?.state?.name }.getOrNull().orEmpty().ifBlank { "未初始化" }
                 val hidReady = hidState == "CONNECTED" || hidState == "REGISTERED"
                 val readyParts = buildList {
                     if (sensorReady > 0) add("传感器 $sensorReady 项就绪")
@@ -365,7 +371,7 @@ object DeviceAcceptanceProbes {
                 }
             },
             probe("ACC-09", "MQTT / Modbus TCP / CH9329 / ESP32-S3 串口") {
-                val mqttConnected = runCatching { com.shadow.allthings.core.AppGraph.mqtt?.connected == true }.getOrDefault(false)
+                val mqttConnected = runCatching { runtime?.mqtt?.connected == true }.getOrDefault(false)
                 val modbusOk = runCatching {
                     val frame = ModbusCrc.appendCrc(byteArrayOf(0x01, 0x03, 0x00, 0x00, 0x00, 0x01))
                     ModbusCrc.verify(frame) && ModbusCrc.crc16(frame, 0, frame.size - 2) > 0

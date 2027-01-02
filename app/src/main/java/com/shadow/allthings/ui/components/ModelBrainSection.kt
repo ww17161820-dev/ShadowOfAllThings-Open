@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shadow.allthings.automation.MobileCommandTranspiler
 import com.shadow.allthings.automation.TranspiledHttpRunner
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
+import com.shadow.allthings.ui.LocalShadowRuntime
 import com.shadow.allthings.core.CapabilityTruthRegistry
 import com.shadow.allthings.dialog.ModelBrain
 import com.shadow.allthings.dialog.NativeBrainRuntime
@@ -58,12 +59,13 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun ModelBrainSection() {
-    if (!AppGraph.ready) {
+    val rt = LocalShadowRuntime.current
+    if (!rt.ready) {
         SectionCard("大小脑 · 端侧模型", "启动尚未完成，稍后再打开本面板。")
         return
     }
     val scope = rememberCoroutineScope()
-    val settings = AppGraph.settings
+    val settings = rt.settings
     val spec = ModelGovernance.qwen06b
     var enabled by remember { mutableStateOf(settings.modelBrainEnabled) }
     var endpoint by remember { mutableStateOf(settings.modelBaseUrl) }
@@ -73,7 +75,7 @@ fun ModelBrainSection() {
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("待检测") }
-    var weights by remember { mutableStateOf(AppGraph.modelInstaller.state(spec)) }
+    var weights by remember { mutableStateOf(rt.modelInstaller.state(spec)) }
 
     SectionCard("大小脑 · 端侧模型（外置按需下载）", null) {
         Text(
@@ -88,7 +90,7 @@ fun ModelBrainSection() {
                     ModelInstaller.State.READY -> "已下载"
                     ModelInstaller.State.PARTIAL -> "下载中断（半成品未落地）"
                     ModelInstaller.State.NOT_INSTALLED -> "未下载"
-                }}｜最近路由：${(AppGraph.brain as? ModelBrain)?.lastRoute() ?: "本地规则"}",
+                }}｜最近路由：${(rt.brain as? ModelBrain)?.lastRoute() ?: "本地规则"}",
             color = ShadowGreen, fontSize = 9.5.sp, lineHeight = 14.sp
         )
         Spacer(Modifier.height(8.dp))
@@ -127,12 +129,12 @@ fun ModelBrainSection() {
                 status = "下载中：先校验地址与 SHA-256，再逐字节校验落地"
                 scope.launch {
                     val outcome = withContext(Dispatchers.IO) {
-                        AppGraph.modelInstaller.download(spec, downloadUrl.trim(), pinned.trim()) { done, total ->
+                        rt.modelInstaller.download(spec, downloadUrl.trim(), pinned.trim()) { done, total ->
                             progress = if (total > 0) "已下载 ${done / 1024 / 1024}MB / ${total / 1024 / 1024}MB"
                             else "已下载 ${done / 1024 / 1024}MB"
                         }
                     }
-                    weights = AppGraph.modelInstaller.state(spec)
+                    weights = rt.modelInstaller.state(spec)
                     status = if (outcome.ok) "下载完成：SHA-256 校验通过，已落地 ${outcome.bytes / 1024 / 1024}MB"
                     else "失败（${outcome.code}）：${outcome.detail}"
                     busy = false
@@ -140,8 +142,8 @@ fun ModelBrainSection() {
             }
             PanelBtn("卸载权重", ShadowMuted) {
                 if (busy) return@PanelBtn
-                val removed = AppGraph.modelInstaller.delete(spec)
-                weights = AppGraph.modelInstaller.state(spec)
+                val removed = rt.modelInstaller.delete(spec)
+                weights = rt.modelInstaller.state(spec)
                 status = if (removed) "已删除本地权重（磁盘占用释放）" else "本地没有可删除的权重"
             }
         }
@@ -193,7 +195,8 @@ fun ModelBrainSection() {
 /** 本机 .gguf 扫描与一键装配（借鉴 Operit LlamaProvider 的本地模型发现与头文件校验）。 */
 @Composable
 private fun LocalGgufSection() {
-    if (!AppGraph.ready) return
+    val rt = LocalShadowRuntime.current
+    if (!rt.ready) return
     val scope = rememberCoroutineScope()
     var models by remember { mutableStateOf(emptyList<com.shadow.allthings.model.LocalGgufModel>()) }
     var note by remember { mutableStateOf("扫描手机 Download / 私有目录里的 .gguf 多模态权重（8GB 预算分级）") }
@@ -207,7 +210,7 @@ private fun LocalGgufSection() {
                 busy = true
                 scope.launch {
                     note = withContext(Dispatchers.IO) {
-                        val found = com.shadow.allthings.model.LocalGgufLoader.scan(AppGraph.appContext)
+                        val found = com.shadow.allthings.model.LocalGgufLoader.scan(rt.appContext)
                         models = found
                         if (found.isEmpty()) "未发现 .gguf 文件（可把权重放进 Download 目录后重扫）"
                         else "发现 ${found.size} 个 .gguf：\n" + found.take(6).joinToString("\n") { "· ${it.summary}" }
@@ -224,11 +227,12 @@ private fun LocalGgufSection() {
                     scope.launch {
                         note = withContext(Dispatchers.IO) {
                             com.shadow.allthings.model.LocalGgufLoader.install(
-                                AppGraph.appContext, lm, pair.second
+                                rt.appContext, lm, pair.second
                             ) { progress -> note = progress }.fold(
                                 onSuccess = { loaded ->
-                                    AppGraph.localGgufOverride =
+                                    rt.setLocalGgufOverride(
                                         com.shadow.allthings.model.LocalGgufLoader.runtimeOf(loaded)
+                                    )
                                     loaded.summary
                                 },
                                 onFailure = { "装配失败：${it.message}" }
@@ -250,13 +254,14 @@ private fun LocalGgufSection() {
  */
 @Composable
 private fun CapabilityTruthSection() {
-    if (!AppGraph.ready) {
+    val rt = LocalShadowRuntime.current
+    if (!rt.ready) {
         SectionCard("能力真实性 · 技能转译", "启动尚未完成，稍后再打开本面板。")
         return
     }
     val scope = rememberCoroutineScope()
     val prefs = remember {
-        AppGraph.appContext.getSharedPreferences("omni_truth_ui", android.content.Context.MODE_PRIVATE)
+        rt.appContext.getSharedPreferences("omni_truth_ui", android.content.Context.MODE_PRIVATE)
     }
     var result by remember { mutableStateOf(prefs.getString("last_result", "尚未自检").orEmpty()) }
     var at by remember { mutableStateOf(prefs.getLong("last_at", 0L)) }
@@ -285,7 +290,7 @@ private fun CapabilityTruthSection() {
                 if (busy) return@PanelBtn
                 busy = true
                 scope.launch {
-                    val text = withContext(Dispatchers.IO) { runTruthAudit() }
+                    val text = withContext(Dispatchers.IO) { runTruthAudit(rt) }
                     val now = System.currentTimeMillis()
                     prefs.edit().putString("last_result", text).putLong("last_at", now).apply()
                     result = text
@@ -311,12 +316,12 @@ private fun CapabilityTruthSection() {
             scope.launch {
                 val (name, outcome) = withContext(Dispatchers.IO) {
                     val items = runCatching {
-                        AppGraph.dex.search(query.trim(), null, 30).map { it.name to it.body }
+                        rt.dex.search(query.trim(), null, 30).map { it.name to it.body }
                     }.getOrDefault(emptyList())
                     val sandbox = com.shadow.allthings.automation.VirtualLinuxSandbox.forAppFiles(
-                        AppGraph.appContext.filesDir
+                        rt.appContext.filesDir
                     )
-                    com.shadow.allthings.automation.SkillRunEngine.runFirst(AppGraph.appContext, items, sandbox)
+                    com.shadow.allthings.automation.SkillRunEngine.runFirst(rt.appContext, items, sandbox)
                 }
                 val text = "「$name」" + outcome.render()
                 prefs.edit().putString("last_query", query).putString("last_run", text).apply()
@@ -328,14 +333,14 @@ private fun CapabilityTruthSection() {
 }
 
 /** 真实自检：注册表比对 + SkillDex 抽样转译 + 原生内核探针，三段都给出真实结论。 */
-private fun runTruthAudit(): String {
+private fun runTruthAudit(rt: ShadowRuntime): String {
     val audit = CapabilityTruthRegistry.audit()
-    val cards = runCatching { AppGraph.dex.search("", null, 120) }.getOrDefault(emptyList())
+    val cards = runCatching { rt.dex.search("", null, 120) }.getOrDefault(emptyList())
     val stats = MobileCommandTranspiler.classify(cards.map { it.name to it.body })
     val kernel = NativeBrainRuntime.diagnose(
-        java.io.File(AppGraph.appContext.filesDir, "models"),
+        java.io.File(rt.appContext.filesDir, "models"),
         ModelGovernance.qwen06b.fileName,
-        AppGraph.appContext
+        rt.appContext
     )
     return buildString {
         append(CapabilityTruthRegistry.summary())

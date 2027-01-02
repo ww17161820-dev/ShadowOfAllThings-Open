@@ -44,6 +44,14 @@ class ShadowRuntime @Inject constructor(
     val ready: Boolean
         get() = AppGraph.ready
 
+    /** 启动装配入口（异步首帧后执行）：UI 不再直接触碰 AppGraph.init。 */
+    fun init(context: Context) {
+        AppGraph.init(context)
+    }
+
+    val modelInstaller: com.shadow.allthings.model.ModelInstaller
+        get() = AppGraph.modelInstaller
+
     val bootErrors: List<String>
         get() = AppGraph.bootErrors
 

@@ -23,7 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.ui.LocalShadowRuntime
 import com.shadow.allthings.core.CapabilityGuard
 import com.shadow.allthings.perception.PerceptionHub
 import com.shadow.allthings.ui.theme.ShadowCyan
@@ -50,7 +50,8 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun SensesConsole() {
-    if (!AppGraph.ready) {
+    val rt = LocalShadowRuntime.current
+    if (!rt.ready) {
         Text("感官控制台：启动尚未完成，稍后再打开。", color = ShadowMuted, fontSize = 9.5.sp, modifier = Modifier.padding(6.dp))
         return
     }
@@ -84,7 +85,7 @@ fun SensesConsole() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SenseBtn("武装反射（用模板库图标）", ShadowGreen) {
                 status = runCatching {
-                    ReflexRuntime.arm(AppGraph.templates)
+                    ReflexRuntime.arm(rt.templates)
                 }.getOrElse { "武装失败：${it.javaClass.simpleName} ${it.message.orEmpty()}" }
             }
             SenseBtn("关闭反射", ShadowMuted) {

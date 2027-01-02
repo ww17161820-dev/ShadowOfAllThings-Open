@@ -15,7 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 崩溃诊断页。跑在独立进程 `:crash`，不依赖 AppGraph / 数据库 / Compose / 任何第三方库，
+ * 崩溃诊断页。跑在独立进程 `:crash`，不依赖全局图 / 数据库 / Compose / 任何第三方库，
  * 只用最原始的系统控件把堆栈直接画到屏幕上，确保"闪退"变成"看得见的报错"。
  */
 class CrashActivity : Activity() {

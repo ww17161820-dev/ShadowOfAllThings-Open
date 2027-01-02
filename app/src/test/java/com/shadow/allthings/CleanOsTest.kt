@@ -174,7 +174,7 @@ class CleanOsTest {
         val boot = activity.substringAfter("private fun SafeBootWrapper")
             .substringBefore("override fun onResume")
         assertTrue(boot.contains("Dispatchers.IO"))
-        assertTrue(boot.contains("AppGraph.init"))
+        assertTrue(boot.contains("appRuntime.init"))
         val vm = src("ui/ShadowViewModel.kt")
         assertTrue(vm.contains("pendingSendAfterReady"))
         assertTrue(vm.contains("本地核心预热中，已排队"))
