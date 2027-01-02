@@ -18,6 +18,29 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / "app/src/main/java/com/shadow/allthings"
 
+
+def module_main_dirs():
+    """批次 F2：源码按模块分布（app / core:* / feature:*），扫描与定位必须跨模块。"""
+    dirs = [MAIN]
+    for group in ("core", "feature"):
+        g = ROOT / group
+        if not g.is_dir():
+            continue
+        for m in sorted(g.iterdir()):
+            for sub in ("src/main/java/com/shadow/allthings", "src/main/kotlin/com/shadow/allthings"):
+                d = m / sub
+                if d.is_dir():
+                    dirs.append(d)
+    return dirs
+
+
+def resolve_in_modules(rel: str):
+    for d in module_main_dirs():
+        cand = d / rel
+        if cand.exists():
+            return cand
+    return None
+
 # 自检 / 契约 / 架构声明类文件：这些文件里出现内核名不算「生产调用」
 CONTRACT_HINTS = (
     "Architecture", "Policy", "Contract", "Stack", "ShadowApp.kt",
@@ -98,7 +121,7 @@ def is_contract(path: Path) -> bool:
 
 
 def main() -> int:
-    files = list(MAIN.rglob("*.kt"))
+    files = [p for d in module_main_dirs() for p in d.rglob("*.kt")]
     contents = {p: p.read_text(encoding="utf-8", errors="ignore") for p in files}
     problems = []
 
@@ -123,7 +146,9 @@ def main() -> int:
     print("\n=== 2. 开源/黑科技能力对标（手机上已跑通的能力须有我方落点）===")
     print(f"{'开源/黑科技能力':<42} 我方落点")
     for anchor, rel in OSS_PARITY.items():
-        p = ROOT / "app/src/main/java/com/shadow/allthings" / rel
+        p = resolve_in_modules(rel)
+        if p is None:
+            p = ROOT / "app/src/main/java/com/shadow/allthings" / rel
         if not p.exists():
             p = ROOT / rel
         ok = p.exists()

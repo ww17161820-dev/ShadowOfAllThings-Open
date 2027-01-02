@@ -20,3 +20,4 @@ includeBuild("build-logic")
 rootProject.name = "ShadowOfAllThings"
 include(":app")
 include(":core:designsystem")
+include(":core:model")

@@ -77,4 +77,26 @@ class ModuleArchitectureGuardTest {
         val coreModule = read("core/designsystem/build.gradle.kts")
         assertFalse("core:designsystem 不得引入 Hilt（表现层保持纯函数式）", coreModule.contains("hilt"))
     }
+
+    @Test
+    fun `core model 必须是纯 Kotlin 模块且零 Android 依赖`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :core:model", settings.contains("include(\":core:model\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :core:model", app.contains("implementation(project(\":core:model\"))"))
+        val model = read("core/model/build.gradle.kts")
+        assertTrue("model 模块必须走 shadow.jvm.library", model.contains("id(\"shadow.jvm.library\")"))
+        assertFalse("model 模块不得是 Android 模块", model.contains("shadow.android.library"))
+        val root = repoRoot()
+        for (f in listOf("Models.kt", "OecdTaxonomy.kt", "RetryPolicy.kt", "TextTokens.kt", "AuthorityPolicy.kt")) {
+            assertTrue(
+                "$f 必须物理位于 core:model",
+                File(root, "core/model/src/main/kotlin/com/shadow/allthings/data/$f").isFile
+            )
+            assertFalse(
+                "$f 不得回流 app 模块",
+                File(root, "app/src/main/java/com/shadow/allthings/data/$f").exists()
+            )
+        }
+    }
 }

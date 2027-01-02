@@ -25,5 +25,9 @@ gradlePlugin {
             id = "shadow.android.library"
             implementationClass = "ShadowAndroidLibraryPlugin"
         }
+        register("shadowJvmLibrary") {
+            id = "shadow.jvm.library"
+            implementationClass = "ShadowJvmLibraryPlugin"
+        }
     }
 }
