@@ -151,7 +151,10 @@ fun SubjectScreen(vm: ShadowViewModel) {
                             )
                         }
                     }
-                    items(vm.messages) { msg -> MessageBubble(msg) }
+                    items(
+                        items = vm.messages,
+                        key = { msg -> messageKey(msg) }
+                    ) { msg -> MessageBubble(msg) }
                     if (vm.thinking) {
                         item {
                             Row(
@@ -219,48 +222,8 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     )
                 }
 
-                // 一级只留一条发丝线 + 一行输入 + 两个文字动作：发送 / 更多。
-                Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = vm.input,
-                        onValueChange = { vm.input = it },
-                        modifier = Modifier.weight(1f),
-                        placeholder = { Text("说一句话，我直接去做…", fontSize = 14.sp) },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                        maxLines = 3,
-                        shape = RoundedCornerShape(0.dp),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            imeAction = androidx.compose.ui.text.input.ImeAction.Send
-                        ),
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                            onSend = { vm.send() }
-                        ),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowVoid,
-                            unfocusedContainerColor = ShadowVoid,
-                            focusedIndicatorColor = ShadowHairline,
-                            unfocusedIndicatorColor = ShadowHairline,
-                            cursorColor = ShadowCyan
-                        )
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "发送", color = ShadowCyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { vm.send() }.padding(vertical = 6.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "更多", color = ShadowMuted, fontSize = 13.sp,
-                        modifier = Modifier.clickable { entryDrawer = true }.padding(vertical = 6.dp)
-                    )
-                }
+                // 输入栏拆成独立小组件：按键只重组 ChatInputBar，不再让整页对话树跟着重组。
+                ChatInputBar(vm = vm, onOpenMore = { entryDrawer = true })
                 if (vm.voiceHint != null) {
                     Text(
                         vm.voiceHint!!,
@@ -526,6 +489,57 @@ private fun DigitalTaskCard(vm: ShadowViewModel) {
                 maxLines = 1
             )
         }
+    }
+}
+
+/** 稳定唯一 key：持久消息用数据库 id，临时消息按时间戳+角色+内容摘要派生，避免无 key 导致整表重建。 */
+private fun messageKey(msg: ChatMessage): String =
+    if (msg.id > 0L) "m-${msg.id}" else "t-${msg.ts}-${msg.role}-${msg.content.hashCode()}"
+
+/** 对话输入栏（独立重组作用域）：输入状态变化只影响本组件，不牵引整页对话列表重组。 */
+@Composable
+private fun ChatInputBar(vm: ShadowViewModel, onOpenMore: () -> Unit) {
+    // 一级只留一条发丝线 + 一行输入 + 两个文字动作：发送 / 更多。
+    Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = vm.input,
+            onValueChange = { vm.input = it },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text("说一句话，我直接去做…", fontSize = 14.sp) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            maxLines = 3,
+            shape = RoundedCornerShape(0.dp),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                imeAction = androidx.compose.ui.text.input.ImeAction.Send
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                onSend = { vm.send() }
+            ),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = ShadowVoid,
+                unfocusedContainerColor = ShadowVoid,
+                focusedIndicatorColor = ShadowHairline,
+                unfocusedIndicatorColor = ShadowHairline,
+                cursorColor = ShadowCyan
+            )
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "发送", color = ShadowCyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable { vm.send() }.padding(vertical = 6.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "更多", color = ShadowMuted, fontSize = 13.sp,
+            modifier = Modifier.clickable { onOpenMore() }.padding(vertical = 6.dp)
+        )
     }
 }
 

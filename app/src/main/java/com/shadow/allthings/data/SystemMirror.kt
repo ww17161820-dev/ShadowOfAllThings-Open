@@ -163,7 +163,16 @@ class SystemMirror private constructor(private val db: SQLiteDatabase, val path:
     // ------------------------------------------------------------------ 统计
 
     /** 知识总数始终以只读镜像 knowledge 表实数为准（593,775），杜绝旧元数据口径倒挂。 */
-    fun knowledgeTotal(): Int = scalar("SELECT COUNT(*) c FROM knowledge")
+    /** 59.3 万行 COUNT(*) 结果进程内缓存：源码工程重写·批次A，禁止每次调用都全表重数。 */
+    @Volatile private var knowledgeTotalCache: Int = -1
+
+    fun knowledgeTotal(): Int {
+        val cached = knowledgeTotalCache
+        if (cached >= 0) return cached
+        val counted = scalar("SELECT COUNT(*) c FROM knowledge")
+        knowledgeTotalCache = counted
+        return counted
+    }
 
     fun knowledgeCount(library: KnowledgeLibrary): Int =
         summary("lib_${library.key}")

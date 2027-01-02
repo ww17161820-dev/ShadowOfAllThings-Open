@@ -1798,8 +1798,16 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 首帧之后调用：装配完成再读数据、挂监听。任何异常只记录在启动页，不再闪退。 */
+    /**
+     * 首帧之后调用：装配完成再读数据、挂监听。任何异常只记录在启动页，不再闪退。
+     * 源码工程重写·批次A：整段初始化下沉 Dispatchers.IO，
+     * 首屏后不再有主线程同步查库（chats.recent / devices.all）、读盘（ocrTerms / avatar）与自检。
+     */
     fun onGraphReady() {
+        viewModelScope.launch(Dispatchers.IO) { onGraphReadyInternal() }
+    }
+
+    private fun onGraphReadyInternal() {
         if (!AppGraph.ready) {
             bootError = AppGraph.bootErrors.joinToString("；").ifBlank { "核心存储未就绪" }
             return
@@ -2025,7 +2033,16 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- 对话 ----------
 
+    /**
+     * 对话入口（源码工程重写·批次A）：点击后主线程立即返回，
+     * 话语分析、高危判定、命令分发等整条预处理链路统一下沉到 Dispatchers.Default，
+     * 界面线程不再同步执行重活；状态依旧写回 Compose Snapshot，由界面订阅刷新。
+     */
     fun send(textOverride: String? = null) {
+        viewModelScope.launch(Dispatchers.Default) { sendInternal(textOverride) }
+    }
+
+    private suspend fun sendInternal(textOverride: String? = null) {
         val fixed = com.shadow.allthings.dialog.SpeechFixups.fix((textOverride ?: input).trim())
         // 第 30 卡：口语理解——去口头禅、补全省略主语/动词，自动还原真实意图
         val composed = if (com.shadow.allthings.core.CapabilityGuard.isOn("voice_persona")) {
@@ -3183,11 +3200,19 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 单写线程：聊天记录落库按提交顺序串行写入，避免 SQLCipher 锁竞争与主线程 fsync 卡顿。 */
+    private val chatPersist = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + Dispatchers.IO.limitedParallelism(1)
+    )
+
     private fun appendShadow(text: String) {
         messages = messages + ChatMessage(0, ChatMessage.ROLE_SHADOW, text, System.currentTimeMillis())
         if (AppGraph.ready) {
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.chats.append(ChatMessage.ROLE_SHADOW, text)
+            // 源码工程重写·批次A：SQLCipher 写入移出调用线程（原先在发送/回答路径同步落库）。
+            chatPersist.launch {
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                    AppGraph.chats.append(ChatMessage.ROLE_SHADOW, text)
+                }
             }
         }
     }

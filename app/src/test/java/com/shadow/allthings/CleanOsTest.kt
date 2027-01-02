@@ -72,7 +72,9 @@ class CleanOsTest {
         assertTrue(frame.contains("R.drawable.shadow_consciousness"))
         // 二级入口三件套仍然存在，功能一个不少
         assertTrue(main.contains("＋ 全部功能"))
-        assertTrue(main.contains("navigationBarsPadding()"))
+        // 输入栏已拆成独立重组组件 ChatInputBar，导航栏避让与对话页内嵌关系保持原样
+        assertTrue(main.contains("ChatInputBar(vm = vm"))
+        assertTrue(subject.contains("navigationBarsPadding()"))
         assertTrue(main.contains("vm.toggleHandsFree()"))
         // 清理掉旧杂物：快捷词条、引导卡、状态大块、同步阻塞条、散落小按钮
         assertFalse(main.contains("vm.chips"))

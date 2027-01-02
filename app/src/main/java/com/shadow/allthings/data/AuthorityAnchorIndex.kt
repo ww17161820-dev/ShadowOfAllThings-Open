@@ -43,16 +43,44 @@ object AuthorityAnchorIndex {
     @Volatile
     private var mirror: SystemMirror? = null
 
-    /** 由 ShadowApp 启动时挂载；重复调用无副作用。 */
+    @Volatile
+    private var appContext: Context? = null
+
+    /**
+     * 由 ShadowApp 启动时挂载；重复调用无副作用。
+     * 源码工程重写·批次A：1.28GB 只读镜像的 open 移出冷启动主线程，改由最低优先级线程完成；
+     * 期间若有查询到来，[ensureMirror] 会同步兜底打开，结果绝不缺失，只是不再阻塞首帧。
+     */
     fun attach(context: Context) {
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AuthorityAnchorIndex") {
-            if (mirror == null) mirror = SystemMirror.open(context.applicationContext ?: context)
+        appContext = context.applicationContext ?: context
+        if (mirror != null) return
+        val t = Thread({
+            val ctx = appContext
+            if (ctx != null) {
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AuthorityAnchorIndex") {
+                    if (mirror == null) mirror = SystemMirror.open(ctx)
+                }
+            }
+        }, "authority-anchor-attach").apply {
+            priority = Thread.MIN_PRIORITY
+            isDaemon = true
+        }
+        t.start()
+    }
+
+    private fun ensureMirror(): SystemMirror? {
+        mirror?.let { return it }
+        val ctx = appContext ?: return null
+        return synchronized(this) {
+            mirror ?: com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AuthorityAnchorIndex") {
+                SystemMirror.open(ctx)
+            }.getOrNull()?.also { mirror = it }
         }
     }
 
     private fun rows(sql: String, args: Array<String?> = emptyArray()): List<RoRow> =
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AuthorityAnchorIndex") {
-            mirror?.rawRows(sql, args) ?: emptyList()
+            ensureMirror()?.rawRows(sql, args) ?: emptyList()
         }.getOrDefault(emptyList())
 
     /** 全部官方体系元数据，国内在前、国际在后。 */

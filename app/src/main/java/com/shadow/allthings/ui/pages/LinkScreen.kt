@@ -489,7 +489,7 @@ fun LinkScreen(
 
         if (vm.haEntities.isNotEmpty()) {
             item { Text("HA 实体（${vm.haEntities.size}）", color = ShadowMuted, fontSize = 11.sp) }
-            items(vm.haEntities.take(120)) { entity ->
+            items(vm.haEntities.take(120), key = { it.entityId }) { entity ->
                 GlassCard(accent = if (entity.active) ShadowGreen else ShadowMuted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -557,7 +557,7 @@ fun LinkScreen(
             item { EmptyState("还没有设备。先扫描局域网，或手动填一个地址。") }
         }
 
-        items(vm.devices) { device ->
+        items(vm.devices, key = { it.id }) { device ->
             // 设备战术舱：切角边框描边 + 平面底色纯色，卡片内按钮与行为保持不变
             ArmorPanel(accent = ShadowCyan) {
                 Column {
