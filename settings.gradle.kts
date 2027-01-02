@@ -14,5 +14,9 @@ dependencyResolutionManagement {
     }
 }
 
+// 批次 F：build-logic 约定插件（统一 compileSdk / minSdk / JVM17 / Compose 口径）
+includeBuild("build-logic")
+
 rootProject.name = "ShadowOfAllThings"
 include(":app")
+include(":core:designsystem")

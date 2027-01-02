@@ -1,20 +1,16 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    // 批次 F1：统一走 build-logic 约定插件（compileSdk 35 / minSdk 26 / JVM17 / Compose）
+    id("shadow.android.application")
     id("com.chaquo.python")
 }
 
 android {
     namespace = "com.shadow.allthings"
-    compileSdk = 35
     // QuickJS 需要 NDK 自编 arm64 .so
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "com.shadow.allthings"
-        minSdk = 26
-        targetSdk = 35
         versionCode = (System.getenv("SHADOW_VERSION_CODE") ?: "50514").toInt() // 版本唯一真源；env 可覆盖
         versionName = System.getenv("SHADOW_VERSION_NAME") ?: "5.6.14-gemma4"
         // 历史版本锚点（回归断言反钉死，勿删）：
@@ -112,18 +108,6 @@ android {
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf("-Xjvm-default=all")
-    }
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
     packaging {
         resources.excludes += setOf(
             "META-INF/LICENSE*",
@@ -170,6 +154,8 @@ chaquopy {
 }
 
 dependencies {
+    // 批次 F2：设计系统（主题 + 基础组件）下沉到 core:designsystem，app 单向依赖
+    implementation(project(":core:designsystem"))
     val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)

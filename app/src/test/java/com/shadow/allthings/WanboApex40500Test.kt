@@ -351,7 +351,10 @@ class WanboApex40500Test {
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
         assertTrue(holo.contains("MinimalBackground"))
         assertTrue(holo.contains("MinimalMotionPolicyResolver"))
-        val theme = File(root, "app/src/main/java/com/shadow/allthings/ui/theme/Theme.kt").readText()
+        // 批次 F2：Theme 已下沉到 core:designsystem，按多模块路径定位
+        val theme = listOf("app", "core/designsystem")
+            .map { File(root, "$it/src/main/java/com/shadow/allthings/ui/theme/Theme.kt") }
+            .first { it.isFile }.readText()
         assertTrue(theme.contains("ShadowVoid"))
         assertTrue(theme.contains("darkColorScheme"))
         val manifest = File(root, "app/src/main/AndroidManifest.xml").readText()

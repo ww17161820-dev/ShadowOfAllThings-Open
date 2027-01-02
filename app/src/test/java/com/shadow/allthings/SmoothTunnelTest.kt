@@ -17,8 +17,19 @@ class SmoothTunnelTest {
         return d
     }
 
-    private fun src(rel: String): String =
-        File(repoRoot(), "app/src/main/java/com/shadow/allthings/$rel").readText()
+    // 批次 F2：多模块后源码可能落在 core/* / feature/*，按 app 优先、模块次之的顺序定位
+    private fun src(rel: String): String {
+        val root = repoRoot()
+        val candidates = buildList {
+            add(File(root, "app/src/main/java/com/shadow/allthings/$rel"))
+            listOf("core", "feature").forEach { group ->
+                File(root, group).listFiles()?.sortedBy { it.name }?.forEach {
+                    add(File(it, "src/main/java/com/shadow/allthings/$rel"))
+                }
+            }
+        }
+        return (candidates.firstOrNull { it.isFile } ?: candidates.first()).readText()
+    }
 
     @Test
     fun tunnel_poll_is_tightened_but_bounded() {
