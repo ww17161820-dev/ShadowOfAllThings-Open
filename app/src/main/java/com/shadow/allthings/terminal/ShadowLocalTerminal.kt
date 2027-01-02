@@ -22,7 +22,9 @@ data class TerminalCommandRecord(
     val stdout: String,
     val stderr: String,
     val artifacts: List<TerminalArtifact>,
-    val elapsedMs: Long
+    val elapsedMs: Long,
+    /** 发生时间戳（毫秒），供跨会话按时间排序展示；旧调用方无需传参。 */
+    val at: Long = 0L
 ) {
     val summary: String
         get() = buildString {
@@ -72,10 +74,11 @@ object ShadowLocalTerminal {
     fun history(name: String): List<TerminalCommandRecord> = createOrGetSession(name).history
 
     private fun appendRecord(name: String, record: TerminalCommandRecord) {
+        val stamped = if (record.at > 0L) record else record.copy(at = System.currentTimeMillis())
         synchronized(sessionLock) {
             val cur = createOrGetSession(name)
             sessions[name.trim().ifBlank { "default" }] =
-                cur.copy(history = (cur.history + record).takeLast(100))
+                cur.copy(history = (cur.history + stamped).takeLast(100))
         }
     }
 
@@ -105,7 +108,7 @@ object ShadowLocalTerminal {
     }
 
     /** 真跑 Shell 命令：退出码、stdout、stderr、耗时与落盘产物全部来自真实进程。 */
-    suspend fun runShell(
+    private suspend fun runShellInner(
         command: String,
         sessionName: String = "default",
         workDir: File? = null,
@@ -166,7 +169,7 @@ object ShadowLocalTerminal {
     }
 
     /** 真跑 Python 沙箱并把源码与标准输出落盘，返回真实产物凭据。 */
-    suspend fun runPython(
+    private suspend fun runPythonInner(
         context: Context,
         code: String,
         sessionName: String = "default",
@@ -187,5 +190,59 @@ object ShadowLocalTerminal {
             code.take(400), outcome.ok, outcome.output, outcome.error, artifacts,
             if (outcome.elapsedMs > 0) outcome.elapsedMs else System.currentTimeMillis() - start
         ).also { appendRecord(sessionName, it) }
+    }
+
+    // ===== 批次 C：终端实时态（供聊天内嵌的黑色终端小窗观察） =====
+
+    private val running = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** 当前正在执行的终端/脚本任务数；小窗据此显示「终端运行中」。 */
+    fun runningCount(): Int = running.get()
+
+    /** 跨会话最近的终端记录，按发生时间排序，供 UI 只读展示。 */
+    fun recent(limit: Int = 40): List<TerminalCommandRecord> =
+        sessions.values.asSequence()
+            .flatMap { it.history.asSequence() }
+            .sortedBy { it.at }
+            .toList()
+            .takeLast(limit.coerceIn(1, 200))
+
+    /** 记录一条非 Shell 的真实动作（如工具总线调用），让终端小窗能看到后台在做什么。 */
+    fun note(sessionName: String, text: String, ok: Boolean = true, elapsedMs: Long = 0L) {
+        if (text.isBlank()) return
+        appendRecord(sessionName, TerminalCommandRecord(text.take(400), ok, "", "", emptyList(), elapsedMs))
+    }
+
+    /** 真跑 Shell（带运行计数包装）。 */
+    suspend fun runShell(
+        command: String,
+        sessionName: String = "default",
+        workDir: File? = null,
+        timeoutMs: Long = 30_000L,
+        shellPath: String = "/system/bin/sh",
+        artifactDir: File? = null
+    ): TerminalCommandRecord {
+        running.incrementAndGet()
+        try {
+            return runShellInner(command, sessionName, workDir, timeoutMs, shellPath, artifactDir)
+        } finally {
+            running.decrementAndGet()
+        }
+    }
+
+    /** 真跑 Python（带运行计数包装）。 */
+    suspend fun runPython(
+        context: Context,
+        code: String,
+        sessionName: String = "default",
+        artifactDir: File? = null,
+        timeoutMs: Long = 6_000L
+    ): TerminalCommandRecord {
+        running.incrementAndGet()
+        try {
+            return runPythonInner(context, code, sessionName, artifactDir, timeoutMs)
+        } finally {
+            running.decrementAndGet()
+        }
     }
 }

@@ -216,6 +216,7 @@ object ShadowToolCallBus {
     suspend fun execute(call: ShadowToolCall, deps: ShadowToolDeps): ShadowToolCallResult {
         val q = call.arguments.optString("query", "").trim()
         val limit = call.arguments.optInt("limit", 6).coerceIn(1, 20)
+        val startedAt = System.currentTimeMillis()
         val content = try {
             when (call.name) {
                 "shadow_kb_search" -> if (q.isEmpty()) "FAIL：缺少 query 参数" else deps.kbSearch(q, limit)
@@ -245,7 +246,15 @@ object ShadowToolCallBus {
         } catch (t: Throwable) {
             "FAIL：工具 ${call.name} 执行异常 ${t.javaClass.simpleName} ${t.message.orEmpty()}"
         }
-        return ShadowToolCallResult(call.id, call.name, !content.startsWith("FAIL"), content)
+        val ok = !content.startsWith("FAIL")
+        // 批次 C：把每次工具调用写进终端小窗，聊天时能直接看到后台真实在做什么
+        com.shadow.allthings.terminal.ShadowLocalTerminal.note(
+            "toolbus",
+            call.name + " " + call.arguments.toString().take(120),
+            ok,
+            System.currentTimeMillis() - startedAt
+        )
+        return ShadowToolCallResult(call.id, call.name, ok, content)
     }
 
     /** 一次完整工具轮次：解析→逐项真实执行→生成标准 tool 消息数组。 */

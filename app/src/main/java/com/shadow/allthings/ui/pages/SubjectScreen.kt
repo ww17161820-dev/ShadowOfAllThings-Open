@@ -172,6 +172,9 @@ fun SubjectScreen(vm: ShadowViewModel) {
 
                 CallAgentStrip(vm)
 
+                // 批次 C：聊天内嵌黑色终端小窗——收起一行状态，点开黑底等宽终端看后台真实执行
+                com.shadow.allthings.ui.components.TerminalWindow(Modifier.fillMaxWidth())
+
                 if (vm.partialText.isNotBlank()) {
                     Text(
                         "🎙 ${vm.partialText}",
@@ -465,7 +468,7 @@ private fun ThinkingChainBar(vm: ShadowViewModel) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                vm.chainTitle,
+                vm.chainTitle.replace("思维链", "深度思考"),
                 color = ShadowMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f)
             )

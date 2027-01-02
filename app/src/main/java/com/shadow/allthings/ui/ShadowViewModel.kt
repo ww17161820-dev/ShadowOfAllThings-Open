@@ -2364,6 +2364,8 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
+                // 批次 C：把工具调用结果接进对话里的「深度思考」步骤展示
+                var toolStepsForChain: List<String> = emptyList()
                 val reply = withContext(Dispatchers.IO) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                         // ToolCall 工具挂载总线：若输入/模型输出含标准工具调用，先真实查 593,775 知识镜像 /
@@ -2372,6 +2374,10 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                         val toolResults = if (deps != null) {
                             com.shadow.allthings.omni.ShadowToolCallBus.runTurn(text, deps)
                         } else emptyList()
+                        toolStepsForChain = toolResults.map { r ->
+                            "🔧 " + r.name + "：" + (if (r.ok) "成功" else "失败") +
+                                " · " + r.content.replace("\n", " ").take(48)
+                        }
                         val toolContext = toolResults.joinToString("\n\n") { "[工具 ${it.name}]\n${it.content}" }
                         val grounded = if (toolContext.isBlank()) text else "$text\n[工具真实执行结果]\n$toolContext"
                         AppGraph.brain.reply(grounded)
@@ -2379,6 +2385,7 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
                         BrainReply("本地主脑异常：${it.message}", ShadowIntent.UNKNOWN)
                     }
                 }
+                if (toolStepsForChain.isNotEmpty()) chainSteps = chainSteps + toolStepsForChain
                 chainSteps = chainSteps + "④ 本地推理生成候选答复（${reply.text.length} 字）"
                 // 数字生命「博士」：把答复拆成任务卡与成功条件，并统一为冷静专业口吻
                 val digitalPlan = DigitalPlanner.plan(
