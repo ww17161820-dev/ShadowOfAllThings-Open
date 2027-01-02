@@ -149,6 +149,7 @@ class ShadowRuntime @Inject constructor(
     lateinit var crossAppMemory: com.shadow.allthings.memory.CrossAppMemoryGraph
     lateinit var tournament: com.shadow.allthings.skill.SkillTournament
     lateinit var world: com.shadow.allthings.world.UiWorldModel
+    lateinit var owm: com.shadow.allthings.world.owm.OwmWorldBrain
     lateinit var searchRouter: com.shadow.allthings.search.SearchRouter
     lateinit var promotion: com.shadow.allthings.knowledge.KnowledgePromotion
     // v2.3.0 全能博士 · 四层记忆 / 自进化模板 / MCP 终端总线 / 自主网页研究
@@ -808,6 +809,9 @@ class ShadowRuntime @Inject constructor(
                     world.save()
                 }
             }, "shadow-world-scan").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+        }
+        step("OwmWorldBrain") {
+            owm = com.shadow.allthings.world.owm.OwmWorldBrain.fromContext(appContext)
         }
         step("SearchRouter") {
             searchRouter = buildSearchRouter()

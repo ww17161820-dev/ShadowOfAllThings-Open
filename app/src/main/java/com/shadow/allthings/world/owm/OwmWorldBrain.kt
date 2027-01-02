@@ -1,0 +1,168 @@
+package com.shadow.allthings.world.owm
+
+import android.content.Context
+import com.shadow.allthings.automation.ScreenSnapshot
+import java.io.File
+
+/**
+ * 世界大脑门面（OWM：操作世界模型）：把「原语词典 + 状态表 + 置信校准 + 探索 + 反思」合成一个可挂载服务。
+ *
+ *  · 只做状态级推断：`(状态哈希, 原语签名, 动作) → 下一状态哈希`，不做像素级生成；
+ *  · L1 在线学习：[observe] 每次真实动作回写状态表、校准置信度、记下成功/失败教训；
+ *  · L2 结构更新：[updateLexicon] 热换词典（校验失败拒绝、旧版留 .bak 可回滚）；
+ *  · L3 类生命行为：[act] 自己决定「利用还是探索」、[plan] 目标路径、[forget] 遗忘曲线、
+ *    [reflection] 失败两次即避开、成功即撤销；
+ *  · 没有把握时返回 `abstained=true`（承认不知道），不硬猜。
+ */
+class OwmWorldBrain(
+    val lexicon: UiPrimitiveLexicon,
+    val table: OwmStateTable,
+    val confidence: OwmConfidence,
+    val explorer: OwmExplorer = OwmExplorer(lexicon),
+    val reflection: OwmReflectionStore = OwmReflectionStore()
+) {
+
+    /** 把一屏抽象成原语签名。 */
+    fun signatureOf(snapshot: ScreenSnapshot): PrimitiveSignature = lexicon.classify(snapshot.elements)
+
+    /** L1：观察一次真实动作（从 from 状态、执行 action、到达 to 状态），回写状态表并更新校准与教训。 */
+    @Synchronized
+    fun observe(
+        from: ScreenSnapshot,
+        action: String,
+        to: ScreenSnapshot,
+        ok: Boolean,
+        now: Long = System.currentTimeMillis(),
+        note: String = ""
+    ): OwmPrediction? {
+        if (from.packageName.isBlank() || to.packageName.isBlank() || action.isBlank()) return null
+        val sig = lexicon.classify(from.elements)
+        val prev = table.edge(from.packageName, from.fingerprint, sig.hash, action)
+        val raw = confidence.score(prev?.success ?: 0, prev?.failure ?: 0)
+        table.record(from.packageName, from.fingerprint, sig.hash, action, to.fingerprint, ok, now)
+        confidence.observe(raw, ok)
+        if (ok) {
+            reflection.forgive(from.packageName, sig.hash, action)
+        } else {
+            reflection.reflect(from.packageName, sig.hash, action, note, now)
+        }
+        return predict(from, action, now)
+    }
+
+    /** 预测下一步：不给 action 时在全部候选动作里挑最稳的一个。 */
+    @Synchronized
+    fun predict(
+        snapshot: ScreenSnapshot,
+        action: String? = null,
+        now: Long = System.currentTimeMillis()
+    ): OwmPrediction {
+        val sig = lexicon.classify(snapshot.elements)
+        val base = table.predict(snapshot.packageName, snapshot.fingerprint, sig.hash, action, confidence, now)
+        return base.copy(composite = lexicon.matchComposites(sig).firstOrNull()?.id)
+    }
+
+    /** L3：自己决定下一步——先用经验（exploit），没经验就主动探索（explore），都不行就交还用户。 */
+    @Synchronized
+    fun act(
+        snapshot: ScreenSnapshot,
+        action: String? = null,
+        now: Long = System.currentTimeMillis()
+    ): ExploreDecision {
+        val sig = lexicon.classify(snapshot.elements)
+        val avoided = reflection.avoided(snapshot.packageName, sig.hash)
+        val decision = explorer.choose(snapshot, table, confidence, action, avoided.keys, now)
+        if (decision.action != null && decision.action in avoided) {
+            return ExploreDecision(
+                null, "abstain", 0.0,
+                "动作 ${decision.action} 已被反思否决，交还用户"
+            )
+        }
+        if (decision.action == null && avoided.isNotEmpty()) {
+            val cands = explorer.candidates(snapshot)
+            if (cands.isNotEmpty() && cands.all { it in avoided }) {
+                return ExploreDecision(
+                    null, "abstain", 0.0,
+                    "候选动作都被反思否决（${cands.first()}），交还用户"
+                )
+            }
+        }
+        return decision
+    }
+
+    /** L3：目标规划——在已知状态表里找一条到目标状态的已知动作序列，没有就返回 null。 */
+    @Synchronized
+    fun plan(snapshot: ScreenSnapshot, targetFingerprint: String, maxHops: Int = 8): List<String>? =
+        table.plan(snapshot.packageName, snapshot.fingerprint, targetFingerprint, maxHops)?.map { it.action }
+
+    /** L3：按遗忘曲线清理（常用的留、偶发的忘），同时过期旧反思。 */
+    @Synchronized
+    fun forget(now: Long = System.currentTimeMillis(), floor: Double = 0.05): Int {
+        val n = table.forget(now, floor)
+        reflection.prune(now)
+        return n
+    }
+
+    /** L2/L3：整份替换词典（校验通过才生效，旧版留 .bak；失败返回 false 且不改现状）。 */
+    @Synchronized
+    fun updateLexicon(json: String): Boolean = lexicon.update(json)
+
+    @Synchronized
+    fun rollbackLexicon(): Boolean = lexicon.rollback()
+
+    @Synchronized
+    fun resetLexicon(): Boolean = lexicon.reset()
+
+    /** 合并导入状态表（外部同步/恢复用），返回合并条数。 */
+    @Synchronized
+    fun mergeStateTable(json: String): Int = table.mergeJson(json)
+
+    @Synchronized
+    fun reload(): Boolean {
+        val a = lexicon.reload()
+        val b = table.load()
+        val c = confidence.load()
+        val d = reflection.load()
+        return a || b || c || d
+    }
+
+    @Synchronized
+    fun save() {
+        table.save()
+        confidence.save()
+        reflection.save()
+    }
+
+    @Synchronized
+    fun load() {
+        table.load()
+        confidence.load()
+        reflection.load()
+    }
+
+    @Synchronized
+    fun stats(): Map<String, Any> = mapOf(
+        "lexiconVersion" to lexicon.version,
+        "lexiconSource" to lexicon.source,
+        "primitives" to lexicon.list().size,
+        "composites" to lexicon.composites().size,
+        "entries" to table.size(),
+        "states" to table.states(),
+        "calibrationSamples" to confidence.samples(),
+        "threshold" to confidence.threshold,
+        "reflections" to reflection.size()
+    )
+
+    companion object {
+        fun fromContext(ctx: Context): OwmWorldBrain {
+            val dir = File(ctx.filesDir, "owm")
+            val brain = OwmWorldBrain(
+                UiPrimitiveLexicon(File(dir, "lexicon.json")),
+                OwmStateTable(File(dir, "state_table.json")),
+                OwmConfidence(File(dir, "confidence.json")),
+                reflection = OwmReflectionStore(File(dir, "reflections.json"))
+            )
+            brain.load()
+            return brain
+        }
+    }
+}
