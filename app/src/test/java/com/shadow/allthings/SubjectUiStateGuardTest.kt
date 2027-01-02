@@ -40,11 +40,17 @@ class SubjectUiStateGuardTest {
         }
     }
 
+    private fun subjectController(): String =
+        read("app/src/main/java/com/shadow/allthings/ui/controllers/SubjectPageController.kt")
+
     @Test
     fun `ViewModel 通过 derivedStateOf 暴露单一 UiState`() {
         val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
-        assertTrue("ViewModel 必须暴露 subjectUiState", vm.contains("val subjectUiState: SubjectUiState by derivedStateOf"))
-        val block = vm.substringAfter("val subjectUiState: SubjectUiState by derivedStateOf").take(1400)
+        assertTrue(
+            "ViewModel 必须暴露 subjectUiState（按控制器投影）",
+            vm.contains("val subjectUiState: SubjectUiState by derivedStateOf { subjectController.uiState() }")
+        )
+        val block = subjectController().substringAfter("fun uiState(): SubjectUiState =").take(1400)
         for (field in listOf(
             "messages = messages", "thinking = thinking", "chainSteps = chainSteps", "chainTitle = chainTitle",
             "chainExpanded = chainExpanded", "digitalTask = digitalTask", "digitalScreenNote = digitalScreenNote",
@@ -58,6 +64,49 @@ class SubjectUiStateGuardTest {
         assertTrue("折叠块切换必须是事件上行方法", vm.contains("fun toggleChainExpanded()"))
         assertTrue("输入变更必须是事件上行方法", vm.contains("override fun onInputChange(value: String)"))
         assertTrue("ViewModel 必须实现 SubjectActions", vm.contains("SubjectActions") && vm.contains("ArsenalActions {"))
+    }
+
+    @Test
+    fun `Subject 页状态与引擎交互已按 feature 边界拆入独立控制器`() {
+        val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+        val ctrl = subjectController()
+        // 页面读取状态必须由控制器持有
+        for (state in listOf(
+            "var messages by mutableStateOf", "var input by mutableStateOf", "var thinking by mutableStateOf",
+            "var partialText by mutableStateOf", "var voiceHint by mutableStateOf",
+            "var chainSteps by mutableStateOf", "var chainExpanded by mutableStateOf",
+            "var chainTitle by mutableStateOf", "var digitalTask by mutableStateOf",
+            "var digitalScreenNote by mutableStateOf", "var handsFreeOn by mutableStateOf",
+            "var councilRoundOpen by mutableStateOf", "var councilCatalogAutoOpen by mutableStateOf",
+            "var universalA11yOpen by mutableStateOf", "var expertCenterOpen by mutableStateOf",
+            "var expertCenterQuery by mutableStateOf", "var expertTeamReport by mutableStateOf",
+            "var expertTeamRunning by mutableStateOf", "var pinnedExpert by mutableStateOf",
+            "var expertPickerOpen by mutableStateOf"
+        )) {
+            assertTrue("Subject 状态必须由控制器持有：$state", ctrl.contains(state))
+        }
+        // 专家域引擎交互必须迁入控制器
+        for (op in listOf(
+            "ExpertCenterRepository(", "searchResident(", "runWorkbench(", "runTeam(", "ExpertWorkbench.Outcome"
+        )) {
+            assertTrue("引擎交互必须迁入控制器：$op", ctrl.contains(op))
+        }
+        // ViewModel 不得残留 Subject 读取状态与专家引擎实现
+        for (leftover in listOf(
+            "var messages by mutableStateOf", "var input by mutableStateOf", "var thinking by mutableStateOf",
+            "var partialText by mutableStateOf", "var voiceHint by mutableStateOf",
+            "var chainSteps by mutableStateOf", "var chainExpanded by mutableStateOf",
+            "var chainTitle by mutableStateOf", "var digitalTask by mutableStateOf",
+            "var digitalScreenNote by mutableStateOf", "var handsFreeOn by mutableStateOf",
+            "var councilRoundOpen by mutableStateOf", "var councilCatalogAutoOpen by mutableStateOf",
+            "var universalA11yOpen by mutableStateOf", "var expertCenterOpen by mutableStateOf",
+            "var expertCenterQuery by mutableStateOf", "var pinnedExpert by mutableStateOf",
+            "var expertPickerOpen by mutableStateOf", "ExpertCenterRepository(", "expertCenterRepo"
+        )) {
+            assertFalse("ViewModel 不得再保留 Subject 实现：$leftover", vm.contains(leftover))
+        }
+        assertTrue("ViewModel 必须通过按页控制器转发", vm.contains("SubjectPageController("))
+        assertTrue("ViewModel 必须转发 SubjectActions", vm.contains("subjectController.toggleChainExpanded()"))
     }
 
     @Test

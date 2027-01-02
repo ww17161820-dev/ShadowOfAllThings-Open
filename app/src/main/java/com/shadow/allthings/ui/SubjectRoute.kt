@@ -134,7 +134,7 @@ private fun CallAgentStrip(vm: ShadowViewModel) {
 @Composable
 private fun ExpertPickerDialog(vm: ShadowViewModel) {
     if (!vm.expertPickerOpen) return
-    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.expertPickerOpen = false }) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.closeExpertPicker() }) {
         var q by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
         var results by androidx.compose.runtime.remember {
             androidx.compose.runtime.mutableStateOf(vm.searchExpertsForPicker(""))
@@ -197,7 +197,7 @@ private fun ExpertPickerDialog(vm: ShadowViewModel) {
             }
             Spacer(Modifier.height(6.dp))
             Text("关闭", color = ShadowMuted, fontSize = 12.sp,
-                modifier = Modifier.clickable { vm.expertPickerOpen = false })
+                modifier = Modifier.clickable { vm.closeExpertPicker() })
         }
     }
 }

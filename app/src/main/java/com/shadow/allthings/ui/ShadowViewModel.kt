@@ -131,23 +131,31 @@ class ShadowViewModel @Inject constructor(
 
     var page by mutableStateOf(Page.SUBJECT)
     var subjectWorldModel by mutableStateOf(false)
-    var messages by mutableStateOf<List<ChatMessage>>(emptyList())
-        private set
-    var input by mutableStateOf("")
+    // 互动主页读取状态由 SubjectPageController 持有（批次 E 第四步），此处仅转发。
+    var messages: List<ChatMessage>
+        get() = subjectController.messages
+        private set(value) { subjectController.messages = value }
+    var input: String
+        get() = subjectController.input
+        set(value) { subjectController.input = value }
     private var pendingSendAfterReady: String? = null
     /** 1.16.6 多轮上下文：最近用户原话，供语义路由指代补全。 */
     private val recentUserQueries = ArrayList<String>()
-    var thinking by mutableStateOf(false)
-        private set
+    var thinking: Boolean
+        get() = subjectController.thinking
+        private set(value) { subjectController.thinking = value }
     var network by mutableStateOf(NetworkSentinel.State(false, "初始化"))
         private set
     var a11yReady by mutableStateOf(false)
         private set
     var voiceListening by mutableStateOf(false)
         private set
-    var partialText by mutableStateOf("")
-    var voiceHint by mutableStateOf<String?>(null)
-        private set
+    var partialText: String
+        get() = subjectController.partialText
+        set(value) { subjectController.partialText = value }
+    var voiceHint: String?
+        get() = subjectController.voiceHint
+        private set(value) { subjectController.voiceHint = value }
     var chips by mutableStateOf(listOf("自检", "查知识库：应用闪退", "扫描局域网"))
         private set
     var logs by mutableStateOf<List<String>>(emptyList())
@@ -227,12 +235,30 @@ class ShadowViewModel @Inject constructor(
             onPersistDemo = { draft -> persistDemoAndSynthesize(draft) }
         )
     }
+
+    /**
+     * 批次 E：按 feature 边界拆 ViewModel 第四步——互动主页（Subject）专属状态控制器。
+     * 对话消息 / 输入框 / 思考态 / 思维链 / 语音提示 / 免提态 / 数字生命任务与观察提示 /
+     * 议会圆桌与目录弹层 / 专家中心与召唤芯片 / 无障碍中心全部读取状态迁入本控制器，
+     * 专家域引擎交互（ExpertCenterRepository 本地目录、runWorkbench、runTeam）一并迁出；
+     * ViewModel 只保留 SubjectActions 转发、发送主链路编排与 hub/语音/议会回调。
+     */
+    private val subjectController: com.shadow.allthings.ui.controllers.SubjectPageController by lazy {
+        com.shadow.allthings.ui.controllers.SubjectPageController(
+            scope = viewModelScope,
+            context = { getApplication<Application>() },
+            runtime = { appRuntime },
+            onShadow = { appendShadow(it) }
+        )
+    }
     private val verifiedActionLoop = VerifiedActionLoop()
     private var digitalSpeakSeq = 0
-    var digitalTask by mutableStateOf<DigitalTask?>(null)
-        private set
-    var digitalScreenNote by mutableStateOf("尚未观察屏幕")
-        private set
+    var digitalTask: DigitalTask?
+        get() = subjectController.digitalTask
+        private set(value) { subjectController.digitalTask = value }
+    var digitalScreenNote: String
+        get() = subjectController.digitalScreenNote
+        private set(value) { subjectController.digitalScreenNote = value }
     var digitalSpeaking by mutableStateOf(false)
         private set
     var digitalAdvice by mutableStateOf("")
@@ -995,8 +1021,9 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- v2.2.0 全平台无障碍六模块（数字生命感官与交互引擎） ----------
     val universalA11y = UniversalA11yEngine()
-    var universalA11yOpen by mutableStateOf(false)
-        private set
+    var universalA11yOpen: Boolean
+        get() = subjectController.universalA11yOpen
+        private set(value) { subjectController.universalA11yOpen = value }
     var universalA11yNote by mutableStateOf("全端无障碍引擎待命")
         private set
     var universalA11yResult by mutableStateOf("")
@@ -1034,88 +1061,44 @@ class ShadowViewModel @Inject constructor(
     }
 
     // ---------- v5.5.0-minimal 万物专家中心（本地目录 + 专家团串行编排） ----------
-    var expertCenterOpen by mutableStateOf(false)
-    var expertCenterQuery by mutableStateOf("")
-    var expertTeamReport by mutableStateOf("")
-        private set
-    var expertTeamRunning by mutableStateOf(false)
-        private set
+    var expertCenterOpen: Boolean
+        get() = subjectController.expertCenterOpen
+        set(value) { subjectController.expertCenterOpen = value }
+    var expertCenterQuery: String
+        get() = subjectController.expertCenterQuery
+        set(value) { subjectController.expertCenterQuery = value }
+    var expertTeamReport: String
+        get() = subjectController.expertTeamReport
+        private set(value) { subjectController.expertTeamReport = value }
+    var expertTeamRunning: Boolean
+        get() = subjectController.expertTeamRunning
+        private set(value) { subjectController.expertTeamRunning = value }
 
 
     // ---------------- 专家芯片：把专家召唤进对话 ----------------
     /** 已召唤进对话的专家；不为空时，用户消息由该专家绑定的真实本地执行器接单。 */
-    var pinnedExpert by mutableStateOf<com.shadow.allthings.core.expert.ExpertEntry?>(null)
-    var expertPickerOpen by mutableStateOf(false)
+    var pinnedExpert: com.shadow.allthings.core.expert.ExpertEntry?
+        get() = subjectController.pinnedExpert
+        set(value) { subjectController.pinnedExpert = value }
+    var expertPickerOpen: Boolean
+        get() = subjectController.expertPickerOpen
+        set(value) { subjectController.expertPickerOpen = value }
 
-    /** 召唤专家进对话（医院式：叫号入会，随时可摘）。 */
-    fun pinExpert(entry: com.shadow.allthings.core.expert.ExpertEntry) {
-        pinnedExpert = entry
-        expertPickerOpen = false
-        appendShadow("🧑‍⚕️ 已召唤「${entry.name}」进对话；绑定能力：${entry.bindingLabel}。接下来你说的话由它的真实本地执行器接单。")
-    }
+    /** 召唤专家进对话（医院式：叫号入会，随时可摘）。实现迁入 SubjectPageController。 */
+    fun pinExpert(entry: com.shadow.allthings.core.expert.ExpertEntry) = subjectController.pinExpert(entry)
 
     /** 摘掉专家芯片，回归主脑接单。 */
-    override fun clearPinnedExpert() {
-        val n = pinnedExpert?.name ?: return
-        pinnedExpert = null
-        appendShadow("「$n」已退出对话，回归主脑接单。")
-    }
+    override fun clearPinnedExpert() = subjectController.clearPinnedExpert()
 
     /** 专家选择器检索（常驻目录，轻量）。 */
     fun searchExpertsForPicker(query: String): List<com.shadow.allthings.core.expert.ExpertEntry> =
-        runCatching { expertCenterRepo.catalog().searchResident(query, limit = 12).map { it.entry } }
-            .getOrDefault(emptyList())
+        subjectController.searchExpertsForPicker(query)
 
-    private fun sendToPinnedExpert(text: String) {
-        val expert = pinnedExpert ?: return
-        messages = messages + ChatMessage(0, ChatMessage.ROLE_USER, "【${expert.name}】$text", System.currentTimeMillis())
-        thinking = true
-        viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching { expertCenterRepo.runWorkbench(expert, text) }.getOrElse {
-                    com.shadow.allthings.core.expert.ExpertWorkbench.Outcome(
-                        false, "工作台异常",
-                        "${it.javaClass.simpleName}: ${it.message.orEmpty().take(120)}",
-                        com.shadow.allthings.core.expert.ExpertEvidence.UNVERIFIED
-                    )
-                }
-            }
-            thinking = false
-            appendShadow("【${expert.name} · ${outcome.executor}】\n${outcome.render()}")
-        }
-    }
+    fun openExpertCenter(query: String = "") = subjectController.openExpertCenter(query)
 
-    private val expertCenterRepo by lazy {
-        com.shadow.allthings.core.expert.ExpertCenterRepository(getApplication(), appRuntime)
-    }
+    override fun closeExpertCenter() = subjectController.closeExpertCenter()
 
-    fun openExpertCenter(query: String = "") {
-        expertCenterQuery = query
-        expertCenterOpen = true
-    }
-
-    override fun closeExpertCenter() {
-        expertCenterOpen = false
-    }
-
-    fun runExpertTeam(goal: String, teamId: String? = null) {
-        val g = goal.trim()
-        if (g.isEmpty()) {
-            expertTeamReport = "请先输入目标，例如：叫测试专家检查应用。"
-            return
-        }
-        if (expertTeamRunning) return
-        expertTeamRunning = true
-        expertTeamReport = "专家团串行执行中…"
-        viewModelScope.launch {
-            val run = withContext(Dispatchers.IO) {
-                runCatching { expertCenterRepo.runTeam(g, teamId) }.getOrNull()
-            }
-            expertTeamReport = run?.report
-                ?: "专家团运行失败：本地目录不可用或执行异常，未执行任何步骤。"
-            expertTeamRunning = false
-        }
-    }
+    fun runExpertTeam(goal: String, teamId: String? = null) = subjectController.runExpertTeam(goal, teamId)
 
     /** 语音/文本指令：打开专家中心、叫某位专家、让专家团干活、搜索专家。未命中返回 false 交回原链路。 */
     private fun handleExpertCommand(raw: String): Boolean {
@@ -1422,63 +1405,37 @@ class ShadowViewModel @Inject constructor(
         private set
     var capabilityNotes by mutableStateOf<Map<String, String>>(emptyMap())
         private set
-    var chainSteps by mutableStateOf<List<String>>(emptyList())
-        private set
-    var chainExpanded by mutableStateOf(false)
-    var chainTitle by mutableStateOf("思维链 · 待命")
-        private set
+    var chainSteps: List<String>
+        get() = subjectController.chainSteps
+        private set(value) { subjectController.chainSteps = value }
+    var chainExpanded: Boolean
+        get() = subjectController.chainExpanded
+        set(value) { subjectController.chainExpanded = value }
+    var chainTitle: String
+        get() = subjectController.chainTitle
+        private set(value) { subjectController.chainTitle = value }
 
     /**
      * 批次 E：Subject 页单一不可变 UiState（状态下流）。
      * 用 derivedStateOf 汇总，只有这些字段真的变化时才产生新值；页面只读它，不再散读零散状态。
      */
-    val subjectUiState: SubjectUiState by derivedStateOf {
-        SubjectUiState(
-            messages = messages,
-            thinking = thinking,
-            chainSteps = chainSteps,
-            chainTitle = chainTitle,
-            chainExpanded = chainExpanded,
-            digitalTask = digitalTask,
-            digitalScreenNote = digitalScreenNote,
-            input = input,
-            partialText = partialText,
-            voiceHint = voiceHint,
-            handsFreeOn = handsFreeOn,
-            councilRoundOpen = councilRoundOpen,
-            councilCatalogAutoOpen = councilCatalogAutoOpen,
-            expertCenterOpen = expertCenterOpen,
-            universalA11yOpen = universalA11yOpen,
-            pinnedExpertName = pinnedExpert?.name,
-            expertPickerOpen = expertPickerOpen
-        )
-    }
+    val subjectUiState: SubjectUiState by derivedStateOf { subjectController.uiState() }
 
     /** 批次 F4：互动主页动作契约实现（事件上行入口）。 */
     override fun send() {
         send(null)
     }
 
-    override fun onInputChange(value: String) {
-        input = value
-    }
+    override fun onInputChange(value: String) = subjectController.onInputChange(value)
 
-    override fun openExpertPicker() {
-        expertPickerOpen = true
-    }
+    override fun openExpertPicker() = subjectController.openExpertPicker()
 
-    override fun closeExpertPicker() {
-        expertPickerOpen = false
-    }
+    override fun closeExpertPicker() = subjectController.closeExpertPicker()
 
-    override fun openExpertCenter() {
-        openExpertCenter("")
-    }
+    override fun openExpertCenter() = subjectController.openExpertCenter("")
 
     /** 批次 E：深度思考折叠块展开/收起（事件上行入口，页面不再直接改状态）。 */
-    override fun toggleChainExpanded() {
-        chainExpanded = !chainExpanded
-    }
+    override fun toggleChainExpanded() = subjectController.toggleChainExpanded()
 
     fun toggleCapability(id: String) {
         val card = com.shadow.allthings.core.CapabilityRegistry.find(id) ?: return
@@ -2156,7 +2113,7 @@ class ShadowViewModel @Inject constructor(
         // 专家芯片：已召唤的专家优先接单，走它绑定的真实本地执行器（不经主脑分流）
         if (pinnedExpert != null) {
             input = ""
-            sendToPinnedExpert(rawText)
+            subjectController.sendToPinnedExpert(rawText)
             return
         }
         // v5.1 阶段 7：数字人条件反射弧 + 全脑工作空间广播（只做观测与遥测，不改变原有业务分支）
@@ -6291,8 +6248,9 @@ class ShadowViewModel @Inject constructor(
         private set
     var councilConfidence by mutableStateOf(0)
         private set
-    var councilRoundOpen by mutableStateOf(false)
-        private set
+    var councilRoundOpen: Boolean
+        get() = subjectController.councilRoundOpen
+        private set(value) { subjectController.councilRoundOpen = value }
     var actionReceiptLog by mutableStateOf<List<String>>(emptyList())
         private set
     var twinFocusNode by mutableStateOf("")
@@ -6347,8 +6305,9 @@ class ShadowViewModel @Inject constructor(
         private set
     var homeStageMode by mutableStateOf("chat")
         private set
-    var councilCatalogAutoOpen by mutableStateOf(false)
-        private set
+    var councilCatalogAutoOpen: Boolean
+        get() = subjectController.councilCatalogAutoOpen
+        private set(value) { subjectController.councilCatalogAutoOpen = value }
 
     override fun openCouncilCatalog() {
         councilCatalogAutoOpen = true
@@ -7548,8 +7507,9 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 免提 / 声纹 / 代聊 / 摄像感知 ----------
 
-    var handsFreeOn by mutableStateOf(com.shadow.allthings.voice.HandsFreeService.running)
-        private set
+    var handsFreeOn: Boolean
+        get() = subjectController.handsFreeOn
+        private set(value) { subjectController.handsFreeOn = value }
     var voiceprintNote by mutableStateOf("未录入声纹")
         private set
     var voiceprintBusy by mutableStateOf(false)
