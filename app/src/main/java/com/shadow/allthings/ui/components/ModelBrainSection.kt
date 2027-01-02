@@ -186,7 +186,60 @@ fun ModelBrainSection() {
             color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp
         )
     }
+    LocalGgufSection()
     CapabilityTruthSection()
+}
+
+/** 本机 .gguf 扫描与一键装配（借鉴 Operit LlamaProvider 的本地模型发现与头文件校验）。 */
+@Composable
+private fun LocalGgufSection() {
+    if (!AppGraph.ready) return
+    val scope = rememberCoroutineScope()
+    var models by remember { mutableStateOf(emptyList<com.shadow.allthings.model.LocalGgufModel>()) }
+    var note by remember { mutableStateOf("扫描手机 Download / 私有目录里的 .gguf 多模态权重（8GB 预算分级）") }
+    var busy by remember { mutableStateOf(false) }
+    SectionCard("本机 .gguf 一键装配", null) {
+        Text(note, color = ShadowCyan, fontSize = 9.5.sp, lineHeight = 14.sp)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PanelBtn(if (busy) "处理中…" else "扫描本机 .gguf", ShadowGreen) {
+                if (busy) return@PanelBtn
+                busy = true
+                scope.launch {
+                    note = withContext(Dispatchers.IO) {
+                        val found = com.shadow.allthings.model.LocalGgufLoader.scan(AppGraph.appContext)
+                        models = found
+                        if (found.isEmpty()) "未发现 .gguf 文件（可把权重放进 Download 目录后重扫）"
+                        else "发现 ${found.size} 个 .gguf：\n" + found.take(6).joinToString("\n") { "· ${it.summary}" }
+                    }
+                    busy = false
+                }
+            }
+            if (models.isNotEmpty()) {
+                PanelBtn("装配推荐主脑", ShadowViolet) {
+                    if (busy) return@PanelBtn
+                    val pair = com.shadow.allthings.model.LocalGgufScanner.selectPair(models)
+                    val lm = pair.first ?: return@PanelBtn
+                    busy = true
+                    scope.launch {
+                        note = withContext(Dispatchers.IO) {
+                            com.shadow.allthings.model.LocalGgufLoader.install(
+                                AppGraph.appContext, lm, pair.second
+                            ) { progress -> note = progress }.fold(
+                                onSuccess = { loaded ->
+                                    AppGraph.localGgufOverride =
+                                        com.shadow.allthings.model.LocalGgufLoader.runtimeOf(loaded)
+                                    loaded.summary
+                                },
+                                onFailure = { "装配失败：${it.message}" }
+                            )
+                        }
+                        busy = false
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**

@@ -236,6 +236,10 @@ object AppGraph {
     lateinit var chain: ActionChainExecutor
     /** 唯一大脑入口：模型可用时由 [ModelBrain] 接管，否则回落 [localBrain]。 */
     lateinit var brain: Brain
+    /** 本机 .gguf 一键加载后的运行时覆盖：设置页装配成功即热切换到用户所选权重。 */
+    @Volatile var localGgufOverride: com.shadow.allthings.dialog.NativeBrainRuntime? = null
+    /** ToolCall 工具挂载总线依赖：593,775 知识 / 24,584 专家 / 官方 SOP / 终端 / UI 真实引擎。 */
+    @Volatile var toolCallDeps: com.shadow.allthings.omni.ShadowToolDeps? = null
     /** 纯规则/知识库兜底大脑，永远可用。 */
     lateinit var localBrain: LocalBrain
     /** 外置权重安装器：只允许下载白名单内且固定 SHA-256 的权重。 */
@@ -804,7 +808,7 @@ object AppGraph {
             brain = ModelBrain(
                 local = localBrain,
                 recall = { query, limit -> knowledge.search(query, limit = limit) },
-                nativeRuntime = { nativeBrain },
+                nativeRuntime = { localGgufOverride ?: nativeBrain },
                 config = {
                     com.shadow.allthings.model.ModelConfig(
                         enabled = settings.modelBrainEnabled,
@@ -820,6 +824,28 @@ object AppGraph {
                         com.shadow.allthings.digital.DigitalPersona.describeSelfModel()
                     }.getOrDefault("")
                 }
+            )
+        }
+        step("ShadowToolCallBus") {
+            toolCallDeps = com.shadow.allthings.omni.ShadowToolDeps.fromRealEngines(
+                mirror = runCatching { com.shadow.allthings.data.SystemMirror.open(appContext) }.getOrNull(),
+                anchors = com.shadow.allthings.data.AuthorityAnchorIndex,
+                catalog = runCatching { com.shadow.allthings.core.expert.ExpertCenterRepository(appContext).catalog() }.getOrNull(),
+                localTerminal = { cmd ->
+                    val rec = com.shadow.allthings.terminal.ShadowLocalTerminal.runShell(
+                        command = cmd,
+                        sessionName = "toolcall",
+                        workDir = java.io.File(appContext.getExternalFilesDir(null), "shadow_terminal")
+                    )
+                    if (rec.ok) rec.summary + "\n" + rec.stdout.take(2000)
+                    else "FAIL：" + rec.stderr
+                },
+                ggufScan = {
+                    val models = com.shadow.allthings.model.LocalGgufLoader.scan(appContext)
+                    if (models.isEmpty()) "本机存储未发现 .gguf 模型"
+                    else models.joinToString("\n") { it.summary }
+                },
+                uiTapText = { com.shadow.allthings.universal.OperitNodeBridge.tapText(it) }
             )
         }
         step("SwarmCoordinator") { swarm = SwarmCoordinator(planner, guard) }

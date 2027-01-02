@@ -2348,7 +2348,17 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val reply = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.brain.reply(text) }.getOrElse {
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                        // ToolCall 工具挂载总线：若输入/模型输出含标准工具调用，先真实查 593,775 知识镜像 /
+                        // 24,584 专家团 / 官方 SOP / 本地终端，再把真实执行结果交给大脑组织答复。
+                        val deps = AppGraph.toolCallDeps
+                        val toolResults = if (deps != null) {
+                            com.shadow.allthings.omni.ShadowToolCallBus.runTurn(text, deps)
+                        } else emptyList()
+                        val toolContext = toolResults.joinToString("\n\n") { "[工具 ${it.name}]\n${it.content}" }
+                        val grounded = if (toolContext.isBlank()) text else "$text\n[工具真实执行结果]\n$toolContext"
+                        AppGraph.brain.reply(grounded)
+                    }.getOrElse {
                         BrainReply("本地主脑异常：${it.message}", ShadowIntent.UNKNOWN)
                     }
                 }
@@ -4324,6 +4334,62 @@ class ShadowViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    // ---------- 本机 .gguf 扫描与一键装配（借鉴 Operit LlamaProvider） ----------
+    var localGgufNote by mutableStateOf("尚未扫描本机 .gguf 权重")
+        private set
+    var localGgufModels by mutableStateOf<List<com.shadow.allthings.model.LocalGgufModel>>(emptyList())
+        private set
+
+    fun scanLocalGguf() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val models = runCatching {
+                com.shadow.allthings.model.LocalGgufLoader.scan(getApplication())
+            }.getOrDefault(emptyList())
+            withContext(Dispatchers.Main) {
+                localGgufModels = models
+                localGgufNote = if (models.isEmpty()) {
+                    "Download / 私有模型目录未发现 .gguf 文件"
+                } else {
+                    "发现 ${models.size} 个 .gguf：\n" + models.take(10).joinToString("\n") { it.summary }
+                }
+            }
+        }
+    }
+
+    fun installLocalGguf(name: String) {
+        val model = localGgufModels.firstOrNull { it.name == name } ?: return
+        if (brainInstalling) return
+        brainInstalling = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val pair = com.shadow.allthings.model.LocalGgufScanner.selectPair(localGgufModels)
+            val mmproj = if (pair.first?.path == model.path) pair.second else null
+            val res = com.shadow.allthings.model.LocalGgufLoader.install(
+                getApplication(), model, mmproj
+            ) { p ->
+                launch(Dispatchers.Main) { localGgufNote = p }
+            }
+            withContext(Dispatchers.Main) {
+                brainInstalling = false
+                localGgufNote = res.fold(
+                    onSuccess = { loaded ->
+                        AppGraph.localGgufOverride = com.shadow.allthings.model.LocalGgufLoader.runtimeOf(loaded)
+                        loaded.summary
+                    },
+                    onFailure = { "装配失败：${it.message}" }
+                )
+                refreshBrainInstallStatus()
+            }
+        }
+    }
+
+    /** 工具页本地终端真跑入口：真实进程 + 真实产物落盘，返回带哈希的结果摘要。 */
+    suspend fun runLocalTerminal(command: String): String =
+        com.shadow.allthings.terminal.ShadowLocalTerminal.runShell(
+            command = command,
+            sessionName = "arsenal",
+            workDir = java.io.File(getApplication<android.app.Application>().getExternalFilesDir(null), "shadow_terminal")
+        ).summary
 
     // ---------- 九大开源全超集补齐：ToolPkg 插件市场 / AppFunctions 协商 / 端侧 delegate 探测 ----------
     var ossParityNote by mutableStateOf("")
