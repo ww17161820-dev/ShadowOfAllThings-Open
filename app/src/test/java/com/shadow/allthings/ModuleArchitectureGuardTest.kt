@@ -128,7 +128,9 @@ class ModuleArchitectureGuardTest {
             // 批次 F4：从 app 下沉的公共类（数据层与多处共用）
             "core/CapabilityGate.kt", "core/HeavyWork.kt", "core/StoragePolicy.kt",
             "diagnostics/ErrorCenter.kt", "automation/ActionCodec.kt", "automation/RelativeSwipe.kt",
-            "security/SkillScanner.kt", "security/LanOnlyPolicy.kt"
+            "security/SkillScanner.kt", "security/LanOnlyPolicy.kt",
+            // 批次 F4：浏览器正文提纯与浏览器 AI 会话桥（纯 Kotlin，为 :feature:browser 解耦做准备）
+            "web/Readability.kt", "core/BrowserAiSession.kt"
         )) {
             assertTrue(
                 "$f 必须物理位于 core:common",
