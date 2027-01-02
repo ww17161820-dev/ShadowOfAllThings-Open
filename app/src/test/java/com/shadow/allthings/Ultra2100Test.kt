@@ -219,7 +219,7 @@ class Ultra2100Test {
         assertTrue(card.defaultOn)
         assertTrue(card.title.contains("3D"))
 
-        val probe = CapabilityProbe.test("spatial_3d", ContextWrapper(null))
+        val probe = CapabilityProbe.test("spatial_3d", ContextWrapper(null), com.shadow.allthings.core.ShadowRuntime(ContextWrapper(null)))
         assertTrue("第 35 卡探针失败：${probe.detail}", probe.ok)
         assertTrue(probe.detail.contains("程序化网格"))
         assertEquals(CapabilityRegistry.all.size, CapabilityRegistry.all.map { it.id }.toSet().size)

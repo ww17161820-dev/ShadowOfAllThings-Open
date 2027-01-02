@@ -9,9 +9,10 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.core.HeavyWork
 import com.shadow.allthings.core.ShadowApp
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.data.KnowledgeLibrary
 import com.shadow.allthings.data.KnowledgeStage
 import com.shadow.allthings.data.OecdTaxonomy
@@ -42,27 +43,27 @@ object AutoDistiller {
      * 信息蒸馏去重 → 无头仿真预检 → ShadowLab 真机复核（医疗/法律同步权威溯源）→ 增量入库 + 刷新 FTS5。
      * 返回 null 表示本轮条件不满足（未在线 / 高负载 / 未到节流窗口 / 用户关闭自动蒸馏）。
      */
-    fun maybeRunOnNetwork(context: Context, now: Long = System.currentTimeMillis()): String? {
-        if (!AppGraph.ready) return null
-        val settings = AppGraph.settings
+    fun maybeRunOnNetwork(context: Context, runtime: ShadowRuntime, now: Long = System.currentTimeMillis()): String? {
+        if (!runtime.ready) return null
+        val settings = runtime.settings
         if (!settings.distillAutoEnabled) return null
         if (now - settings.lastAutoDistillAt < AUTO_TRACK_INTERVAL_MS) return null
-        val online = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutoDistiller") { AppGraph.network.isOnline() }.getOrDefault(false)
+        val online = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutoDistiller") { runtime.network.isOnline() }.getOrDefault(false)
         if (!online) return null
-        val policy = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutoDistiller") { AppGraph.guard.currentPolicy() }.getOrNull()
-        val snapshot = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutoDistiller") { AppGraph.guard.snapshot() }.getOrNull()
+        val policy = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutoDistiller") { runtime.guard.currentPolicy() }.getOrNull()
+        val snapshot = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutoDistiller") { runtime.guard.snapshot() }.getOrNull()
         if (policy == null || snapshot == null) return null
         if (!policy.allowAutomation) return null
         if (!snapshot.charging && snapshot.batteryPercent <= 20) return null
         if (snapshot.thermalStatus >= 3) return null
 
         settings.lastAutoDistillAt = now
-        AppGraph.memory.audit(
+        runtime.memory.audit(
             "auto-track", "联网空闲自动追新",
-            "七库轮询下一轮（${policy.note}）；网络=${AppGraph.network.state.value.label}"
+            "七库轮询下一轮（${policy.note}）；网络=${runtime.network.state.value.label}"
         )
         // force=true：联网空闲即追新，不再要求充电（充电铁律只约束夜间定时蒸馏）
-        return run(context, force = true)
+        return run(context, runtime, force = true)
     }
 
     /** 按轮转序号为某个库规划主题；纯函数，便于单测锁定。 */
@@ -82,12 +83,12 @@ object AutoDistiller {
      * 真跑一轮。[force] 为 true 时忽略充电条件（用户在设置里手动点「立即蒸馏」）。
      * 返回人类可读结果；失败会明确写出原因，不返回"成功"字样。
      */
-    fun run(context: Context, force: Boolean = false): String {
+    fun run(context: Context, runtime: ShadowRuntime, force: Boolean = false): String {
         if (!force && !Dreamkeeper.isCharging(context)) return "未在充电，按休眠铁律跳过本次自动蒸馏。"
-        if (!AppGraph.ready) return "装配未就绪，无法自动蒸馏。"
+        if (!runtime.ready) return "装配未就绪，无法自动蒸馏。"
 
         val libraries = KnowledgeLibrary.entries
-        val rotation = AppGraph.settings.distillRotation
+        val rotation = runtime.settings.distillRotation
         val library = libraries[((rotation % libraries.size) + libraries.size) % libraries.size]
         val stage = KnowledgeStage.of(rotation % 4 + 1)
         val plan = planFor(library, stage, rotation)
@@ -96,8 +97,8 @@ object AutoDistiller {
             KnowledgeDistiller(
                 collector = WikipediaCollector(),
                 verifier = ShadowLabVerifier(),
-                sink = KnowledgeSink(AppGraph.knowledge) { action, detail ->
-                    AppGraph.memory.audit("auto-distill", action, detail)
+                sink = KnowledgeSink(runtime.knowledge) { action, detail ->
+                    runtime.memory.audit("auto-distill", action, detail)
                 }
             ).run(plan)
         }
@@ -105,7 +106,7 @@ object AutoDistiller {
         if (failure != null) {
             val message = "自动蒸馏异常：${failure.message ?: failure.javaClass.simpleName}" +
                 "（已留审计，未写入任何条目）"
-            AppGraph.memory.audit(
+            runtime.memory.audit(
                 "自动蒸馏异常",
                 "${library.label} · ${stage.label} → ${failure.javaClass.simpleName}: ${failure.message}"
             )
@@ -114,18 +115,18 @@ object AutoDistiller {
         }
         val report = outcome.getOrThrow()
 
-        AppGraph.settings.distillRotation = (rotation + 1) % (libraries.size * 4)
+        runtime.settings.distillRotation = (rotation + 1) % (libraries.size * 4)
 
         val detail = "自动蒸馏（${library.label} · ${stage.label}）：${report.summary}"
         if (report.collected == 0) {
             // 采集为 0 说明网络或来源不可达：暂停自动任务，不遮盖失败
-            AppGraph.settings.distillAutoEnabled = false
-            AppGraph.memory.audit("自动蒸馏暂停", "${library.label} 本轮采集为 0，已自动暂停后续自动蒸馏")
+            runtime.settings.distillAutoEnabled = false
+            runtime.memory.audit("自动蒸馏暂停", "${library.label} 本轮采集为 0，已自动暂停后续自动蒸馏")
             notify(context, "自动蒸馏已暂停", "${library.label} 本轮采集为 0，请检查网络后手动恢复")
             Log.w(TAG, detail)
             return "自动蒸馏已暂停：${library.label} 本轮采集为 0（网络或来源不可达），任务已停止并留痕。"
         }
-        AppGraph.memory.audit("自动蒸馏", detail)
+        runtime.memory.audit("自动蒸馏", detail)
         notify(context, "自动蒸馏完成", detail)
         Log.i(TAG, detail)
         return detail
@@ -175,11 +176,12 @@ object AutoDistiller {
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val pending = goAsync()
-            AppGraph.scope.launch(HeavyWork.dispatcher) {
+            val runtime = runtimeFrom(context)
+            runtime.scope.launch(HeavyWork.dispatcher) {
                 try {
-                    if (AppGraph.safeInit(context)) run(context, force = false)
+                    if (runtime.ensureInit(context)) run(context, runtime, force = false)
                 } finally {
-                    schedule(context, AppGraph.settings.distillAutoEnabled)
+                    schedule(context, runtime.settings.distillAutoEnabled)
                     pending.finish()
                 }
             }

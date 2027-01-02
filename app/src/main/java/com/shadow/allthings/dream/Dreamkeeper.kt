@@ -12,9 +12,10 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.shadow.allthings.automation.ActionCodec
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.core.HeavyWork
 import com.shadow.allthings.core.ShadowApp
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.MistakeEntry
@@ -70,14 +71,14 @@ object Dreamkeeper {
      * 真跑一遍复盘。[force] 为 true 时忽略充电条件（用户在设置里手动点"立即复盘"）。
      * 返回人类可读的复盘报告。
      */
-    fun run(context: Context, force: Boolean = false): String {
+    fun run(context: Context, runtime: ShadowRuntime, force: Boolean = false): String {
         if (!force && !isCharging(context)) return "未在充电，按休眠铁律跳过本次梦境复盘。"
-        if (!AppGraph.ready) return "装配未就绪，无法复盘。"
+        if (!runtime.ready) return "装配未就绪，无法复盘。"
         // 2.0.4：充电静默窗口内顺带跑一次全系统自我体检与免疫自愈（12 小时节流，低优先级）
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("Dreamkeeper") {
-            com.shadow.allthings.diagnostics.SelfAuditAndHealEngine.maybeRunOnChargingIdle(context)
+            com.shadow.allthings.diagnostics.SelfAuditAndHealEngine.maybeRunOnChargingIdle(context, runtime)
         }.onFailure { Log.w(TAG, "自我体检调度失败", it) }
-        val lessons = analyze(AppGraph.memory.mistakes())
+        val lessons = analyze(runtime.memory.mistakes())
         if (lessons.isEmpty() && !com.shadow.allthings.core.CapabilityGuard.isOn("skill_tournament")) {
             return "错题本是空的，今晚没有需要反思的失败。"
         }
@@ -87,21 +88,21 @@ object Dreamkeeper {
         // 战绩优胜劣汰：低胜率且失败样本足够的技能卡，夜间复盘时真实淘汰
         if (com.shadow.allthings.core.CapabilityGuard.isOn("skill_tournament")) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("Dreamkeeper") {
-                val tournament = AppGraph.tournament
+                val tournament = runtime.tournament
                 val weak = tournament.weak(threshold = 0.25, minUses = 5)
                 var pruned = 0
-                val cards = AppGraph.memory.skills()
+                val cards = runtime.memory.skills()
                 weak.forEach { stat ->
                     val card = cards.firstOrNull { it.id == stat.id || it.name == stat.name }
                     if (card != null && card.failCount >= 5 && card.reliability < 20) {
-                        AppGraph.db.exec("DELETE FROM skills WHERE id=?", arrayOf(card.id))
+                        runtime.db.exec("DELETE FROM skills WHERE id=?", arrayOf(card.id))
                         pruned++
                     }
                 }
                 lines.add("· 战绩复盘：${tournament.reviewSummary()}" + if (pruned > 0) "；已淘汰 $pruned 张" else "")
                 // SkillForge 夜间回放锦标赛：候选技能必须「回放可验证 + 步骤不膨胀」才准入库
                 val forged = com.shadow.allthings.data.SkillForge.forgeAll(
-                    AppGraph.dex.search("", limit = 200), limit = 60
+                    runtime.dex.search("", limit = 200), limit = 60
                 )
                 val survivors = com.shadow.allthings.data.SkillForge.tournament(forged) { candidate ->
                     candidate.steps.isNotEmpty() &&
@@ -110,9 +111,9 @@ object Dreamkeeper {
                 }
                 var promoted = 0
                 survivors.forEach { candidate ->
-                    val exists = AppGraph.memory.skills().any { it.name == candidate.name }
+                    val exists = runtime.memory.skills().any { it.name == candidate.name }
                     if (!exists) {
-                        AppGraph.memory.saveSkill(
+                        runtime.memory.saveSkill(
                             name = candidate.name,
                             goal = candidate.goal,
                             keywords = candidate.keywords,
@@ -130,7 +131,7 @@ object Dreamkeeper {
         lessons.forEach { lesson ->
             lines.add("· ${lesson.goal}（失败 ${lesson.hits} 次）：${lesson.advice}")
             if (lesson.patch == "wait" || lesson.patch == "vision") {
-                val cards = AppGraph.memory.skills().filter {
+                val cards = runtime.memory.skills().filter {
                     it.goal == lesson.goal || it.name.contains(lesson.goal) || lesson.goal.contains(it.name)
                 }
                 cards.forEach { card ->
@@ -144,7 +145,7 @@ object Dreamkeeper {
                         } else false
                     }
                     if (changed) {
-                        AppGraph.db.exec(
+                        runtime.db.exec(
                             "UPDATE skills SET steps=? WHERE id=?",
                             arrayOf(ActionCodec.encode(steps), card.id)
                         )
@@ -202,11 +203,12 @@ object Dreamkeeper {
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val pending = goAsync()
-            AppGraph.scope.launch(HeavyWork.dispatcher) {
+            val runtime = runtimeFrom(context)
+            runtime.scope.launch(HeavyWork.dispatcher) {
                 try {
-                    if (AppGraph.safeInit(context)) run(context, force = false)
+                    if (runtime.ensureInit(context)) run(context, runtime, force = false)
                 } finally {
-                    schedule(context, AppGraph.settings.dreamEnabled)
+                    schedule(context, runtime.settings.dreamEnabled)
                     pending.finish()
                 }
             }

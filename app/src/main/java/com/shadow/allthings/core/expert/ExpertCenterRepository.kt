@@ -12,7 +12,7 @@ import java.io.File
  *  - 本地保存收藏、最近使用、用户自定义专家（JSON 导入导出）与高危动作审计；
  *  - 专家团执行时把真实工具调用限制在专家白名单内，高危动作在编排层已拦截为「待你确认」。
  */
-class ExpertCenterRepository(private val context: Context) {
+class ExpertCenterRepository(private val context: Context, private val runtime: com.shadow.allthings.core.ShadowRuntime) {
 
     private val prefs by lazy {
         context.getSharedPreferences("omni_expert_center", Context.MODE_PRIVATE)
@@ -166,7 +166,7 @@ class ExpertCenterRepository(private val context: Context) {
      * 调用方应在 IO 线程执行；未执行成功会如实返回原因，不假装完成。
      */
     suspend fun runWorkbench(entry: ExpertEntry, input: String): ExpertWorkbench.Outcome {
-        val outcome = ExpertWorkbench.run(context, entry, input)
+        val outcome = ExpertWorkbench.run(context, runtime, entry, input)
         appendAudit(
             "专家工作台「${entry.name}」${entry.bindingLabel} 输入「${input.take(30).replace('\n', ' ')}」→ " +
                 (if (outcome.ok) "已执行" else "未执行成功") + "（${outcome.executor}）"
@@ -176,7 +176,7 @@ class ExpertCenterRepository(private val context: Context) {
 
     /** 全体专家大会诊：全库画像按议题召回入席，每位以真实执行器回执陈述；写本地审计。 */
     suspend fun runGrandConsultation(query: String): ExpertWorkbench.Outcome {
-        val outcome = ExpertWorkbench.runGrandConsultation(context, query)
+        val outcome = ExpertWorkbench.runGrandConsultation(context, runtime, query)
         appendAudit(
             "全体专家大会诊「" + query.take(30).replace('\n', ' ') + "」→ " +
                 (if (outcome.ok) "已召开" else "未成会") + "（" + outcome.executor + "）"
@@ -200,7 +200,7 @@ class ExpertCenterRepository(private val context: Context) {
             runBlocking { ToolRegistry.execute(tool, arg = g.take(80), confirmed = false) }
         }
         val workbench: (ExpertEntry, String) -> ExpertWorkbench.Outcome = { expert, g ->
-            runBlocking { ExpertWorkbench.run(context, expert, g) }
+            runBlocking { ExpertWorkbench.run(context, runtime, expert, g) }
         }
         val run = ExpertOrchestrator.run(goal, catalog, teamId, executor, workbench)
         val pending = run.steps.filter { it.requiresConfirm }

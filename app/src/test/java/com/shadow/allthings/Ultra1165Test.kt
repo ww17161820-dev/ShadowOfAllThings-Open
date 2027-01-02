@@ -207,7 +207,7 @@ class Ultra1165Test {
         val (ok, detail) = OmniDisciplineLab.probeAll()
         assertTrue("探针失败：$detail", ok)
         assertTrue(detail.contains("24/24"))
-        val probe = CapabilityProbe.test("discipline_lab", android.content.ContextWrapper(null))
+        val probe = CapabilityProbe.test("discipline_lab", android.content.ContextWrapper(null), com.shadow.allthings.core.ShadowRuntime(android.content.ContextWrapper(null)))
         assertTrue(probe.ok)
         assertTrue(probe.detail.contains("24/24"))
     }

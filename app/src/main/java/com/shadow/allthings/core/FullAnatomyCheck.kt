@@ -406,7 +406,7 @@ object FullAnatomyCheck {
                 return@forEach
             }
             val probe = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FullAnatomyCheck") {
-                withTimeoutOrNull(10_000) { withContext(Dispatchers.IO) { CapabilityProbe.test(card.id, context) } }
+                withTimeoutOrNull(10_000) { withContext(Dispatchers.IO) { CapabilityProbe.test(card.id, context, runtime) } }
             }.getOrNull()
             add(
                 AnatomyItem(

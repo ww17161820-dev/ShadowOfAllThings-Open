@@ -1,10 +1,11 @@
 package com.shadow.allthings.core.expert
 
+import com.shadow.allthings.core.ShadowRuntime
+
 import android.content.Context
 import com.shadow.allthings.automation.SkillRunEngine
 import com.shadow.allthings.automation.ToolRegistry
 import com.shadow.allthings.automation.VirtualLinuxSandbox
-import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.core.CapabilityProbe
 import com.shadow.allthings.core.CapabilityRegistry
 import com.shadow.allthings.data.CareerCardRepository
@@ -125,11 +126,12 @@ object ExpertWorkbench {
      * 召回不到 / 执行失败都如实标注，不伪造席位、不伪造结论。绝不接云端。
      */
     /** 全体专家大会诊：供专家中心一键召开；所有入席专家用真实执行器回执陈述。 */
-    suspend fun runGrandConsultation(context: Context, query: String): Outcome =
-        grandConsultation(context, query.trim().ifBlank { "请就当前目标给出跨领域判断与行动方案" }, System.currentTimeMillis())
+    suspend fun runGrandConsultation(context: Context, runtime: ShadowRuntime, query: String): Outcome =
+        grandConsultation(context, runtime, query.trim().ifBlank { "请就当前目标给出跨领域判断与行动方案" }, System.currentTimeMillis())
 
     private suspend fun grandConsultation(
         context: Context,
+        runtime: ShadowRuntime,
         query: String,
         started: Long
     ): Outcome {
@@ -160,7 +162,7 @@ object ExpertWorkbench {
         val entryByName = LinkedHashMap<String, ExpertEntry>()
         detail.append("【专家议员 · 全库召回实跑 ").append(picked.size).append(" 席】\n")
         for ((idx, e) in picked.withIndex()) {
-            val o = runCatching { run(context, e, query) }.getOrElse {
+            val o = runCatching { run(context, runtime, e, query) }.getOrElse {
                 Outcome(false, "工作台异常", "${it.javaClass.simpleName}: ${it.message.orEmpty().take(80)}",
                     ExpertEvidence.UNVERIFIED)
             }
@@ -205,7 +207,7 @@ object ExpertWorkbench {
             for (p in debatable) {
                 val entry = entryByName[p.expertName] ?: continue
                 val prompt = CouncilDebate.debatePrompt(p, positions, query)
-                val rerun = runCatching { run(context, entry, prompt) }.getOrElse {
+                val rerun = runCatching { run(context, runtime, entry, prompt) }.getOrElse {
                     Outcome(false, "复跑异常", it.message.orEmpty().take(80), ExpertEvidence.UNVERIFIED)
                 }
                 val rev = CouncilDebate.revise(p, rerun)
@@ -267,7 +269,7 @@ object ExpertWorkbench {
     }
 
     /** 工作台执行：输入任务 → 真实本地执行器 → 回执/失败原因。调用方需在 IO 线程。 */
-    suspend fun run(context: Context, entry: ExpertEntry, input: String): Outcome {
+    suspend fun run(context: Context, runtime: ShadowRuntime, entry: ExpertEntry, input: String): Outcome {
         val started = System.currentTimeMillis()
         val binding = entry.binding
         val task = input.trim()
@@ -278,7 +280,7 @@ object ExpertWorkbench {
         }
         when (binding.kind) {
             ExpertBindingKind.CAPABILITY -> {
-                val probe = CapabilityProbe.test(binding.targetId, context)
+                val probe = CapabilityProbe.test(binding.targetId, context, runtime)
                 val title = CapabilityRegistry.all.firstOrNull { it.id == binding.targetId }?.title ?: binding.targetId
                 return Outcome(
                     ok = probe.ok,
@@ -364,7 +366,7 @@ object ExpertWorkbench {
 
             ExpertBindingKind.CAREER_SCRIPT -> {
                 val id = binding.targetId.toLong()
-                val repo = if (AppGraph.ready && AppGraph.careersReady) AppGraph.careers else CareerCardRepository(context)
+                val repo = if (runtime.ready && runtime.careersReady) runtime.careers else CareerCardRepository(context)
                 val card = repo.detail(id)
                     ?: com.shadow.allthings.core.evolution.EvolutionCareerBridge.store(context).find(id)?.let {
                         // v5.6.6 进化职业卡：新职业自动挂靠卡（id 9,000,000+），PythonRuntime 真跑
@@ -407,11 +409,11 @@ object ExpertWorkbench {
 
             ExpertBindingKind.SKILL_ENGINE -> {
                 val id = binding.targetId.toLong()
-                if (!AppGraph.ready || !AppGraph.dexReady) {
-                    return Outcome(false, "技能执行器", "技能库尚未装配完成（AppGraph.dex 未就绪），本次未执行",
+                if (!runtime.ready || !runtime.dexReady) {
+                    return Outcome(false, "技能执行器", "技能库尚未装配完成（技能库未就绪），本次未执行",
                         ExpertEvidence.UNVERIFIED, System.currentTimeMillis() - started)
                 }
-                val d = AppGraph.dex.detail(id)
+                val d = runtime.dex.detail(id)
                     ?: return Outcome(false, "技能执行器", "技能 #$id 不在本地技能库中", ExpertEvidence.UNVERIFIED,
                         System.currentTimeMillis() - started)
                 if (d.blocked) {
@@ -439,7 +441,7 @@ object ExpertWorkbench {
 
             ExpertBindingKind.COUNCIL -> {
                 val query = task.ifBlank { "请以${entry.name}的视角，给出这个方向最关键的三条判断与行动建议" }
-                return grandConsultation(context, query, started)
+                return grandConsultation(context, runtime, query, started)
             }
 
             ExpertBindingKind.NONE ->

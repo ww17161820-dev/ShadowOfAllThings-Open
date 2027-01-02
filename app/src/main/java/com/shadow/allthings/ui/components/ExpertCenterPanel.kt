@@ -64,7 +64,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ExpertCenterPanel(vm: ShadowViewModel, onClose: () -> Unit) {
     val context = LocalContext.current
-    val repo = remember { ExpertCenterRepository(context.applicationContext) }
+    val appRuntime = com.shadow.allthings.ui.LocalShadowRuntime.current
+    val repo = remember { ExpertCenterRepository(context.applicationContext, appRuntime) }
     var stats by remember { mutableStateOf<ExpertCatalogStats?>(null) }
     var query by remember { mutableStateOf(vm.expertCenterQuery) }
     var mode by remember { mutableStateOf("all") }

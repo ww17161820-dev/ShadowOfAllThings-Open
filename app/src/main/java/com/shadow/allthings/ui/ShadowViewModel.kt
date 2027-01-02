@@ -1010,7 +1010,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     private val expertCenterRepo by lazy {
-        com.shadow.allthings.core.expert.ExpertCenterRepository(getApplication())
+        com.shadow.allthings.core.expert.ExpertCenterRepository(getApplication(), appRuntime)
     }
 
     fun openExpertCenter(query: String = "") {
@@ -1418,7 +1418,7 @@ class ShadowViewModel @Inject constructor(
         capabilityTestingId = id
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.core.CapabilityProbe.test(id, getApplication())
+                com.shadow.allthings.core.CapabilityProbe.test(id, getApplication(), appRuntime)
             }
             capabilityNotes = capabilityNotes + (id to ((if (result.ok) "✓ " else "✗ ") + result.detail))
             capabilityTestingId = null
@@ -1663,7 +1663,7 @@ class ShadowViewModel @Inject constructor(
     fun retryHub() {
         viewModelScope.launch(Dispatchers.IO) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                com.shadow.allthings.core.GlobalUiActions.handshake(getApplication())
+                com.shadow.allthings.core.GlobalUiActions.handshake(getApplication(), appRuntime)
             }
         }
     }
@@ -1798,6 +1798,7 @@ class ShadowViewModel @Inject constructor(
             // 4.0.0：身体读数统一进入唯一权威源（身体快照 + 生命节律相位 + 晨昏反思简报）
             if (appRuntime.ready) {
                 com.shadow.allthings.core.GlobalUiActions.publishBody(
+                    appRuntime,
                     batteryPercent = s.batteryPercent,
                     thermalStatus = s.thermalStatus,
                     charging = s.charging,
@@ -1994,7 +1995,7 @@ class ShadowViewModel @Inject constructor(
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshFfmpeg() }
                 // 五步毫秒级同步：权限服务 + 加密库 + 只读镜像 三路握手，一次灌入全局 StateFlow
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    com.shadow.allthings.core.GlobalUiActions.handshake(getApplication())
+                    com.shadow.allthings.core.GlobalUiActions.handshake(getApplication(), appRuntime)
                     com.shadow.allthings.core.GlobalUiActions.publishMemoryMode()
                     com.shadow.allthings.core.GlobalUiActions.publishAdapterActive(false)
                 }
@@ -2110,7 +2111,7 @@ class ShadowViewModel @Inject constructor(
         val nowA11y = AccessibilityBridge.isReady()
         // 从系统无障碍设置页返回：授权成功瞬间自动变绿并跑一次自检写入【实时执行日志】
         val transition = com.shadow.allthings.ui.controllers.A11yOnboardingController.onResume(wasA11yReady, nowA11y) {
-            val probe = com.shadow.allthings.core.CapabilityProbe.test("a11y_screen", getApplication())
+            val probe = com.shadow.allthings.core.CapabilityProbe.test("a11y_screen", getApplication(), appRuntime)
             (if (probe.ok) "通过：" else "未通过：") + probe.detail
         }
         a11yReady = nowA11y
@@ -2123,7 +2124,7 @@ class ShadowViewModel @Inject constructor(
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             viewModelScope.launch(Dispatchers.IO) {
-                com.shadow.allthings.core.GlobalUiActions.refresh()
+                com.shadow.allthings.core.GlobalUiActions.refresh(appRuntime)
             }
         }
         transition.selfCheckLine?.let { line ->
@@ -4073,6 +4074,7 @@ class ShadowViewModel @Inject constructor(
         )
         // 同一份真实计数只经 GlobalUiActions 单一写锁写入权威源（七库与百科分开记，技能区分预置/自建）
         com.shadow.allthings.core.GlobalUiActions.publishCatalog(
+            appRuntime,
             stats,
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                 appRuntime.memory.skills().size
@@ -5160,7 +5162,7 @@ class ShadowViewModel @Inject constructor(
     /** 技能/职业卡增删后立即回写权威源，六个页面同一帧内更新。 */
     private fun refreshHubCounts() {
         viewModelScope.launch(Dispatchers.IO) {
-            com.shadow.allthings.core.GlobalUiActions.refresh()
+            com.shadow.allthings.core.GlobalUiActions.refresh(appRuntime)
         }
     }
 
@@ -5175,7 +5177,7 @@ class ShadowViewModel @Inject constructor(
         selfAuditReport = "正在扫描镜像 / 加密库 / 无障碍 / 通知 / 事件总线 / 队列 / 技能卡 / 世界模型 / 安全隔离…"
         viewModelScope.launch(Dispatchers.IO) {
             val report = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                com.shadow.allthings.diagnostics.SelfAuditAndHealEngine.run(getApplication(), heal = true)
+                com.shadow.allthings.diagnostics.SelfAuditAndHealEngine.run(getApplication(), appRuntime, heal = true)
             }.getOrNull()
             selfAuditReport = if (report == null) {
                 "自我体检失败：引擎异常（详见诊断包）"
@@ -5539,7 +5541,7 @@ class ShadowViewModel @Inject constructor(
             return "自检：七大知识库 ${appRuntime.knowledge.total()} 条；技能卡 ${appRuntime.memory.skills().size} 张；" +
                 "错题 ${appRuntime.memory.mistakes().size} 条；工具 ${ToolRegistry.tools.size} 项；" +
                 "$screenA11y；$hubA11y；电量 $batteryPercent%（${if (charging) "充电中" else "未充电"}）。\n" +
-                com.shadow.allthings.core.CoreBase.report()
+                com.shadow.allthings.core.CoreBase.report(appRuntime)
         }
 
         override fun cleanUp(): String = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
@@ -5699,7 +5701,7 @@ class ShadowViewModel @Inject constructor(
                 "清空记忆要指纹或密码确认，确认框已经弹出。"
             }
             core.registerSkill("核心底座", listOf("核心底座", "底座自检", "核心能力")) {
-                com.shadow.allthings.core.CoreBase.report()
+                com.shadow.allthings.core.CoreBase.report(appRuntime)
             }
             core.registerSkill("思维链", listOf("思维链", "思考", "推理")) { text ->
                 val target = text
@@ -8452,7 +8454,7 @@ class ShadowViewModel @Inject constructor(
             distillAutoNote = "正在跑一轮自动蒸馏（忽略充电条件）…"
             val text = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    com.shadow.allthings.knowledge.AutoDistiller.run(getApplication(), force = true)
+                    com.shadow.allthings.knowledge.AutoDistiller.run(getApplication(), appRuntime, force = true)
                 }.getOrElse { "自动蒸馏失败：${it.message ?: it.javaClass.simpleName}" }
             }
             distillBusy = false

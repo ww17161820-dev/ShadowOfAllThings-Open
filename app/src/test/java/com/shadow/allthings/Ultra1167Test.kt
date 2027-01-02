@@ -288,7 +288,7 @@ class Ultra1167Test {
         val (ok, detail) = CoreRuntimeProbe.probeAll()
         assertTrue("第34卡探针失败：$detail", ok)
         assertTrue(detail.contains("11/11"))
-        val probe = CapabilityProbe.test("core_runtime_engine", ContextWrapper(null))
+        val probe = CapabilityProbe.test("core_runtime_engine", ContextWrapper(null), com.shadow.allthings.core.ShadowRuntime(ContextWrapper(null)))
         assertTrue(probe.ok)
         assertTrue(probe.detail.contains("11/11"))
     }

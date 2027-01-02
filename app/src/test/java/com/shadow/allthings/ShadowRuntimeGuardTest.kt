@@ -115,6 +115,58 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `核心基础服务与后台入口注入运行时且不再直连 AppGraph`() {
+        val expected = mapOf(
+            "diagnostics/SelfAuditAndHealEngine.kt" to listOf(
+                "suspend fun run(context: Context, runtime: ShadowRuntime, heal: Boolean = true)",
+                "fun collect(runtime: ShadowRuntime, context: Context? = null)",
+                "fun maybeRunOnChargingIdle(context: Context, runtime: ShadowRuntime)"
+            ),
+            "knowledge/AutoDistiller.kt" to listOf(
+                "fun run(context: Context, runtime: ShadowRuntime, force: Boolean = false)",
+                "fun maybeRunOnNetwork(context: Context, runtime: ShadowRuntime"
+            ),
+            "dream/Dreamkeeper.kt" to listOf(
+                "fun run(context: Context, runtime: ShadowRuntime, force: Boolean = false)"
+            ),
+            "core/CoreBase.kt" to listOf(
+                "fun modules(runtime: ShadowRuntime)",
+                "fun report(runtime: ShadowRuntime)",
+                "fun coreChainAvailable(runtime: ShadowRuntime)"
+            ),
+            "core/CapabilityProbe.kt" to listOf(
+                "fun test(id: String, context: Context, runtime: ShadowRuntime)"
+            ),
+            "core/GlobalUiActions.kt" to listOf(
+                "fun readCounts(runtime: ShadowRuntime)",
+                "suspend fun refresh(runtime: ShadowRuntime)",
+                "suspend fun handshake(context: Context, runtime: ShadowRuntime)"
+            ),
+            "core/ShadowRuntimeEntryPoint.kt" to listOf(
+                "fun runtimeFrom(context: Context): ShadowRuntime"
+            ),
+            "workflow/Receivers.kt" to listOf(
+                "val runtime = runtimeFrom(context)",
+                "runtime.ensureInit(context)"
+            ),
+            "core/expert/ExpertCenterRepository.kt" to listOf(
+                "private val runtime: com.shadow.allthings.core.ShadowRuntime"
+            )
+        )
+        for ((rel, needles) in expected) {
+            val src = read("app/src/main/java/com/shadow/allthings/$rel")
+            assertFalse("$rel 不得再直连 AppGraph", src.contains("AppGraph"))
+            for (n in needles) assertTrue("$rel 必须包含注入签名：$n", src.contains(n))
+        }
+        val workbench = read("app/src/main/java/com/shadow/allthings/core/expert/ExpertWorkbench.kt")
+        assertFalse("ExpertWorkbench 不得再直连 AppGraph", workbench.contains("AppGraph"))
+        assertTrue("ExpertWorkbench.run 必须接收注入运行时",
+            workbench.contains("suspend fun run(context: Context, runtime: ShadowRuntime, entry: ExpertEntry, input: String)"))
+        val registry = read("app/src/main/java/com/shadow/allthings/ui/MainActivity.kt")
+        assertTrue(registry.contains("CompositionLocalProvider(LocalShadowRuntime provides appRuntime)"))
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

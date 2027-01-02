@@ -840,7 +840,7 @@ object AppGraph {
             toolCallDeps = com.shadow.allthings.omni.ShadowToolDeps.fromRealEngines(
                 mirror = runCatching { com.shadow.allthings.data.SystemMirror.open(appContext) }.getOrNull(),
                 anchors = com.shadow.allthings.data.AuthorityAnchorIndex,
-                catalog = runCatching { com.shadow.allthings.core.expert.ExpertCenterRepository(appContext).catalog() }.getOrNull(),
+                catalog = runCatching { com.shadow.allthings.core.expert.ExpertCenterRepository(appContext, runtime).catalog() }.getOrNull(),
                 localTerminal = { cmd ->
                     val rec = com.shadow.allthings.terminal.ShadowLocalTerminal.runShell(
                         command = cmd,
@@ -1498,7 +1498,7 @@ object AppGraph {
                         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { engine.drainQueue() }
                             .onFailure { Log.w("AppGraph", "离线队列重放失败", it) }
                         // 联网且设备空闲 → 后台蛛网自动追新（七大知识库轮询，30 分钟节流）
-                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { com.shadow.allthings.knowledge.AutoDistiller.maybeRunOnNetwork(appContext) }
+                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { com.shadow.allthings.knowledge.AutoDistiller.maybeRunOnNetwork(appContext, runtime) }
                             .onFailure { Log.w("AppGraph", "自动追新失败", it) }
                         // 全功能通用自动网补引擎：技能/协议脚本补给 + 图标与界面进化库重载
                         scope.launch(HeavyWork.dispatcher) {
@@ -1812,7 +1812,8 @@ object AppGraph {
             "card" -> {
                 val id = req.optString("id", req.optString("card", "")).trim()
                 if (id.isBlank()) return reply(false, action, "card 需要 id（能力卡 id）", 400)
-                val r = com.shadow.allthings.core.CapabilityProbe.test(id, appContext)
+                val rt = bootRuntime ?: return reply(false, action, "核心运行时未就绪", 503)
+                val r = com.shadow.allthings.core.CapabilityProbe.test(id, appContext, rt)
                 return reply(r.ok, action, "$id：${r.detail}", if (r.ok) 200 else 400, org.json.JSONObject().apply {
                     put("id", id); put("ok", r.ok); put("detail", r.detail)
                 })

@@ -21,18 +21,19 @@ object GlobalUiActions {
     private val writeLock = kotlinx.coroutines.sync.Mutex()
 
     /** 预置技能数以技能库真实总数动态读取（镜像 skills 计数 / skilldex 表），不再写死常量。 */
-    private fun readPresetSkills(): Int =
-        if (!AppGraph.ready) 0
-        else ErrorCenter.runCatching("GlobalUiActions") { AppGraph.dex.total() }.getOrDefault(0)
+    private fun readPresetSkills(runtime: ShadowRuntime): Int =
+        if (!runtime.ready) 0
+        else ErrorCenter.runCatching("GlobalUiActions") { runtime.dex.total() }.getOrDefault(0)
 
     private suspend fun writeCounts(
+        runtime: ShadowRuntime,
         selfSkills: Int,
         sevenLibrary: Int,
         encyclopedia: Int,
         careers: Int,
-        presetSkills: Int = readPresetSkills()
+        presetSkills: Int = readPresetSkills(runtime)
     ): GlobalUiStateHub.State = writeLock.withLock {
-        if (!AppGraph.ready) {
+        if (!runtime.ready) {
             // 读失败保持 ERROR：绝不用 0 掩盖「业务层未就绪」
             return@withLock GlobalUiStateHub.reduce(
                 GlobalUiStateHub.Action.Fail("业务层未就绪：真实计数暂不可用")
@@ -57,18 +58,18 @@ object GlobalUiActions {
     }
 
     /** 看板刷新入口（非挂起）：统一在这里写入，页面/ViewModel 不再直接 reduce 计数。 */
-    fun publishCatalog(stats: com.shadow.allthings.ui.controllers.StatsController.Stats, selfSkills: Int) {
-        AppGraph.scope.launch(Dispatchers.Default) {
+    fun publishCatalog(runtime: ShadowRuntime, stats: com.shadow.allthings.ui.controllers.StatsController.Stats, selfSkills: Int) {
+        runtime.scope.launch(Dispatchers.Default) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("GlobalUiActions") {
-                writeCounts(selfSkills, stats.knowledge, stats.chatbook, stats.careers)
+                writeCounts(runtime, selfSkills, stats.knowledge, stats.chatbook, stats.careers)
             }
         }
     }
 
     /** 打开应用那一刻的握手读取：权限服务 + 本地加密库 + 1.16GB 只读镜像，三路并发结果一次落表。 */
-    suspend fun handshake(context: Context): GlobalUiStateHub.State = withContext(Dispatchers.IO) {
+    suspend fun handshake(context: Context, runtime: ShadowRuntime): GlobalUiStateHub.State = withContext(Dispatchers.IO) {
         GlobalUiStateHub.reduce(GlobalUiStateHub.Action.Syncing)
-        val counts = readCounts()
+        val counts = readCounts(runtime)
         // 无障碍状态必须在耗时的三库读取「之后」再取：服务往往在冷启动这几秒内才连上，
         // 先取会拿到 false，随后把 onServiceConnected 写进来的 true 覆盖掉（真机已复现）。
         val a11y = ErrorCenter.runCatching("GlobalUiActions") { AccessibilityBridge.isReady() }.getOrDefault(false)
@@ -78,7 +79,7 @@ object GlobalUiActions {
                 if (a11y) "看屏操控已授权" else "看屏操控未授权：去系统设置开启无障碍"
             )
         )
-        writeCounts(counts.selfSkills, counts.sevenLibrary, counts.encyclopedia, counts.careers)
+        writeCounts(runtime, counts.selfSkills, counts.sevenLibrary, counts.encyclopedia, counts.careers)
         val state = GlobalUiStateHub.current
         if (state.phase == GlobalUiStateHub.Phase.ERROR) {
             // 首次握手若读取失败，保持 ERROR 并说明原因，绝不自动"恢复"成假 READY
@@ -98,21 +99,21 @@ object GlobalUiActions {
     )
 
     /** 三路真实读取：任一失败只降级为 0，不抛异常、不编数。 */
-    fun readCounts(): Counts {
-        if (!AppGraph.ready) return Counts()
-        val self = ErrorCenter.runCatching("GlobalUiActions") { AppGraph.memory.skills().size }.getOrDefault(0)
+    fun readCounts(runtime: ShadowRuntime): Counts {
+        if (!runtime.ready) return Counts()
+        val self = ErrorCenter.runCatching("GlobalUiActions") { runtime.memory.skills().size }.getOrDefault(0)
         val seven = ErrorCenter.runCatching("GlobalUiActions") {
-            AppGraph.knowledge.mirrorTotalFast()
+            runtime.knowledge.mirrorTotalFast()
         }.getOrDefault(0).takeIf { it > 0 }
-            ?: ErrorCenter.runCatching("GlobalUiActions") { AppGraph.knowledge.countOf(com.shadow.allthings.data.KnowledgeLibrary.TROUBLESHOOTING) }.getOrDefault(0)
-        val encyclopedia = ErrorCenter.runCatching("GlobalUiActions") { AppGraph.chatbook.countNow() }.getOrDefault(0)
-        val careers = ErrorCenter.runCatching("GlobalUiActions") { AppGraph.careers.total() }.getOrDefault(0)
+            ?: ErrorCenter.runCatching("GlobalUiActions") { runtime.knowledge.countOf(com.shadow.allthings.data.KnowledgeLibrary.TROUBLESHOOTING) }.getOrDefault(0)
+        val encyclopedia = ErrorCenter.runCatching("GlobalUiActions") { runtime.chatbook.countNow() }.getOrDefault(0)
+        val careers = ErrorCenter.runCatching("GlobalUiActions") { runtime.careers.total() }.getOrDefault(0)
         return Counts(self, seven, encyclopedia, careers)
     }
 
-    suspend fun refresh(): GlobalUiStateHub.State = withContext(Dispatchers.IO) {
-        val c = readCounts()
-        writeCounts(c.selfSkills, c.sevenLibrary, c.encyclopedia, c.careers)
+    suspend fun refresh(runtime: ShadowRuntime): GlobalUiStateHub.State = withContext(Dispatchers.IO) {
+        val c = readCounts(runtime)
+        writeCounts(runtime, c.selfSkills, c.sevenLibrary, c.encyclopedia, c.careers)
     }
 
     /** 5.1.0 跨页共享：记忆隐私模式回写到唯一 UI 状态源，五个页面同步刷新。 */
@@ -145,6 +146,7 @@ object GlobalUiActions {
      * 充电状态或电量变化同时作为硬件事件源进入 AutomationEventBus。
      */
     fun publishBody(
+        runtime: ShadowRuntime,
         batteryPercent: Int,
         thermalStatus: Int,
         charging: Boolean,
@@ -156,13 +158,13 @@ object GlobalUiActions {
         now: Long = System.currentTimeMillis()
     ): GlobalUiStateHub.State {
         val previous = GlobalUiStateHub.current.body
-        val memories = if (AppGraph.ready) {
+        val memories = if (runtime.ready) {
             ErrorCenter.runCatching("GlobalUiActions") {
-                AppGraph.living.soul.timeline(3).map { it.summary.take(48) }
+                runtime.living.soul.timeline(3).map { it.summary.take(48) }
             }.getOrDefault(emptyList())
         } else emptyList()
-        val counts = if (AppGraph.ready) {
-            ErrorCenter.runCatching("GlobalUiActions") { AppGraph.lifeMemory.counts() }.getOrNull().orEmpty()
+        val counts = if (runtime.ready) {
+            ErrorCenter.runCatching("GlobalUiActions") { runtime.lifeMemory.counts() }.getOrNull().orEmpty()
         } else emptyMap()
         val state = GlobalUiStateHub.reduce(
             GlobalUiStateHub.Action.Body(
@@ -186,22 +188,22 @@ object GlobalUiActions {
             }
         }
         // 4.5.0：桌面动态生命小组件随相位/心声变化刷新（仅状态变化时刷新）
-        if (AppGraph.ready) {
+        if (runtime.ready) {
             ErrorCenter.runCatching("GlobalUiActions") {
-                com.shadow.allthings.widget.LifeWidgetProvider.refresh(AppGraph.appContext, state)
+                com.shadow.allthings.widget.LifeWidgetProvider.refresh(runtime.appContext, state)
             }
         }
         // 4.3.0 P2：充电触发晨间/夜间章节反思（纯本地、幂等）
         val rhythmNow = state.rhythm
-        if (rhythmNow != null && rhythmNow.reflectionDue && AppGraph.ready) {
+        if (rhythmNow != null && rhythmNow.reflectionDue && runtime.ready) {
             ErrorCenter.runCatching("GlobalUiActions") {
                 val chapter = com.shadow.allthings.life.autobiography.AutobiographyReflector.onRhythm(
-                    AppGraph.autobiography,
+                    runtime.autobiography,
                     rhythmNow,
                     now
                 )
                 if (chapter != null) {
-                    AppGraph.living.soul.record(
+                    runtime.living.soul.record(
                         organ = com.shadow.allthings.living.WorldOrgan.BRAIN,
                         kind = "autobiography_reflection",
                         summary = "因果自传生成${chapter.kind.label}：${chapter.title}",
@@ -216,9 +218,10 @@ object GlobalUiActions {
     }
 
     /** 硬件连接变化写入身体外设清单，继续走同一单向数据流。 */
-    fun publishPeripherals(peripherals: List<String>) {
+    fun publishPeripherals(runtime: ShadowRuntime, peripherals: List<String>) {
         val body = GlobalUiStateHub.current.body
         publishBody(
+            runtime,
             batteryPercent = body.batteryPercent,
             thermalStatus = body.thermalStatus,
             charging = body.charging,
@@ -243,14 +246,14 @@ object GlobalUiActions {
         )
 
     /** 动作统一入口：页面发什么，就在业务层落什么，再同步重绘。 */
-    suspend fun perform(action: GlobalUiStateHub.Action): GlobalUiStateHub.State = when (action) {
+    suspend fun perform(runtime: ShadowRuntime, action: GlobalUiStateHub.Action): GlobalUiStateHub.State = when (action) {
         is GlobalUiStateHub.Action.A11yChanged -> syncA11y(action.note)
-        is GlobalUiStateHub.Action.Counts -> refresh()
+        is GlobalUiStateHub.Action.Counts -> refresh(runtime)
         is GlobalUiStateHub.Action.Task -> GlobalUiStateHub.reduce(action)
         is GlobalUiStateHub.Action.Body -> GlobalUiStateHub.reduce(action)
         is GlobalUiStateHub.Action.MemoryMode -> GlobalUiStateHub.reduce(action)
         is GlobalUiStateHub.Action.AdapterActive -> GlobalUiStateHub.reduce(action)
-        GlobalUiStateHub.Action.Syncing, GlobalUiStateHub.Action.Refresh -> refresh()
+        GlobalUiStateHub.Action.Syncing, GlobalUiStateHub.Action.Refresh -> refresh(runtime)
         is GlobalUiStateHub.Action.Fail -> GlobalUiStateHub.reduce(action)
         GlobalUiStateHub.Action.Reset -> GlobalUiStateHub.reduce(action)
     }

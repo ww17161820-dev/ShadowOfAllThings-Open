@@ -76,26 +76,26 @@ data class ProbeResult(val ok: Boolean, val detail: String)
  */
 object CapabilityProbe {
 
-    fun test(id: String, context: Context): ProbeResult = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
+    fun test(id: String, context: Context, runtime: ShadowRuntime): ProbeResult = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
         if (!CapabilityGuard.isOn(id)) {
             return@runCatching ProbeResult(false, "能力卡已关闭（CapabilityGuard: $id）")
         }
         when (id) {
             "a11y_screen" -> probeA11y()
             "vision_ocr" -> probeOcr(context)
-            "voice_dialog" -> probeVoice(context)
+            "voice_dialog" -> probeVoice(context, runtime)
             "ro_mirror" -> probeMirror(context)
-            "skill_exec" -> probeSkillExec()
+            "skill_exec" -> probeSkillExec(runtime)
             "assistant_hub" -> probeAssistantHub()
             "builtin_browser" -> probeBrowser()
             "web_skills" -> {
                 val (ok, detail) = SkillWebFetcher.probe()
                 ProbeResult(ok, detail)
             }
-            "career_sop" -> probeCareer()
-            "workflow_auto" -> probeWorkflow()
-            "device_link" -> probeDeviceLink()
-            "script_sandbox" -> probeScript(context)
+            "career_sop" -> probeCareer(runtime)
+            "workflow_auto" -> probeWorkflow(runtime)
+            "device_link" -> probeDeviceLink(runtime)
+            "script_sandbox" -> probeScript(context, runtime)
             "local_llm" -> probeLocalLlm(context)
             "icon_fingerprint" -> probeIcon()
             "optical_flow" -> probeOpticalFlow()
@@ -104,14 +104,14 @@ object CapabilityProbe {
             "ime_inject" -> probeIme()
             "bluetooth_hid" -> probeHid(context)
             "causal_sandbox" -> probeCausal()
-            "cross_app_memory" -> probeCrossAppMemory()
+            "cross_app_memory" -> probeCrossAppMemory(runtime)
             "notification_brain" -> probeNotification(context)
-            "desktop_adapter" -> probeDesktop(context)
+            "desktop_adapter" -> probeDesktop(context, runtime)
             "skill_tournament" -> probeTournament()
-            "cross_device" -> probeCrossDevice(context)
+            "cross_device" -> probeCrossDevice(context, runtime)
             "sensor_whisper" -> probeSensor(context)
             "video_timeline" -> probeVideoTimeline()
-            "multi_hop_reason" -> probeMultiHop()
+            "multi_hop_reason" -> probeMultiHop(runtime)
             "hand_eye_loop" -> probeHandEye()
             "voice_persona" -> probeVoicePersona(context)
             "ui_memory" -> probeUiMemory()
@@ -195,9 +195,9 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeVoice(context: Context): ProbeResult {
+    private fun probeVoice(context: Context, runtime: ShadowRuntime): ProbeResult {
         val nativeAsr = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
-            if (AppGraph.ready) AppGraph.asr.isReady()
+            if (runtime.ready) runtime.asr.isReady()
             else com.shadow.allthings.speech.NativeChineseLexicon.ensureLoaded(context)
         }.getOrDefault(false)
         val nativeTts = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
@@ -209,10 +209,10 @@ object CapabilityProbe {
             ).isNotEmpty()
         }.getOrDefault(false)
         val systemAsr = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
-            if (AppGraph.ready) AppGraph.voice.canRecognize()
+            if (runtime.ready) runtime.voice.canRecognize()
             else android.speech.SpeechRecognizer.isRecognitionAvailable(context)
         }.getOrDefault(false)
-        val voiceOn = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.settings.voiceEnabled }.getOrDefault(false)
+        val voiceOn = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.settings.voiceEnabled }.getOrDefault(false)
         val ok = nativeAsr && nativeTts && voiceOn
         val detail = when {
             ok -> "内置端侧中文识别 + 内置拼音波形合成兜底在线；系统 TTS=${if (systemTts) "可用" else "缺失(已兜底)"}，系统识别=${if (systemAsr) "并轨" else "无需依赖"}"
@@ -236,8 +236,8 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeSkillExec(): ProbeResult {
-        val dex = AppGraph.dex
+    private fun probeSkillExec(runtime: ShadowRuntime): ProbeResult {
+        val dex = runtime.dex
         val n = dex.total()
         if (n <= 0) return ProbeResult(false, "技能库为空或能力已关闭")
         val hits = dex.search("github", null, 8)
@@ -305,8 +305,8 @@ object CapabilityProbe {
         }
     }
 
-    private fun probeCareer(): ProbeResult {
-        val repo = AppGraph.careers
+    private fun probeCareer(runtime: ShadowRuntime): ProbeResult {
+        val repo = runtime.careers
         val n = repo.total()
         val hits = repo.search("复盘", limit = 1)
         val card = hits.firstOrNull() ?: repo.detail(1)
@@ -317,11 +317,11 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeWorkflow(): ProbeResult {
-        val engineReady = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.engine }.isSuccess
-        val pending = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.tasks.pendingCount() }.getOrDefault(-1)
-        val workflows = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.workflows.all().size }.getOrDefault(-1)
-        val policy = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.guard.currentPolicy() }.getOrNull()
+    private fun probeWorkflow(runtime: ShadowRuntime): ProbeResult {
+        val engineReady = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.engine }.isSuccess
+        val pending = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.tasks.pendingCount() }.getOrDefault(-1)
+        val workflows = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.workflows.all().size }.getOrDefault(-1)
+        val policy = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.guard.currentPolicy() }.getOrNull()
         val ok = engineReady && pending >= 0 && workflows >= 0 && policy?.allowAutomation != false
         return ProbeResult(
             ok,
@@ -330,12 +330,12 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeDeviceLink(): ProbeResult {
-        val ble = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.ble != null }.getOrDefault(false)
-        val usb = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.usb != null }.getOrDefault(false)
-        val mqtt = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.mqtt != null }.getOrDefault(false)
-        val ha = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.ready && AppGraph.ha != null }.getOrDefault(false)
-        val mdns = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.ready && AppGraph.mdns != null }.getOrDefault(false)
+    private fun probeDeviceLink(runtime: ShadowRuntime): ProbeResult {
+        val ble = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.ble != null }.getOrDefault(false)
+        val usb = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.usb != null }.getOrDefault(false)
+        val mqtt = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.mqtt != null }.getOrDefault(false)
+        val ha = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.ready && runtime.ha != null }.getOrDefault(false)
+        val mdns = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.ready && runtime.mdns != null }.getOrDefault(false)
         val tailscale = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { TailscaleProbe.probe() }.getOrNull()
         val ok = ble && usb && mqtt && mdns
         return ProbeResult(
@@ -345,8 +345,8 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeScript(context: Context): ProbeResult {
-        val sandbox = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { if (AppGraph.ready) AppGraph.sandbox else null }.getOrNull()
+    private fun probeScript(context: Context, runtime: ShadowRuntime): ProbeResult {
+        val sandbox = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { if (runtime.ready) runtime.sandbox else null }.getOrNull()
             ?: com.shadow.allthings.script.ScriptSandbox(context)
         val py = runBlocking { sandbox.run("print(6 * 7)", "python", 6000) }
         val js = runBlocking { sandbox.run("print(6 * 7)", "js", 4000) }
@@ -485,9 +485,9 @@ object CapabilityProbe {
         return ProbeResult(e1 && e2 && pass > 0, "反事实推演：刷题=3 → 掌握=${sim["掌握"]} → 通过=${"%.1f".format(pass)}")
     }
 
-    private fun probeCrossAppMemory(): ProbeResult {
+    private fun probeCrossAppMemory(runtime: ShadowRuntime): ProbeResult {
         val graph = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
-            if (AppGraph.ready) AppGraph.crossAppMemory else CrossAppMemoryGraph()
+            if (runtime.ready) runtime.crossAppMemory else CrossAppMemoryGraph()
         }.getOrElse { CrossAppMemoryGraph() }
         val stamp = System.nanoTime()
         val a = "probe-a-$stamp"
@@ -520,14 +520,14 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeDesktop(context: Context): ProbeResult {
+    private fun probeDesktop(context: Context, runtime: ShadowRuntime): ProbeResult {
         val groups = CrossDeviceSkillAdapter.adapt(
             listOf(
                 ActionStep(ActionType.SCRIPT, value = "print(6 * 7)"),
                 ActionStep(ActionType.NOTIFY, target = "探针")
             )
         )
-        val sandbox = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { if (AppGraph.ready) AppGraph.sandbox else null }.getOrNull()
+        val sandbox = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { if (runtime.ready) runtime.sandbox else null }.getOrNull()
             ?: com.shadow.allthings.script.ScriptSandbox(context)
         val (ok, output) = runBlocking { CrossDeviceSkillAdapter.executeLocal(groups, sandbox) }
         return ProbeResult(
@@ -551,11 +551,11 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeCrossDevice(context: Context): ProbeResult {
+    private fun probeCrossDevice(context: Context, runtime: ShadowRuntime): ProbeResult {
         val (socketOk, socketDetail) = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { LanQuickShare().selfTest(context) }
             .getOrElse { false to "Socket 自测异常：${it.message ?: it.javaClass.simpleName}" }
         val lanHub = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { LanQuickShareHub.isRunning() }.getOrDefault(false)
-        val a2a = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { AppGraph.a2a?.running == true }.getOrDefault(false)
+        val a2a = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { runtime.a2a?.running == true }.getOrDefault(false)
         return ProbeResult(
             socketOk,
             "$socketDetail；常驻 LanHub=$lanHub，A2A=$a2a"
@@ -593,13 +593,13 @@ object CapabilityProbe {
         )
     }
 
-    private fun probeMultiHop(): ProbeResult {
+    private fun probeMultiHop(runtime: ShadowRuntime): ProbeResult {
         val result = MultiHopReasoner.run(
             question = "如果持续暴雨，为什么路面会打滑？",
             facts = { q ->
-                if (AppGraph.ready) {
+                if (runtime.ready) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") {
-                        AppGraph.knowledge.search(q, limit = 2).map { "${it.title}：${it.content.take(80)}" }
+                        runtime.knowledge.search(q, limit = 2).map { "${it.title}：${it.content.take(80)}" }
                     }.getOrDefault(emptyList())
                 } else listOf("暴雨导致路面积水与附着力下降")
             }

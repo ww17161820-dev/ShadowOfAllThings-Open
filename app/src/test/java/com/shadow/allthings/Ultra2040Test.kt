@@ -285,7 +285,7 @@ class Ultra2040Test {
     fun `hub reads preset skills dynamically and keeps error state`() {
         val src = locate("src/main/java/com/shadow/allthings/core/GlobalUiActions.kt").readText()
         assertTrue(src.contains("readPresetSkills"))
-        assertTrue(src.contains("AppGraph.dex.total()"))
+        assertTrue(src.contains("runtime.dex.total()"))
         assertTrue(src.contains("Phase.ERROR"))
     }
 

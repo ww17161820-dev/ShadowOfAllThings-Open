@@ -196,6 +196,25 @@ class ShadowRuntime @Inject constructor(
     val workflows: WorkflowRepository
         get() = AppGraph.workflows
 
+    val vault: KeystoreVault
+        get() = AppGraph.vault
+    val planner: com.shadow.allthings.swarm.TaskPlanner
+        get() = AppGraph.planner
+    val tasks: com.shadow.allthings.data.TaskRepository
+        get() = AppGraph.tasks
+    val scope: kotlinx.coroutines.CoroutineScope
+        get() = AppGraph.scope
+    val promotion: com.shadow.allthings.knowledge.KnowledgePromotion
+        get() = AppGraph.promotion
+
+    /** 后台入口（广播 / Worker）兜底装配：已就绪时直接返回 true，语义与 AppGraph.safeInit 一致。 */
+    fun ensureInit(context: Context): Boolean = AppGraph.safeInit(context)
+
+    /** Keystore 自愈重开加密库后回写装配层引用（唯一写入口）。 */
+    fun replaceDb(newDb: ShadowDb) {
+        AppGraph.db = newDb
+    }
+
     val world: com.shadow.allthings.world.UiWorldModel
         get() = AppGraph.world
     val tournament: com.shadow.allthings.skill.SkillTournament

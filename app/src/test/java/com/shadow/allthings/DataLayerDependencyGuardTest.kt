@@ -107,9 +107,9 @@ class DataLayerDependencyGuardTest {
         assertTrue("必须真正调用关旧句柄回调", db.contains("runCatching { closeCurrent?.invoke() }"))
         assertTrue("必须调用回填回调", db.contains("onReopened?.invoke(fresh)"))
         val call = read("app/src/main/java/com/shadow/allthings/diagnostics/SelfAuditAndHealEngine.kt")
-        val closeLine = "closeCurrent = { runCatching { " + "AppGraph.db.close() } }"
+        val closeLine = "closeCurrent = { runCatching { " + "runtime.db.close() } }"
         assertTrue("调用点必须传入关旧句柄回调", call.contains(closeLine))
-        assertTrue("调用点必须传入回填回调", call.contains("onReopened = { AppGraph.db = it }"))
+        assertTrue("调用点必须传入回填回调", call.contains("onReopened = { runtime.replaceDb(it) }"))
     }
 
     @Test

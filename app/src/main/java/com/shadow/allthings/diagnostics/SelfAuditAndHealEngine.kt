@@ -2,7 +2,7 @@ package com.shadow.allthings.diagnostics
 
 import android.content.Context
 import android.util.Log
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.core.HeavyWork
 import com.shadow.allthings.automation.ActionCodec
 import com.shadow.allthings.data.ShadowDb
@@ -237,35 +237,35 @@ object SelfAuditAndHealEngine {
     // ------------------------------------------------------------ 真实采集
 
     /** 从装配图采集真实事实；任何单个模块异常只降级为该项异常，不击穿体检。 */
-    fun collect(context: Context? = null): Snapshot {
-        if (!AppGraph.ready) return Snapshot(graphReady = false)
-        val db = runCatching { AppGraph.db }.getOrNull()
+    fun collect(runtime: ShadowRuntime, context: Context? = null): Snapshot {
+        if (!runtime.ready) return Snapshot(graphReady = false)
+        val db = runCatching { runtime.db }.getOrNull()
         val mirrorBytes = runCatching {
             val dir = context?.applicationInfo?.nativeLibraryDir ?: return@runCatching 0L
             java.io.File(dir, "libshadow_system_ro.so").takeIf { it.isFile }?.length()
-                ?: java.io.File(AppGraph.appContext.filesDir, "libshadow_system_ro.so").takeIf { it.isFile }?.length()
+                ?: java.io.File(runtime.appContext.filesDir, "libshadow_system_ro.so").takeIf { it.isFile }?.length()
                 ?: 0L
         }.getOrDefault(0L)
         val expected = runCatching {
-            val raw = AppGraph.appContext.assets.open("system_mirror_manifest.json")
+            val raw = runtime.appContext.assets.open("system_mirror_manifest.json")
                 .bufferedReader(Charsets.UTF_8).use { it.readText() }
             org.json.JSONObject(raw).optLong("bytes", 0L)
         }.getOrDefault(0L)
-        val skills = runCatching { AppGraph.memory.skills() }.getOrDefault(emptyList())
+        val skills = runCatching { runtime.memory.skills() }.getOrDefault(emptyList())
         val broken = runCatching {
             skills.count { card ->
                 runCatching { ActionCodec.decode(card.steps) }.getOrDefault(emptyList()).isEmpty() &&
                     card.goal.isBlank()
             }
         }.getOrDefault(0)
-        val hung = runCatching { AppGraph.tasks.hungCount() }.getOrDefault(0)
-        val pending = runCatching { AppGraph.tasks.pendingCount() }.getOrDefault(0)
-        val deadPaths = runCatching { AppGraph.world.deadPaths() }.getOrDefault(0)
-        val worldStates = runCatching { AppGraph.world.stats()["states"] ?: 0 }.getOrDefault(0)
+        val hung = runCatching { runtime.tasks.hungCount() }.getOrDefault(0)
+        val pending = runCatching { runtime.tasks.pendingCount() }.getOrDefault(0)
+        val deadPaths = runCatching { runtime.world.deadPaths() }.getOrDefault(0)
+        val worldStates = runCatching { runtime.world.stats()["states"] ?: 0 }.getOrDefault(0)
 
         return Snapshot(
             graphReady = true,
-            mirrorReady = runCatching { AppGraph.knowledge.isMirrorReady() }.getOrDefault(false),
+            mirrorReady = runCatching { runtime.knowledge.isMirrorReady() }.getOrDefault(false),
             mirrorError = runCatching { SystemMirror.lastIntegrityError.orEmpty() }.getOrDefault(""),
             mirrorBytes = mirrorBytes,
             mirrorExpected = expected,
@@ -308,21 +308,21 @@ object SelfAuditAndHealEngine {
     // ------------------------------------------------------------ 体检 + 自愈
 
     /** 一键全系统自我体检：采集 → 判定 → 逐项修复 → 复检 → 出报告。 */
-    suspend fun run(context: Context, heal: Boolean = true): Report = withContext(Dispatchers.IO) {
-        val before = evaluate(collect(context))
+    suspend fun run(context: Context, runtime: ShadowRuntime, heal: Boolean = true): Report = withContext(Dispatchers.IO) {
+        val before = evaluate(collect(runtime, context))
         val applied = ArrayList<String>()
         val failed = ArrayList<String>()
         if (heal) {
             for (item in before.heals) {
-                val ok = ErrorCenter.runCatching(TAG) { applyHeal(context, item.id) }.getOrDefault(false)
+                val ok = ErrorCenter.runCatching(TAG) { applyHeal(context, runtime, item.id) }.getOrDefault(false)
                 if (ok) applied += item.title else failed += item.title
             }
         }
-        val after = evaluate(collect(context))
-        val note = if (!AppGraph.ready) "装配未就绪：本次仅做静态体检，未修复。" else ""
+        val after = evaluate(collect(runtime, context))
+        val note = if (!runtime.ready) "装配未就绪：本次仅做静态体检，未修复。" else ""
         val report = Report(System.currentTimeMillis(), before, after, applied, failed, note)
         ErrorCenter.runCatching(TAG) {
-            AppGraph.memory.audit(
+            runtime.memory.audit(
                 "自我体检",
                 "健康分 ${before.score}→${after.score}",
                 if (applied.isEmpty()) "无需修复" else applied.joinToString("；")
@@ -336,45 +336,45 @@ object SelfAuditAndHealEngine {
         report
     }
 
-    private suspend fun applyHeal(context: Context, id: String): Boolean = when (id) {
+    private suspend fun applyHeal(context: Context, runtime: ShadowRuntime, id: String): Boolean = when (id) {
         ACTION_REBUILD_INDEX -> ErrorCenter.runCatching(TAG) {
-            AppGraph.knowledge.bootstrap()
+            runtime.knowledge.bootstrap()
             SystemMirror.clearMarker(context)
             true
         }.getOrDefault(false)
 
         ACTION_CLEAR_HUNG_QUEUE -> ErrorCenter.runCatching(TAG) {
-            AppGraph.tasks.failHung()
+            runtime.tasks.failHung()
             true
         }.getOrDefault(false)
 
         ACTION_ROLLBACK_WORLD -> ErrorCenter.runCatching(TAG) {
             // 先尝试回滚上一份原子快照，失败再原地剪除死路径并落盘
-            if (!AppGraph.world.rollbackToSnapshot()) {
-                AppGraph.world.pruneDeadPaths()
+            if (!runtime.world.rollbackToSnapshot()) {
+                runtime.world.pruneDeadPaths()
             }
-            AppGraph.world.deadPaths() == 0
+            runtime.world.deadPaths() == 0
         }.getOrDefault(false)
 
         ACTION_QUARANTINE_SKILLS -> ErrorCenter.runCatching(TAG) {
-            val broken = AppGraph.memory.skills().filter { card ->
+            val broken = runtime.memory.skills().filter { card ->
                 ActionCodec.decode(card.steps).isEmpty() && card.goal.isBlank()
             }
-            broken.forEach { AppGraph.memory.deleteSkill(it.id) }
+            broken.forEach { runtime.memory.deleteSkill(it.id) }
             broken.isNotEmpty()
         }.getOrDefault(false)
 
         ACTION_REFRESH_HUB -> ErrorCenter.runCatching(TAG) {
-            com.shadow.allthings.core.GlobalUiActions.refresh()
+            com.shadow.allthings.core.GlobalUiActions.refresh(runtime)
             true
         }.getOrDefault(false)
 
         ACTION_RECOVER_KEYSTORE -> ErrorCenter.runCatching(TAG) {
             // 运行期再次尝试原地自愈：Keystore 失效时重建口令并重开加密库
             ShadowDb.recoverInPlace(
-                context, AppGraph.vault,
-                closeCurrent = { runCatching { AppGraph.db.close() } },
-                onReopened = { AppGraph.db = it }
+                context, runtime.vault,
+                closeCurrent = { runCatching { runtime.db.close() } },
+                onReopened = { runtime.replaceDb(it) }
             )
         }.getOrDefault(false)
 
@@ -384,16 +384,16 @@ object SelfAuditAndHealEngine {
     // ------------------------------------------------------------ 充电静默定期自检
 
     /** 充电休眠窗口的静默自检：12 小时节流，低优先级线程池执行，绝不阻塞首帧。 */
-    fun maybeRunOnChargingIdle(context: Context) {
-        if (!AppGraph.ready) return
+    fun maybeRunOnChargingIdle(context: Context, runtime: ShadowRuntime) {
+        if (!runtime.ready) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val last = prefs.getLong(KEY_LAST_AUDIT, 0L)
         val now = System.currentTimeMillis()
         if (now - last < IDLE_INTERVAL_MS) return
         if (!com.shadow.allthings.dream.Dreamkeeper.isCharging(context)) return
         prefs.edit().putLong(KEY_LAST_AUDIT, now).apply()
-        AppGraph.scope.launch(HeavyWork.dispatcher) {
-            ErrorCenter.runCatching(TAG) { run(context, heal = true) }
+        runtime.scope.launch(HeavyWork.dispatcher) {
+            ErrorCenter.runCatching(TAG) { run(context, runtime, heal = true) }
                 .onFailure { Log.w(TAG, "充电静默自检失败", it) }
         }
     }

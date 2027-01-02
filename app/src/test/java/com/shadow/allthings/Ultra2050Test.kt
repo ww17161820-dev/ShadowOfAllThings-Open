@@ -275,8 +275,8 @@ class Ultra2050Test {
         assertTrue(src.contains("val fresh = ShadowDb(context, vault.dbPassphrase())"))
         assertTrue(src.contains("onReopened?.invoke(fresh)"))
         val call = locate("src/main/java/com/shadow/allthings/diagnostics/SelfAuditAndHealEngine.kt").readText()
-        assertTrue(call.contains("closeCurrent = { runCatching { AppGraph.db.close() } }"))
-        assertTrue(call.contains("onReopened = { AppGraph.db = it }"))
+        assertTrue(call.contains("closeCurrent = { runCatching { runtime.db.close() } }"))
+        assertTrue(call.contains("onReopened = { runtime.replaceDb(it) }"))
     }
 
     @Test
