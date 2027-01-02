@@ -47,7 +47,7 @@ class SmoothTunnelTest {
 
     @Test
     fun batch_executes_via_real_gate_and_never_bypasses_iron_gate() {
-        val app = src("core/ShadowApp.kt")
+        val app = src("core/ShadowApp.kt") + src("core/ShadowRuntime.kt")
         assertTrue(app.contains("\"batch\" ->"))
         assertTrue(app.contains("com.shadow.allthings.debug.DebugGate.check("))
         assertTrue(app.contains("steps.length() > 8"))

@@ -134,7 +134,8 @@ class DataLayerDependencyGuardTest {
         assertTrue("SystemMirror 必须读 DataEnv.versionCode", mirror.contains("DataEnv.versionCode"))
         val env = dataFile("DataEnv.kt")
         assertTrue("必须定义 DataEnv 版本号信号", env.contains("var versionCode: Int"))
-        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
+        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt") +
+            read("app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt")
         assertTrue(
             "装配层必须在启动最早阶段注入 DataEnv.versionCode",
             app.contains("com.shadow.allthings.data.DataEnv.versionCode = com.shadow.allthings.BuildConfig.VERSION_CODE")
@@ -177,7 +178,8 @@ class DataLayerDependencyGuardTest {
 
     @Test
     fun `装配层必须完成 data 层信号注入`() {
-        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
+        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt") +
+            read("app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt")
         assertTrue("必须注入 SkillDex 战绩信号", app.contains("dex.rankSignal = object : com.shadow.allthings.data.SkillDex.DexRankSignal"))
         assertTrue("必须注入晋升检索源", app.contains("knowledge.promotedSource = { q: String, lim: Int ->"))
         assertTrue("必须注入私有模式开关", app.contains("com.shadow.allthings.data.SkillWebFetcher.privateMode = { ready && settings.privateMode }"))

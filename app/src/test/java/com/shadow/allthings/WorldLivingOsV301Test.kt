@@ -224,7 +224,8 @@ class WorldLivingOsV301Test {
     fun appWiringVersionAndOfflineIronLawForV301() {
         val root = repoRoot()
         val mainJava = File(root, "app/src/main/java")
-        val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()
         val vm = File(mainJava, "com/shadow/allthings/ui/ShadowViewModel.kt").readText()
         val panel = File(mainJava, "com/shadow/allthings/ui/components/WorldLivingPanel.kt").readText()
         val gradle = File(root, "app/build.gradle.kts").readText()

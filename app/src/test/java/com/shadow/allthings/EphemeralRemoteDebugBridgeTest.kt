@@ -597,7 +597,8 @@ class EphemeralRemoteDebugBridgeTest {
         // 全链路归魂接线检查：自动化动作链 / 工作流 / 网页研究 / 调试通道均接入同一灵魂与落盘
         val root = repoRoot()
         val mainJava = File(root, "app/src/main/java")
-        val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()
         val chain = File(mainJava, "com/shadow/allthings/automation/ActionChainExecutor.kt").readText()
         val workflow = File(mainJava, "com/shadow/allthings/workflow/WorkflowEngine.kt").readText()
         val vm = File(mainJava, "com/shadow/allthings/ui/ShadowViewModel.kt").readText()

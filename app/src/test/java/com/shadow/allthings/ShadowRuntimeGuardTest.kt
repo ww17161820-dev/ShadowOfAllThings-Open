@@ -27,13 +27,15 @@ class ShadowRuntimeGuardTest {
     private fun vm(): String = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
 
     @Test
-    fun `ShadowRuntime 必须是 Hilt 单例构造注入容器`() {
+    fun `ShadowRuntime 必须是 Hilt 单例构造注入容器且直接持有装配实例`() {
         val rt = runtime()
         assertTrue("必须是 @Singleton", rt.contains("@Singleton"))
         assertTrue("必须走构造注入", rt.contains("@Inject constructor("))
         assertTrue("必须由 Hilt 提供 ApplicationContext", rt.contains("@ApplicationContext val appContext: Context"))
-        assertFalse("容器自身不得声明可变字段（禁止 new 状态）", Regex("^\\s+var\\s", RegexOption.MULTILINE).containsMatchIn(rt))
-        assertFalse("容器不得持有 lateinit 状态", rt.contains("lateinit var"))
+        val fields = Regex("^\\s+lateinit var\\s", RegexOption.MULTILINE).findAll(rt).count()
+        assertTrue("容器必须直接持有装配实例（实测 $fields，至少 60）", fields >= 60)
+        assertTrue("必须保留启动装配入口", rt.contains("fun init(context: Context)"))
+        assertFalse("不得残留静态单例对象声明", rt.contains("object AppGraph"))
     }
 
     @Test
@@ -108,9 +110,9 @@ class ShadowRuntimeGuardTest {
         assertFalse("ActionChainExecutor 不得再引用 AppGraph", chain.contains("AppGraph"))
         assertTrue("ActionChainExecutor 必须注入运行时", chain.contains("private val appRuntime: com.shadow.allthings.core.ShadowRuntime"))
 
-        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
-        assertTrue("启动装配必须接收注入运行时", app.contains("fun init(context: Context, runtime: ShadowRuntime)"))
-        assertTrue("后台入口必须通过 Hilt EntryPoint 取运行时", app.contains("ShadowRuntimeEntryPoint::class.java"))
+        val rt = runtime()
+        assertTrue("启动装配必须并入容器实例 init", rt.contains("fun init(context: Context)"))
+        assertTrue("后台兜底装配入口必须保留", rt.contains("fun safeInit(context: Context): Boolean"))
         assertTrue("EntryPoint 必须存在", File(repoRoot(), "app/src/main/java/com/shadow/allthings/core/ShadowRuntimeEntryPoint.kt").isFile)
     }
 
@@ -291,24 +293,24 @@ class ShadowRuntimeGuardTest {
         assertTrue("跨端执行入口必须可注入运行时", cross.contains("runtime: com.shadow.allthings.core.ShadowRuntime? = null"))
         val bus = read("app/src/main/java/com/shadow/allthings/omni/ShadowToolCallBus.kt")
         assertTrue("工具依赖装配必须可注入运行时", bus.contains("runtime: com.shadow.allthings.core.ShadowRuntime? = null"))
-        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
-        assertTrue("装配层必须注入全学科总引擎运行时", app.contains("UniversalDisciplineEngine.attach(runtime)"))
-        assertTrue("装配层必须注入符号内核运行时", app.contains("CasEngine.attach(runtime)"))
-        // 全量词边界扫描：除容器（ShadowRuntime）与装配（ShadowApp）外，主源码不得再有 AppGraph 静态引用
+        val rt = runtime()
+        assertTrue("装配层必须注入全学科总引擎运行时", rt.contains("UniversalDisciplineEngine.attach(runtime)"))
+        assertTrue("装配层必须注入符号内核运行时", rt.contains("CasEngine.attach(runtime)"))
+        // 全量词边界扫描：主源码整体（含容器与装配）不得再出现 AppGraph 静态引用
         val mainDir = File(repoRoot(), "app/src/main/java")
         val offenders = mainDir.walkTopDown().filter { it.isFile && it.extension == "kt" }
-            .filter { it.name != "ShadowRuntime.kt" && it.name != "ShadowApp.kt" }
             .filter { Regex("\\bAppGraph\\b").containsMatchIn(it.readText(Charsets.UTF_8)) }
             .map { it.relativeTo(mainDir).path }.toList()
-        assertTrue("除容器与装配外不得再有 AppGraph 静态引用：$offenders", offenders.isEmpty())
+        assertTrue("主源码整体不得再出现 AppGraph 静态引用：$offenders", offenders.isEmpty())
     }
 
     @Test
-    fun `容器转发面只做单点转发且规模受控`() {
+    fun `容器直接持有实例且旧转发面已彻底退场`() {
         val rt = runtime()
-        val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()
-        assertTrue("转发成员应覆盖 ViewModel 现有依赖（实测 $forwarders）", forwarders >= 50)
-        assertTrue("注入上下文必须来自 Hilt 而非 AppGraph", rt.contains("@ApplicationContext val appContext"))
-        assertFalse("不得在容器内直接构造仓库", rt.contains("Repository("))
+        assertFalse("不得再保留 get() = AppGraph. 转发", Regex("get\\(\\)\\s*=\\s*AppGraph\\.").containsMatchIn(rt))
+        assertTrue("注入上下文必须来自 Hilt 而非静态单例", rt.contains("@ApplicationContext val appContext"))
+        assertTrue("启动编排必须并入实例 init", rt.contains("fun init(context: Context)"))
+        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
+        assertFalse("ShadowApp 不得再残留 AppGraph 对象", app.contains("object AppGraph"))
     }
 }

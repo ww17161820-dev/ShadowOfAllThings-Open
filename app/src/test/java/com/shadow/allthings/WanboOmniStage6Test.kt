@@ -804,7 +804,7 @@ class WanboOmniStage6Test {
 
     @Test
     fun `阶段6治理已接入应用装配 内核 工作流 事件桥 视图与协议服务`() {
-        val app = locate("core/ShadowApp.kt").readText()
+        val app = locate("core/ShadowApp.kt").readText() + locate("core/ShadowRuntime.kt").readText()
         assertTrue(app.contains("ResilienceGovernance"))
         assertTrue(app.contains("IncidentResponse.attachStorage"))
         assertTrue(app.contains("EnergyGovernor.observeMemoryPressure"))

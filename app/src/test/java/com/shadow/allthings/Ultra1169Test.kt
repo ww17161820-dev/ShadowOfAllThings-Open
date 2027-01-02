@@ -119,7 +119,8 @@ class Ultra1169Test {
         assertTrue(maintain.contains("SystemMirror.invalidateCache()"))
         assertFalse(maintain.contains("DELETE FROM"))
         assertFalse(maintain.contains("clearMemory"))
-        val app = locate("src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = locate("src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText() +
+            locate("src/main/java/com/shadow/allthings/core/ShadowRuntime.kt").readText()
         assertTrue(app.contains("UpgradeMaintenance.maybeRun"))
         val vm = locate("src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt").readText()
         assertTrue(vm.contains("StatsController.merge"))

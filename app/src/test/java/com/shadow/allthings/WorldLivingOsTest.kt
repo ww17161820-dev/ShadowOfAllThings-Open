@@ -1,6 +1,5 @@
 package com.shadow.allthings
 
-import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.life.BoschPersonaCore
 import com.shadow.allthings.life.MemoryLayer
 import com.shadow.allthings.living.CapabilityRisk
@@ -266,8 +265,8 @@ class WorldLivingOsTest {
         val vm = File(mainJava, "com/shadow/allthings/ui/ShadowViewModel.kt")
         val subject = File(mainJava, "com/shadow/allthings/ui/pages/SubjectScreen.kt")
         val panel = File(mainJava, "com/shadow/allthings/ui/components/WorldLivingPanel.kt")
-        assertTrue(app.readText().contains("WorldLivingOs"))
-        assertTrue(app.readText().contains("living ="))
+        assertTrue((app.readText() + File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()).contains("WorldLivingOs"))
+        assertTrue((app.readText() + File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()).contains("living ="))
         assertTrue(vm.readText().contains("refreshLivingWorld"))
         assertTrue(subject.readText().contains("WorldLivingPanel"))
         assertTrue(panel.exists())
@@ -295,7 +294,8 @@ class WorldLivingOsTest {
     fun v311DebugBridgeLiveConfigSkillPersistenceAndFullChainReturnAreWired() {
         val root = repoRoot()
         val mainJava = File(root, "app/src/main/java")
-        val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()
         val vm = File(mainJava, "com/shadow/allthings/ui/ShadowViewModel.kt").readText()
         val functionCenter = File(mainJava, "com/shadow/allthings/ui/components/FunctionCenterPanel.kt").readText()
         val debugPanel = File(mainJava, "com/shadow/allthings/ui/components/DebugBridgePanel.kt").readText()
@@ -374,7 +374,8 @@ class WorldLivingOsTest {
         assertTrue(lan.contains("val client = runCatching { ss.accept() }"))
         val fetcher = TestSources.resolve("app/src/main/java/com/shadow/allthings/data/SkillWebFetcher.kt").readText()
         assertFalse(fetcher.contains("ErrorCenter.runCatching(\"SkillWebFetcher\")"))
-        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(root, "app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt").readText()
         assertTrue(app.contains("[深度探测]"))
         assertTrue(app.contains("SystemMirror.open(appContext)"))
         assertTrue(app.contains("[启动] bootErrors="))
@@ -389,7 +390,8 @@ class WorldLivingOsTest {
     @Test
     fun fullInAppTakeoverActionSurfaceIsWiredAndLockedOnlyForPayment() {
         val root = repoRoot()
-        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(root, "app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt").readText()
         val bridge = File(root, "app/src/main/java/com/shadow/allthings/debug/EphemeralRemoteDebugBridge.kt").readText()
         assertTrue(bridge.contains("controlHandler"))
         assertTrue(bridge.contains("/v1/debug/control"))

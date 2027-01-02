@@ -280,7 +280,7 @@ object FourSyncPolicy {
             if (chains != 10) busProblems.add("验收链数=$chains，期望 10")
             val disciplines = runCatching { UniversalDisciplineEngine.disciplines.size }.getOrDefault(0)
             if (disciplines != 118) busProblems.add("学科数=$disciplines，期望 118")
-            val shadowApp = read(File(appPkg, "core/ShadowApp.kt"))
+            val shadowApp = read(File(appPkg, "core/ShadowApp.kt")) + read(File(appPkg, "core/ShadowRuntime.kt"))
             if (!shadowApp.contains("OmniCapabilityFabric.attach(digitalHuman, naturalVoice)")) {
                 busProblems.add("ShadowApp 未接入 OmniCapabilityFabric")
             }

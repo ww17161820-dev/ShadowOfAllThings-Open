@@ -152,6 +152,13 @@ object OmniGold100kEngine {
         "数据零减少与发布不变量金标"
     )
 
+    @Volatile private var attachedRuntime: com.shadow.allthings.core.ShadowRuntime? = null
+
+    /** 装配层注入核心运行时（真机读取 APK 内资产与原生镜像；JVM 单测回落仓库工作目录）。 */
+    fun attach(runtime: com.shadow.allthings.core.ShadowRuntime) {
+        attachedRuntime = runtime
+    }
+
     /** 全量跑 100,000 题；onProgress 每完成 1,000 题回调一次（总进度 0..100000）。 */
     fun runAll(seed: Long = DEFAULT_SEED, onProgress: ((Int) -> Unit)? = null): Gold100kReport {
         val started = System.currentTimeMillis()
@@ -1420,7 +1427,7 @@ object OmniGold100kEngine {
             val pagesDir = File(srcRoot, "com/shadow/allthings/ui/pages")
             val pagesOk = pagesDir.isDirectory && (pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" } == 5)
             val wiringOk = listOf(
-                "core/ShadowApp.kt" to listOf("digitalHuman", "naturalVoice", "OmniCapabilityFabric.attach"),
+                "core/ShadowRuntime.kt" to listOf("digitalHuman", "naturalVoice", "OmniCapabilityFabric.attach"),
                 "omni/OmniOrganism.kt" to listOf("digitalOrgans", "naturalVoiceReady"),
                 "ui/ShadowViewModel.kt" to listOf("prepareUtterance", "OmniCapabilityFabric", "抽考十万题"),
                 "digital/DigitalHumanAssembler.kt" to listOf("interface SensoryOrgan", "interface ReflexSpine", "interface CortexBrain", "interface BiologicalHeart", "interface HippocampusMemory", "interface EffectorLimbs"),
@@ -1439,7 +1446,7 @@ object OmniGold100kEngine {
 
         private fun loadManifest(runtime: com.shadow.allthings.core.ShadowRuntime?): JSONObject? {
             runCatching {
-                val ctx = runtime?.appContextOrNull()
+                val ctx = (runtime ?: attachedRuntime)?.appContextOrNull()
                 if (ctx != null) {
                     val text = ctx.assets.open("knowledge/gold_manifest.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
                     return JSONObject(text)
@@ -1475,7 +1482,7 @@ object OmniGold100kEngine {
                 candidates.add(File(repoRoot, "src/main/jniLibs/arm64-v8a/libshadow_system_ro.so"))
             }
             runCatching {
-                val ctx = runtime?.appContextOrNull()
+                val ctx = (runtime ?: attachedRuntime)?.appContextOrNull()
                 if (ctx != null) {
                     val nativeDir = ctx.applicationInfo.nativeLibraryDir
                     if (nativeDir != null) candidates.add(File(nativeDir, "libshadow_system_ro.so"))

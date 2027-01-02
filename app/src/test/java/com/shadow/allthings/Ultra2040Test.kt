@@ -133,7 +133,8 @@ class Ultra2040Test {
         assertTrue(db.contains("quarantine"))
         assertTrue(db.contains("selfHealed"))
         assertTrue(db.contains("recoverInPlace"))
-        val app = locate("src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = locate("src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText() +
+            locate("src/main/java/com/shadow/allthings/core/ShadowRuntime.kt").readText()
         assertTrue(app.contains("vault.resetDbPassphrase()"))
     }
 

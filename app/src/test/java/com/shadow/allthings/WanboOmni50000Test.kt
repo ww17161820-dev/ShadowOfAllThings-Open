@@ -447,7 +447,8 @@ class WanboOmni50000Test {
         assertTrue(vm.contains("appRuntime.codeSmith.smith"))
         assertTrue(vm.contains("researchWithPlan"))
         assertTrue(vm.contains("appRuntime.trainingLoop"))
-        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(root, "app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt").readText()
         assertTrue(app.contains("lateinit var lifeKernel"))
         assertTrue(app.contains("lateinit var causalGraph"))
         assertTrue(app.contains("lateinit var codeSmith"))

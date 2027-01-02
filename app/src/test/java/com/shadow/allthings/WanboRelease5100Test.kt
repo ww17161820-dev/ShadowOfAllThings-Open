@@ -438,7 +438,8 @@ class WanboRelease5100Test {
         assertTrue("0 模型铁律违规：$violations", violations.isEmpty())
 
         // 新器官/门面接入与旧数据冻结
-        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText()
+        val app = File(root, "app/src/main/java/com/shadow/allthings/core/ShadowApp.kt").readText() +
+            File(root, "app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt").readText()
         assertTrue(app.contains("lateinit var digitalHuman"))
         assertTrue(app.contains("lateinit var naturalVoice"))
         assertTrue(app.contains("OmniCapabilityFabric.attach(digitalHuman, naturalVoice)"))
