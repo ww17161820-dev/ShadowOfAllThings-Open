@@ -131,8 +131,9 @@ jobs:
           fi
           mkdir -p app/src/main/jniLibs/arm64-v8a /tmp/omni-release
           if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
-            # 公开仓库：1,282,859,008 B 只读镜像作为数据资产放在 data-assets Release（不占 Git 历史与 LFS 配额）
-            gh release download data-assets --repo "${{ github.repository }}" \
+            # 四方官方纯净只读镜像唯一权威源：公开仓 data-assets Release（1,282,859,008 B / SHA-256 e59aa813...00900d）
+            # 双仓统一从该地址拉取，避免私人仓旧版 1,282,318,336 B 镜像污染构建。
+            gh release download data-assets --repo "ww17161820-dev/ShadowOfAllThings-Open" \
               --pattern "libshadow_system_ro_540.so" --dir /tmp/omni-release --clobber || true
             if [ -f /tmp/omni-release/libshadow_system_ro_540.so ]; then
               cp -f /tmp/omni-release/libshadow_system_ro_540.so app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
@@ -140,17 +141,13 @@ jobs:
             fi
           fi
           if [ ! -f app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so ]; then
-            gh release download "$PREVIOUS_RELEASE_TAG" \
-              --repo "${{ github.repository }}" \
-              --pattern "ShadowOfAllThings-$PREVIOUS_RELEASE_NAME-arm64.apk" \
-              --dir /tmp/omni-release \
-              --clobber
-            unzip -p /tmp/omni-release/ShadowOfAllThings-$PREVIOUS_RELEASE_NAME-arm64.apk \
-              lib/arm64-v8a/libshadow_system_ro.so \
-              > app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
+            gh release download v5.6.14-gemma4 --repo "ww17161820-dev/ShadowOfAllThings-Open" \
+              --pattern "libshadow_system_ro_540.so" --dir /tmp/omni-release --clobber
+            cp -f /tmp/omni-release/libshadow_system_ro_540.so app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so
             rm -rf /tmp/omni-release
           fi
           test "$(stat -c '%s' app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so)" = "1282859008"
+          test "$(sha256sum app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so | cut -d' ' -f1)" = "e59aa813484990a451d9e4a19b203736aa2af10561143f72a66ec9e04600900d"
           df -h
 
       - name: Prepare signing keystore (CI Secret only, repo never stores the key)
