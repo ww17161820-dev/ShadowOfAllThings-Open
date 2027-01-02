@@ -124,11 +124,13 @@ class AppArchitectureTest {
         )
         val legacyCalls = listOf("HoloAmbientHost(", "HudCockpit(", "Spatial3DCard(", "HoloGlassBox(", "ApexStage(")
         renderPaths.forEach { rel ->
-            // 批次 F4：BrowserScreen 已迁入 :feature:browser
-            val f = if (rel == "ui/pages/BrowserScreen.kt") {
-                File(repoRoot(), "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
-            } else {
-                File(main, rel)
+            // 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*
+            val f = when (rel) {
+                "ui/pages/BrowserScreen.kt" ->
+                    File(repoRoot(), "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
+                "ui/pages/LinkScreen.kt" ->
+                    File(repoRoot(), "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt")
+                else -> File(main, rel)
             }
             assertTrue("缺少渲染文件 $rel", f.isFile)
             val s = f.readText()

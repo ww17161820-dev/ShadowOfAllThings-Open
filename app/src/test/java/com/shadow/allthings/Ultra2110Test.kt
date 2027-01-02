@@ -77,11 +77,13 @@ class Ultra2110Test {
             "ui/pages/KnowledgeScreen.kt" to "nebulaNodes",
             "ui/pages/ArsenalScreen.kt" to "wheelNodes"
         ).forEach { (rel, token) ->
-            // 批次 F4：BrowserScreen 已迁入 :feature:browser
-            val text = if (rel.contains("BrowserScreen")) {
-                java.io.File("../feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").readText()
-            } else {
-                src(rel)
+            // 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，连接页第 35 卡由 app 路由壳注入
+            val text = when {
+                rel.contains("BrowserScreen") ->
+                    java.io.File("../feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").readText()
+                rel.contains("LinkScreen") ->
+                    java.io.File("../app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt").readText()
+                else -> src(rel)
             }
             assertTrue("$rel 未绑定真实业务数据", text.contains(token))
             assertTrue("$rel 未绑定真实点击回调", text.contains("onNodeTap"))

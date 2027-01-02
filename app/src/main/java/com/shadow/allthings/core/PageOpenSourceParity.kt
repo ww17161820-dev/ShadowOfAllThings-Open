@@ -60,8 +60,9 @@ object PageOpenSourceParity {
             ),
             anchors = listOf("局域网设备发现", "协议真实探活", "设备清单与状态灯", "BLE/USB/MQTT", "连接凭据本地保存", "失败如实回读"),
             carriers = listOf(
-                "ui/pages/LinkScreen.kt", "automation/ShizukuBridge.kt",
-                "security/LanOnlyPolicy.kt", "core/CapabilityRegistry.kt", "link/RemoteCommandTemplates.kt"
+                "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt", "automation/ShizukuBridge.kt",
+                "security/LanOnlyPolicy.kt", "core/CapabilityRegistry.kt",
+                "core/common/src/main/kotlin/com/shadow/allthings/link/RemoteCommandTemplates.kt"
             )
         ),
         PageParity(

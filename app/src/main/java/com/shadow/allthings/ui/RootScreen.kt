@@ -56,7 +56,6 @@ import com.shadow.allthings.security.LocalApprovalBroker
 import com.shadow.allthings.security.SecureGate
 import com.shadow.allthings.ui.pages.ArsenalScreen
 import com.shadow.allthings.ui.pages.KnowledgeScreen
-import com.shadow.allthings.ui.pages.LinkScreen
 import com.shadow.allthings.ui.pages.SubjectScreen
 import com.shadow.allthings.ui.theme.ShadowAmber
 import com.shadow.allthings.ui.theme.ShadowCyan
@@ -159,7 +158,7 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                         when (vm.page) {
                             Page.SUBJECT -> SubjectScreen(vm)
                             Page.BROWSER -> BrowserRoute(vm)
-                            Page.LINK -> LinkScreen(vm) { title, subtitle, callback ->
+                            Page.LINK -> LinkRoute(vm) { title, subtitle, callback ->
                                 SecureGate.authenticate(activity, title, subtitle, callback)
                             }
                             Page.KNOWLEDGE -> KnowledgeScreen(vm)

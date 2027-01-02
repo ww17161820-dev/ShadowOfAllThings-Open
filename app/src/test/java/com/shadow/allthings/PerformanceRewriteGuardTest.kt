@@ -23,6 +23,10 @@ class PerformanceRewriteGuardTest {
     private fun src(relative: String): String =
         TestSources.resolve("app/src/main/java/com/shadow/allthings/$relative").readText(Charsets.UTF_8)
 
+    /** 批次 F4：已迁入 :feature:* 的页面源码读取。 */
+    private fun feature(module: String, name: String): String =
+        File(repoRoot(), "feature/$module/src/main/java/com/shadow/feature/$module/$name").readText(Charsets.UTF_8)
+
     private fun between(text: String, start: String, end: String, from: Int = 0): String {
         val s = text.indexOf(start, from)
         assertTrue("找不到起点：$start", s >= 0)
@@ -106,7 +110,7 @@ class PerformanceRewriteGuardTest {
 
     @Test
     fun `其它页面列表同样补齐稳定 key`() {
-        val link = src("ui/pages/LinkScreen.kt")
+        val link = feature("link", "LinkScreen.kt")
         assertTrue("HA 实体列表必须带 key", link.contains("items(ui.haEntities.take(120), key = { it.entityId })"))
         assertTrue("设备列表必须带 key", link.contains("items(ui.devices, key = { it.id })"))
     }
@@ -115,10 +119,11 @@ class PerformanceRewriteGuardTest {
 
     @Test
     fun `LinkScreen 已拆成四张独立卡片组件`() {
-        val link = src("ui/pages/LinkScreen.kt")
+        // 批次 F4：LinkScreen 已迁入 :feature:link，卡片组件改为消费 UiState + Actions 契约
+        val link = feature("link", "LinkScreen.kt")
         listOf("UniversalAdapterCard", "PhysicalLinkCard", "HardwareDirectCard", "HomeAssistantCard").forEach { name ->
-            assertTrue("LinkScreen 缺少组件 $name", link.contains("@Composable\nprivate fun $name(vm: ShadowViewModel)"))
-            assertTrue("LinkScreen 主函数未调用 $name", link.contains("item { $name(vm) }"))
+            assertTrue("LinkScreen 缺少组件 $name", link.contains("@Composable\nprivate fun $name(state: LinkUiState, actions: LinkActions)"))
+            assertTrue("LinkScreen 主函数未调用 $name", link.contains("item { $name(ui, actions) }"))
         }
         val main = between(link, "fun LinkScreen(", "@Composable\nprivate fun UniversalAdapterCard")
         assertFalse("主函数不得再内联万能连接适配器", main.contains("万能连接适配器"))
@@ -199,7 +204,7 @@ class PerformanceRewriteGuardTest {
         listOf(
             "Page.SUBJECT -> SubjectScreen(vm)",
             "Page.BROWSER -> BrowserRoute(vm)",
-            "Page.LINK -> LinkScreen(vm)",
+            "Page.LINK -> LinkRoute(vm)",
             "Page.KNOWLEDGE -> KnowledgeScreen(vm)",
             "Page.ARSENAL -> ArsenalScreen(vm)",
         ).forEach { branch ->

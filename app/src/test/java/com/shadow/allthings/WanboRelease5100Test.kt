@@ -413,9 +413,10 @@ class WanboRelease5100Test {
         assertEquals(14, disciplines.map { it.category }.distinct().size)
         assertEquals(125, disciplines.sumOf { it.formulas.size })
         val pagesDir = File(root, "app/src/main/java/com/shadow/allthings/ui/pages")
-        // 批次 F4：BrowserScreen 已迁入 :feature:browser，app 侧保留其余四页
-        assertEquals(4, pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" })
+        // 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，app 侧保留其余三页
+        assertEquals(3, pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" })
         assertTrue(File(root, "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").isFile)
+        assertTrue(File(root, "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt").isFile)
         val apex = File(root, "app/src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText()
         assertTrue(apex.contains("OmniOrganism.snapshot(") || apex.contains("ApexMechaState"))
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
@@ -588,9 +589,11 @@ class WanboRelease5100Test {
         assertTrue(apex.contains("金标自检") && apex.contains("onOpenDigital()"))
         assertTrue(deck.contains("OmniCapabilityFabric.status()") && deck.contains("十万金标入口"))
         val uiFiles = File(main, "ui").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() +
-            File(root, "feature/browser/src/main/java/com/shadow/feature/browser").walkTopDown()
-                .filter { it.isFile && it.extension == "kt" }.toList()
-        assertEquals(4, File(main, "ui/pages").listFiles()?.count { it.isFile && it.extension == "kt" })
+            listOf("browser", "link").flatMap { m ->
+                File(root, "feature/$m/src/main/java/com/shadow/feature/$m").walkTopDown()
+                    .filter { it.isFile && it.extension == "kt" }.toList()
+            }
+        assertEquals(3, File(main, "ui/pages").listFiles()?.count { it.isFile && it.extension == "kt" })
         for (f in uiFiles) {
             val text = f.readText()
             assertFalse("UI 存在空 onClick：${f.name}", Regex("onClick\\s*=\\s*\\{\\s*\\}").containsMatchIn(text))
@@ -700,11 +703,12 @@ class WanboRelease5100Test {
         ).sumOf { it.mesh.positions.size }
         assertTrue("知识星云必须按真实检索词条渲染，而不是固定随机星点", realNebula != fallbackNebula)
 
-        val link = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt").readText()
+        // 批次 F4：第 35 卡（设备连接清单）的渲染由 app 侧 LinkRoute 承担，状态与契约在 :feature:link
+        val link = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt").readText()
         assertFalse("数字孪生空间不得硬编码假设备节点", link.contains("桌面端 HID"))
         assertFalse("数字孪生空间不得硬编码假设备节点", link.contains("MQTT 网关"))
-        assertTrue("数字孪生空间必须绑定真实设备", link.contains("val twinTargets = ui.twinTargets"))
-        val linkState = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/state/LinkUiState.kt").readText()
+        assertTrue("数字孪生空间必须绑定真实设备", link.contains("val twinTargets = state.twinTargets"))
+        val linkState = File(repoRoot(), "feature/link/src/main/java/com/shadow/feature/link/LinkUiState.kt").readText()
         assertTrue("数字孪生目标必须由真实设备派生", linkState.contains("devices.take(12)"))
     }
 

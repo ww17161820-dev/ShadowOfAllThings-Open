@@ -130,7 +130,9 @@ class ModuleArchitectureGuardTest {
             "diagnostics/ErrorCenter.kt", "automation/ActionCodec.kt", "automation/RelativeSwipe.kt",
             "security/SkillScanner.kt", "security/LanOnlyPolicy.kt",
             // 批次 F4：浏览器正文提纯与浏览器 AI 会话桥（纯 Kotlin，为 :feature:browser 解耦做准备）
-            "web/Readability.kt", "core/BrowserAiSession.kt"
+            "web/Readability.kt", "core/BrowserAiSession.kt",
+            // 批次 F4：连接域共享类型与命令模板（纯 Kotlin，为 :feature:link 解耦做准备）
+            "link/HaEntity.kt", "link/ProbeResult.kt", "link/RemoteCommandTemplates.kt"
         )) {
             assertTrue(
                 "$f 必须物理位于 core:common",
@@ -184,6 +186,27 @@ class ModuleArchitectureGuardTest {
         }
         assertFalse("BrowserScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt").exists())
         assertFalse("BrowserUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/BrowserUiState.kt").exists())
+    }
+
+    @Test
+    fun `feature link 是独立单页模块且只依赖 core`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :feature:link", settings.contains("include(\":feature:link\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :feature:link", app.contains("implementation(project(\":feature:link\"))"))
+        val fl = read("feature/link/build.gradle.kts")
+        assertTrue("feature 模块必须走 shadow.android.library", fl.contains("id(\"shadow.android.library\")"))
+        assertFalse("feature 模块不得依赖 app", fl.contains("project(\":app\")"))
+        assertFalse("feature 模块不得依赖其它 feature", fl.contains("project(\":feature:"))
+        assertTrue("feature 模块必须依赖设计系统", fl.contains("project(\":core:designsystem\")"))
+        val root = repoRoot()
+        val fd = "feature/link/src/main/java/com/shadow/feature/link"
+        for (f in listOf("LinkScreen.kt", "LinkUiState.kt", "LinkActions.kt")) {
+            assertTrue("$f 必须物理位于 :feature:link", File(root, "$fd/$f").isFile)
+        }
+        assertFalse("LinkScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt").exists())
+        assertFalse("LinkUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/LinkUiState.kt").exists())
+        assertTrue("app 侧必须提供路由壳", File(root, "app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt").isFile)
     }
 
     @Test

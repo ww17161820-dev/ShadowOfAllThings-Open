@@ -86,16 +86,19 @@ class CrossPageUiStateFlowTest {
             "arsenal" to "app/src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt",
             "knowledge" to "app/src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt",
             "browser" to "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt",
-            "link" to "app/src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt"
+            "link" to "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt"
+        )
+        // 批次 F4：已迁入 :feature:* 的页面只声明状态条插槽，由 app 路由壳注入唯一状态条
+        val featureRoutes = mapOf(
+            "browser" to "app/src/main/java/com/shadow/allthings/ui/BrowserRoute.kt",
+            "link" to "app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt"
         )
         pages.forEach { (id, path) ->
-            if (id == "browser") {
-                // 批次 F4：浏览器页在 feature 模块只声明状态条插槽，由 app 路由壳注入唯一状态条
+            if (id in featureRoutes) {
                 assertTrue("页面 $id 必须预留唯一状态条插槽", read(path).contains("statusStrip()"))
                 assertTrue(
-                    "浏览器路由壳必须接入唯一状态条",
-                    read("app/src/main/java/com/shadow/allthings/ui/BrowserRoute.kt")
-                        .contains("CrossPageStatusStrip(vm, \"browser\")")
+                    "$id 路由壳必须接入唯一状态条",
+                    read(featureRoutes.getValue(id)).contains("CrossPageStatusStrip(vm, \"$id\")")
                 )
             } else {
                 assertTrue("页面 $id 必须接入唯一状态条", read(path).contains("CrossPageStatusStrip(vm, \"$id\")"))
@@ -109,9 +112,10 @@ class CrossPageUiStateFlowTest {
         assertFalse("知识星云禁止写死假词条兜底", knowledge.contains("临床医疗\", \"法律法规\""))
         assertTrue("知识星云必须绑定真实检索结果", knowledge.contains("ui.results.take(48).map { it.title }"))
 
-        val link = read(pages.getValue("link"))
-        assertFalse("数字孪生禁止写死假设备", link.contains("桌面端 HID"))
-        assertTrue("数字孪生必须绑定真实设备", link.contains("val twinTargets = ui.twinTargets"))
+        // 批次 F4：LinkScreen 已迁入 :feature:link，第 35 卡设备清单由 app 路由壳从 UiState 绑定真实设备
+        val linkRoute = read("app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt")
+        assertFalse("数字孪生禁止写死假设备", linkRoute.contains("桌面端 HID"))
+        assertTrue("数字孪生必须绑定真实设备", linkRoute.contains("val twinTargets = state.twinTargets"))
 
         val hub = read("app/src/main/java/com/shadow/allthings/core/GlobalUiStateHub.kt")
         assertTrue(hub.contains("val memoryMode: String"))

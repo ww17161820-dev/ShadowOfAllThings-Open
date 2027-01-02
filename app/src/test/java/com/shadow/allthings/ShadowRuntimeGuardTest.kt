@@ -59,11 +59,11 @@ class ShadowRuntimeGuardTest {
     fun `五个页面只读 UiState 不得直连注入容器或静态单例`() {
         val pages = listOf("Subject", "Knowledge", "Link", "Arsenal", "Browser")
         for (p in pages) {
-            val src = if (p == "Browser") {
-                // 批次 F4：浏览器页已迁入 :feature:browser
-                read("feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
-            } else {
-                read("app/src/main/java/com/shadow/allthings/ui/pages/${p}Screen.kt")
+            val src = when (p) {
+                // 批次 F4：浏览器 / 连接页已迁入 :feature:*
+                "Browser" -> read("feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
+                "Link" -> read("feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt")
+                else -> read("app/src/main/java/com/shadow/allthings/ui/pages/${p}Screen.kt")
             }
             assertFalse("$p 页面不得直连 ShadowRuntime", src.contains("ShadowRuntime"))
             assertFalse("$p 页面不得直连 AppGraph", src.contains("AppGraph"))

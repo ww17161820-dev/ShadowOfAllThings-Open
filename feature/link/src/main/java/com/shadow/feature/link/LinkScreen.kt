@@ -1,4 +1,4 @@
-package com.shadow.allthings.ui.pages
+package com.shadow.feature.link
 
 import androidx.compose.ui.graphics.SolidColor
 
@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shadow.allthings.ui.ShadowViewModel
 import com.shadow.allthings.ui.components.EmptyState
 import com.shadow.allthings.ui.components.GlassCard
 import com.shadow.allthings.ui.components.Pill
@@ -66,60 +65,47 @@ import java.util.Locale
 
 @Composable
 fun LinkScreen(
-    vm: ShadowViewModel,
-    requireAuth: (String, String, (Boolean) -> Unit) -> Unit
+    state: LinkUiState,
+    actions: LinkActions,
+    requireAuth: (String, String, (Boolean) -> Unit) -> Unit,
+    statusStrip: @Composable () -> Unit = {},
+    anatomyCard: @Composable () -> Unit = {},
+    twinCard: @Composable () -> Unit = {}
 ) {
-    val ui = vm.linkUiState
+    val ui = state
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item { com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "link") }
+        item { statusStrip() }
         // v5.2.1 第 3 页置顶：全维度解剖体检中心（九大系统 + 全部能力卡 + 24 学科 + 89 工具 + 沙箱 + 职业卡 + 知识库 + 大脑 + 三级记忆 + 五页）
-        item { com.shadow.allthings.ui.components.AnatomyCheckCard(vm) }
+        item { anatomyCard() }
         // 第 35 卡：设备连接清单（已连接设备映射为可交互的平面节点行）
         item {
-            // 2.1.1 P0-1：只绑定真实设备/协议节点；没有设备时显示空态提示，绝不塞写死的假节点
-            val twinTargets = ui.twinTargets
-            val twinNodes = ui.twinNodes
-            com.shadow.allthings.ui.components.MinimalStructureCard(
-                mode = com.shadow.allthings.spatial.Spatial3DMode.TWIN_SPACE,
-                title = "全设备神经 · 设备连接清单",
-                hint = if (twinNodes.isEmpty()) {
-                    "当前没有真实设备节点：点下方「扫描局域网」开始发现"
-                } else {
-                    "轻触节点即对 ${twinNodes.size} 个真实设备节点发起探活/控制"
-                },
-                height = 200.dp,
-                labels = twinNodes,
-                onNodeTap = { index ->
-                    val host = twinTargets.getOrNull(index)?.second
-                        ?.substringAfter("://", "")?.substringBefore("/")?.trim().orEmpty()
-                    if (host.contains('.')) vm.probe(host)
-                }
-            )
+            // 第 35 卡：设备连接清单（由 app 路由壳以插槽注入，feature 不反向依赖 app 组件）
+            twinCard()
         }
         item {
-            // 唯一权威源：适配器页也只看 GlobalUiStateHub，不再自行统计
+            // 跨页口径由 app 侧从全局唯一状态源派生后扁平传入
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (ui.hub.a11yGranted) "看屏已授权" else "看屏未授权",
-                    color = if (ui.hub.a11yGranted) ShadowGreen else ShadowAmber,
+                    if (ui.a11yGranted) "看屏已授权" else "看屏未授权",
+                    color = if (ui.a11yGranted) ShadowGreen else ShadowAmber,
                     fontSize = 9.5.sp
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (ui.hub.task.busy) "任务运行中" else "影子待命",
+                    if (ui.taskBusy) "任务运行中" else "影子待命",
                     color = ShadowMuted, fontSize = 9.5.sp
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "设备 ${ui.devices.size} · 技能 ${ui.hub.skillTotal}",
+                    "设备 ${ui.devices.size} · 技能 ${ui.skillTotal}",
                     color = ShadowMuted, fontSize = 9.5.sp
                 )
             }
@@ -144,13 +130,13 @@ fun LinkScreen(
             }
         }
 
-        item { UniversalAdapterCard(vm) }
+        item { UniversalAdapterCard(ui, actions) }
 
-        item { PhysicalLinkCard(vm) }
+        item { PhysicalLinkCard(ui, actions) }
 
-        item { HardwareDirectCard(vm) }
+        item { HardwareDirectCard(ui, actions) }
 
-        item { HomeAssistantCard(vm) }
+        item { HomeAssistantCard(ui, actions) }
 
         if (ui.haEntities.isNotEmpty()) {
             item { Text("HA 实体（${ui.haEntities.size}）", color = ShadowMuted, fontSize = 11.sp) }
@@ -171,10 +157,10 @@ fun LinkScreen(
                         }
                         when {
                             entity.domain == "scene" || entity.domain == "script" ->
-                                ActionPill(entity.actionLabel(), ShadowCyan) { vm.runHaScene(entity) }
+                                ActionPill(entity.actionLabel(), ShadowCyan) { actions.runHaScene(entity) }
                             entity.controllable -> Switch(
                                 checked = entity.active,
-                                onCheckedChange = { vm.toggleHa(entity) },
+                                onCheckedChange = { actions.toggleHa(entity) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = ShadowGreen,
                                     checkedTrackColor = ShadowGreen.copy(alpha = 0.35f),
@@ -195,7 +181,7 @@ fun LinkScreen(
             ) {
                 OutlinedTextField(
                     value = ui.manualAddress,
-                    onValueChange = { vm.onManualAddressChange(it) },
+                    onValueChange = { actions.onManualAddressChange(it) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     placeholder = { Text("手动地址：192.168.1.10:8123", fontSize = 12.sp) },
@@ -209,7 +195,7 @@ fun LinkScreen(
                     )
                 )
                 ActionPill("探测", ShadowGreen) {
-                    vm.probe(ui.manualAddress)
+                    actions.probe(ui.manualAddress)
                 }
             }
         }
@@ -241,12 +227,12 @@ fun LinkScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("回读状态", ShadowGreen) { vm.probe(device.address) }
+                        ActionPill("回读状态", ShadowGreen) { actions.probe(device.address) }
                         ActionPill("验证并回读（需验证）", ShadowRed) {
                             requireAuth(
                                 "未签名设备验证",
                                 "该设备未通过签名校验，回读前必须确认身份",
-                                { ok -> if (ok) vm.probe(device.address) }
+                                { ok -> if (ok) actions.probe(device.address) }
                             )
                         }
                     }
@@ -359,8 +345,8 @@ private fun SonarRadar(devices: List<com.shadow.allthings.data.DeviceEntry>) {
 // ===== 批次 B：LinkScreen 组件拆分（每块独立重组，主函数只负责编排） =====
 
 @Composable
-private fun UniversalAdapterCard(vm: ShadowViewModel) {
-    val ui = vm.linkUiState
+private fun UniversalAdapterCard(state: LinkUiState, actions: LinkActions) {
+    val ui = state
     val clipboard = LocalClipboardManager.current
     GlassCard {
         Column {
@@ -382,8 +368,8 @@ private fun UniversalAdapterCard(vm: ShadowViewModel) {
                 ActionPill(
                     if (ui.scanning) "扫描中…" else "扫描局域网",
                     ShadowCyan
-                ) { vm.scanLan() }
-                ActionPill("重读设备库", ShadowViolet) { vm.onResume() }
+                ) { actions.scanLan() }
+                ActionPill("重读设备库", ShadowViolet) { actions.onResume() }
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -486,10 +472,10 @@ private fun UniversalAdapterCard(vm: ShadowViewModel) {
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ActionPill("真探活", if (probe?.ok == true) ShadowGreen else ShadowCyan) {
-                            vm.probeProtocol(template.id, probeHost, probePort)
+                            actions.probeProtocol(template.id, probeHost, probePort)
                         }
                         ActionPill("填入调试台", ShadowCyan) {
-                            vm.fillDebugInput(template.example)
+                            actions.fillDebugInput(template.example)
                         }
                         ActionPill("复制", ShadowViolet) {
                             clipboard.setText(AnnotatedString(template.example))
@@ -502,7 +488,7 @@ private fun UniversalAdapterCard(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun PhysicalLinkCard(vm: ShadowViewModel) {
+private fun PhysicalLinkCard(state: LinkUiState, actions: LinkActions) {
     GlassCard(accent = ShadowGreen) {
         Column {
             Text(
@@ -517,9 +503,9 @@ private fun PhysicalLinkCard(vm: ShadowViewModel) {
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionPill("BLE 扫描", ShadowCyan) { vm.send("蓝牙扫描") }
-                ActionPill("USB 设备", ShadowViolet) { vm.send("USB 设备") }
-                ActionPill("MQTT 消息", ShadowGreen) { vm.send("MQTT 消息") }
+                ActionPill("BLE 扫描", ShadowCyan) { actions.sendText("蓝牙扫描") }
+                ActionPill("USB 设备", ShadowViolet) { actions.sendText("USB 设备") }
+                ActionPill("MQTT 消息", ShadowGreen) { actions.sendText("MQTT 消息") }
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -533,8 +519,8 @@ private fun PhysicalLinkCard(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun HardwareDirectCard(vm: ShadowViewModel) {
-    val ui = vm.linkUiState
+private fun HardwareDirectCard(state: LinkUiState, actions: LinkActions) {
+    val ui = state
     var ros2UrlInput by rememberSaveable(ui.ros2Url) { mutableStateOf(ui.ros2Url) }
     var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
     var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
@@ -552,7 +538,7 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionPill("探测 Tailscale", ShadowCyan) { vm.refreshTailscale() }
+                ActionPill("探测 Tailscale", ShadowCyan) { actions.refreshTailscale() }
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -577,8 +563,8 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionPill("连接 rosbridge", ShadowGreen) { vm.connectRos2(ros2UrlInput) }
-                ActionPill("断开", ShadowMuted) { vm.disconnectRos2() }
+                ActionPill("连接 rosbridge", ShadowGreen) { actions.connectRos2(ros2UrlInput) }
+                ActionPill("断开", ShadowMuted) { actions.disconnectRos2() }
             }
             Spacer(Modifier.height(4.dp))
             Text(ui.ros2Status, color = ShadowMuted, fontSize = 10.5.sp)
@@ -616,9 +602,9 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionPill("发布", ShadowViolet) { vm.publishRos2(ros2Topic, ros2Json) }
+                ActionPill("发布", ShadowViolet) { actions.publishRos2(ros2Topic, ros2Json) }
                 ActionPill("订阅心跳", ShadowCyan) {
-                    vm.subscribeRos2("/shadow/heartbeat", "std_msgs/String")
+                    actions.subscribeRos2("/shadow/heartbeat", "std_msgs/String")
                 }
             }
         }
@@ -626,8 +612,8 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun HomeAssistantCard(vm: ShadowViewModel) {
-    val ui = vm.linkUiState
+private fun HomeAssistantCard(state: LinkUiState, actions: LinkActions) {
+    val ui = state
     var haUrlInput by rememberSaveable(ui.haUrl) { mutableStateOf(ui.haUrl) }
     var haTokenInput by rememberSaveable(ui.haToken) { mutableStateOf(ui.haToken) }
     GlassCard(accent = ShadowViolet) {
@@ -677,12 +663,12 @@ private fun HomeAssistantCard(vm: ShadowViewModel) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionPill("保存并连接", ShadowGreen) {
-                    vm.saveHa(haUrlInput, haTokenInput)
+                    actions.saveHa(haUrlInput, haTokenInput)
                 }
                 ActionPill(if (ui.mdnsBusy) "发现中…" else "mDNS 发现", ShadowCyan) {
-                    vm.discoverHa()
+                    actions.discoverHa()
                 }
-                ActionPill("断开", ShadowMuted) { vm.disconnectHa() }
+                ActionPill("断开", ShadowMuted) { actions.disconnectHa() }
             }
             Spacer(Modifier.height(6.dp))
             Text(

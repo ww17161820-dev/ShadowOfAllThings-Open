@@ -242,7 +242,8 @@ class Ultra2100Test {
         assertTrue(browser.contains("wallNodes"))
         assertTrue(browser.contains("onNodeTap"))
 
-        val link = locate("src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt").readText()
+        // 批次 F4：LinkScreen 已迁入 :feature:link，第 35 卡（TWIN_SPACE）由 app 侧 LinkRoute 注入
+        val link = locate("src/main/java/com/shadow/allthings/ui/LinkRoute.kt").readText()
         assertTrue(link.contains("Spatial3DMode.TWIN_SPACE"))
 
         val knowledge = locate("src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt").readText()

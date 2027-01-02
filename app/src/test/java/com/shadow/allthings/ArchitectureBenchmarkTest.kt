@@ -158,12 +158,16 @@ class ArchitectureBenchmarkTest {
 
         val pages = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/pages")
             .listFiles { f -> f.extension == "kt" } ?: emptyArray()
-        // 批次 F4：BrowserScreen 已迁入 :feature:browser，app 侧保留四页
-        assertEquals(4, pages.size)
+        // 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，app 侧保留三页
+        assertEquals(3, pages.size)
         assertTrue(pages.any { it.readText().contains("LazyColumn") })
         assertTrue(
             File(repoRoot(), "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
                 .readText().contains("LazyRow")
+        )
+        assertTrue(
+            File(repoRoot(), "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt")
+                .readText().contains("LazyColumn")
         )
     }
 

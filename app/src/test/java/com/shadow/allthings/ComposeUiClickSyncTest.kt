@@ -33,7 +33,7 @@ import com.shadow.allthings.ui.components.FunctionCenterPanel
 import com.shadow.allthings.ui.pages.ArsenalScreen
 import com.shadow.allthings.ui.BrowserRoute
 import com.shadow.allthings.ui.pages.KnowledgeScreen
-import com.shadow.allthings.ui.pages.LinkScreen
+import com.shadow.allthings.ui.LinkRoute
 import com.shadow.allthings.ui.pages.SubjectScreen
 import com.shadow.allthings.ui.theme.ShadowTheme
 import com.shadow.allthings.voice.ColloquialUnderstanding
@@ -234,7 +234,7 @@ class ComposeUiClickSyncTest {
                 when (vm.page) {
                     Page.SUBJECT -> SubjectScreen(vm)
                     Page.BROWSER -> BrowserRoute(vm)
-                    Page.LINK -> LinkScreen(vm) { _, _, _ -> }
+                    Page.LINK -> LinkRoute(vm) { _, _, _ -> }
                     Page.KNOWLEDGE -> KnowledgeScreen(vm)
                     Page.ARSENAL -> ArsenalScreen(vm)
                 }

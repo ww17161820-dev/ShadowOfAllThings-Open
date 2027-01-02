@@ -31,7 +31,8 @@ import com.shadow.allthings.ui.state.ArsenalUiState
 import com.shadow.feature.browser.BrowserActions
 import com.shadow.feature.browser.BrowserUiState
 import com.shadow.allthings.ui.state.KnowledgeUiState
-import com.shadow.allthings.ui.state.LinkUiState
+import com.shadow.feature.link.LinkActions
+import com.shadow.feature.link.LinkUiState
 import com.shadow.allthings.ui.state.SubjectUiState
 import com.shadow.allthings.data.DexEntry
 import com.shadow.allthings.data.DexStats
@@ -111,7 +112,7 @@ private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMP
 class ShadowViewModel @Inject constructor(
     app: Application,
     private val appRuntime: ShadowRuntime
-) : AndroidViewModel(app), BrowserActions {
+) : AndroidViewModel(app), BrowserActions, LinkActions {
 
     /** 批次 F3：备份控制器改为 Hilt 注入的 @Singleton 类，不再静态读全局单例。 */
     @Inject
@@ -1555,6 +1556,7 @@ class ShadowViewModel @Inject constructor(
      * 设备发现、协议探活、HA/ROS2/Tailscale 全部汇总，页面只读它。
      */
     val linkUiState: LinkUiState by derivedStateOf {
+        val h = hub
         LinkUiState(
             devices = devices,
             scanning = scanning,
@@ -1570,12 +1572,19 @@ class ShadowViewModel @Inject constructor(
             tailscaleNote = tailscaleNote,
             ros2Url = ros2Url,
             ros2Status = ros2Status,
-            hub = hub
+            a11yGranted = h.a11yGranted,
+            taskBusy = h.task.busy,
+            skillTotal = h.skillTotal
         )
     }
 
+    /** 批次 F4：连接页动作契约实现——把页面指令转成既有指令链。 */
+    override fun sendText(text: String) {
+        send(text)
+    }
+
     /** 事件上行：手动地址输入变更（页面不再直接写状态）。 */
-    fun onManualAddressChange(value: String) {
+    override fun onManualAddressChange(value: String) {
         manualAddress = value
     }
 
@@ -2105,7 +2114,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun onResume() {
+    override fun onResume() {
         // 权限总控台不依赖知识库预热完成：先刷新/推进，再处理 Graph 相关状态
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { resumePermissionGuide() }
         if (!appRuntime.ready) return
@@ -4231,7 +4240,7 @@ class ShadowViewModel @Inject constructor(
         private set
 
     /** 对单个协议做真实 TCP/协议握手，禁止用「网络在线」冒充连通。 */
-    fun probeProtocol(protocolId: String, host: String, portText: String) {
+    override fun probeProtocol(protocolId: String, host: String, portText: String) {
         if (!appRuntime.ready) return
         val target = host.trim()
         if (target.isBlank()) {
@@ -4264,7 +4273,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun scanLan() {
+    override fun scanLan() {
         if (!appRuntime.ready) {
             if (digitalLife.finishIfActive(false, "应用尚未就绪，无法扫描局域网") != null) syncDigitalLife()
             return
@@ -4291,7 +4300,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun probe(address: String) {
+    override fun probe(address: String) {
         val target = address.trim()
         if (target.isBlank() || !appRuntime.ready) {
             val reason = if (target.isBlank()) "未找到要探测的设备地址" else "应用尚未就绪，无法探测设备"
@@ -5065,7 +5074,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun fillDebugInput(example: String) {
+    override fun fillDebugInput(example: String) {
         input = example
         page = Page.SUBJECT
         appendShadow("已填入对话调试台：${example.take(50)}")
@@ -5770,7 +5779,7 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- Home Assistant ----------
 
-    fun saveHa(url: String, token: String) {
+    override fun saveHa(url: String, token: String) {
         if (!appRuntime.ready) return
         appRuntime.settings.haBaseUrl = HomeAssistantClient.normalize(url)
         if (token.isNotBlank()) appRuntime.settings.haToken = token
@@ -5803,14 +5812,14 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun disconnectHa() {
+    override fun disconnectHa() {
         if (!appRuntime.ready) return
         appRuntime.haSocket.stop()
         haEntities = emptyList()
         haStatus = "已断开"
     }
 
-    fun toggleHa(entity: HaEntity) {
+    override fun toggleHa(entity: HaEntity) {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             haStatus = "下发控制：${entity.name}…"
@@ -5828,7 +5837,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun runHaScene(entity: HaEntity) {
+    override fun runHaScene(entity: HaEntity) {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             val error = withContext(Dispatchers.IO) {
@@ -5840,7 +5849,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun discoverHa() {
+    override fun discoverHa() {
         if (!appRuntime.ready || mdnsBusy) return
         mdnsBusy = true
         haStatus = "mDNS 发现中（约 9 秒）…"
@@ -8908,13 +8917,13 @@ class ShadowViewModel @Inject constructor(
         get() = if (appRuntime.ready) appRuntime.ros2 ?: fallbackRos2Client else fallbackRos2Client
     private var ros2Listening = false
 
-    fun refreshTailscale() {
+    override fun refreshTailscale() {
         val state = com.shadow.allthings.link.TailscaleProbe.probe()
         tailscaleAvailable = state.available
         tailscaleNote = state.note
     }
 
-    fun connectRos2(url: String) {
+    override fun connectRos2(url: String) {
         ros2Url = url
         if (appRuntime.ready && url.isNotBlank()) appRuntime.settings.ros2Url = url
         val result = ros2Client.connect(url) { text ->
@@ -8930,13 +8939,13 @@ class ShadowViewModel @Inject constructor(
         appendShadow("🤖 ROS2：$ros2Status")
     }
 
-    fun subscribeRos2(topic: String, type: String) {
+    override fun subscribeRos2(topic: String, type: String) {
         ros2Client.subscribe(topic, type)
             .onSuccess { ros2Status = it; appendShadow("🤖 $it") }
             .onFailure { ros2Status = "订阅失败：${it.message}"; appendShadow("❌ $ros2Status") }
     }
 
-    fun publishRos2(topic: String, json: String) {
+    override fun publishRos2(topic: String, json: String) {
         val message = com.shadow.allthings.link.RosbridgeClient.parseMessage(json)
         if (message == null) {
             ros2Status = "JSON 解析失败：请填合法对象，例如 {\"data\":\"hi\"}"
@@ -8948,7 +8957,7 @@ class ShadowViewModel @Inject constructor(
             .onFailure { ros2Status = "下发失败：${it.message}"; appendShadow("❌ $ros2Status") }
     }
 
-    fun disconnectRos2() {
+    override fun disconnectRos2() {
         ros2Client.disconnect()
         ros2Status = "未连接"
     }

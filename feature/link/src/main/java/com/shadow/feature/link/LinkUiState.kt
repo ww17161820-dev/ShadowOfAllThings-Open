@@ -1,15 +1,16 @@
-package com.shadow.allthings.ui.state
+package com.shadow.feature.link
 
-import com.shadow.allthings.core.GlobalUiStateHub
 import com.shadow.allthings.data.DeviceEntry
 import com.shadow.allthings.link.HaEntity
 import com.shadow.allthings.link.ProbeResult
 
 /**
- * 批次 E：Link（连接）单一不可变 UiState。
+ * 批次 E / F4：Link（连接）单一不可变 UiState（随页面迁入 :feature:link）。
  *
  * 页面只读这里的状态，不再散读 ViewModel 里的零散 mutableStateOf；
- * 输入、扫描、探测、HA/ROS2/Tailscale 交互走 ViewModel 的事件方法（事件上行）。
+ * 输入、扫描、探测、HA/ROS2/Tailscale 交互走 [LinkActions]（事件上行）。
+ * 授权 / 任务 / 技能总数由 app 侧从全局唯一状态源派生成扁平字段传入，
+ * feature 模块不反向依赖 app。
  */
 data class LinkUiState(
     val devices: List<DeviceEntry> = emptyList(),
@@ -26,7 +27,10 @@ data class LinkUiState(
     val tailscaleNote: String = "",
     val ros2Url: String = "",
     val ros2Status: String = "未连接",
-    val hub: GlobalUiStateHub.State = GlobalUiStateHub.current
+    // 批次 F4：跨页共享口径（由 app 侧从全局唯一状态源派生）
+    val a11yGranted: Boolean = false,
+    val taskBusy: Boolean = false,
+    val skillTotal: Int = 0
 ) {
     /** 设备连接清单：只绑定真实设备/协议节点，绝不含写死的假节点。 */
     val twinTargets: List<Pair<String, String>> = buildList {
