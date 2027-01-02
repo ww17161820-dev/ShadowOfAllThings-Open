@@ -150,6 +150,20 @@ object ScriptSynthesizer {
             "JS JSON 提取", listOf("js对象", "js json"), "js",
             { "const o = {skills: 9568, domains: 77};\nJSON.stringify({技能: o.skills, 领域: o.domains})" },
             "在 Rhino JS 沙箱里拼装并序列化 JSON"
+        ),
+        Template(
+            "界面操作脚本", listOf("点击", "界面", "自动化", "打卡", "打开应用"), "js",
+            {
+                """
+                var before = screen();
+                print("当前界面字数：" + before.length);
+                clickText("设置");
+                wait(800);
+                var after = screen();
+                print("点击后界面已变化：" + (after !== before));
+                """.trimIndent()
+            },
+            "用脚本 API 读屏、点按界面文字并复核界面变化"
         )
     )
 

@@ -67,7 +67,8 @@ object ScriptGuard {
     private val jsDenied = listOf(
         "java.", "javax.", "Packages.", "importClass", "importPackage", "JavaAdapter",
         "loadClass", "getClass", "forName", "Runtime", "ProcessBuilder", "readFile",
-        "writeFile", "quit(", "exit(", "spawn(", "exec(", "File(", "Files.",
+        "writeFile", "quit(", "exit(", "spawn(", "exec(", "new File(", "new java.io.File(",
+        "FileInputStream", "FileOutputStream", "FileReader", "FileWriter", "java.nio.file",
         "XMLHttpRequest", "fetch("
     )
 

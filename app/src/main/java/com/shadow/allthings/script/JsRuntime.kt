@@ -58,11 +58,20 @@ object JsRuntime {
         Thread(r, "shadow-js-sandbox").apply { isDaemon = true }
     }
 
-    fun run(code: String, timeoutMs: Long = 2000): Outcome {
+    fun run(code: String, timeoutMs: Long = 2000): Outcome = runInternal(code, timeoutMs, null)
+
+    /**
+     * 带脚本 API 宿主的执行：注入 `__shadowNative(name, argsJson)`，同步回调到 [host]。
+     * 这是 QuickJS 原生库不可用时的同口径回退，脚本 API 行为在两种运行时完全一致。
+     */
+    fun runHosted(code: String, timeoutMs: Long = 2000, host: (String, String) -> String): Outcome =
+        runInternal(code, timeoutMs, host)
+
+    private fun runInternal(code: String, timeoutMs: Long, host: ((String, String) -> String)?): Outcome {
         val started = System.currentTimeMillis()
         val limit = timeoutMs.coerceIn(200, 10_000)
         val worker = executor
-        val future = worker.submit(Callable { execute(code, started, started + limit) })
+        val future = worker.submit(Callable { execute(code, started, started + limit, host) })
         return try {
             future.get(limit, TimeUnit.MILLISECONDS)
         } catch (e: TimeoutException) {
@@ -76,7 +85,7 @@ object JsRuntime {
         }
     }
 
-    private fun execute(code: String, started: Long, limitAt: Long): Outcome {
+    private fun execute(code: String, started: Long, limitAt: Long, host: ((String, String) -> String)? = null): Outcome {
         val buffer = ByteArrayOutputStream()
         val stream = PrintStream(buffer, true, "UTF-8")
         deadline.set(limitAt)
@@ -103,6 +112,21 @@ object JsRuntime {
             ScriptableObject.putProperty(console, "error", log)
             ScriptableObject.putProperty(scope, "console", console)
             ScriptableObject.putProperty(scope, "print", log)
+            if (host != null) {
+                val native = object : BaseFunction() {
+                    override fun call(
+                        cx: Context?,
+                        scope: Scriptable?,
+                        thisObj: Scriptable?,
+                        args: Array<out Any?>?
+                    ): Any? {
+                        val name = Context.toString(args?.getOrNull(0) ?: "")
+                        val argsJson = Context.toString(args?.getOrNull(1) ?: "[]")
+                        return host(name, argsJson)
+                    }
+                }
+                ScriptableObject.putProperty(scope, "__shadowNative", native)
+            }
             val result = cx.evaluateString(scope, code, "shadow.js", 1, null)
             val text = Context.toString(result)
             if (text.isNotBlank() && text != "undefined") stream.println(text)

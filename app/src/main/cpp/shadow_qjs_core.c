@@ -41,6 +41,8 @@ typedef struct {
     OutBuf *out;
     ShadowTimer timers[MAX_TIMERS];
     int next_id;
+    ShadowHostCall host;   /* 脚本 API 宿主回调；NULL=未接入 */
+    void *host_ud;
 } ShadowCtx;
 
 static void out_init(OutBuf *b) {
@@ -145,6 +147,24 @@ static JSValue js_clear_timer(JSContext *ctx, JSValueConst this_val, int argc, J
     return JS_UNDEFINED;
 }
 
+/* 脚本 API 桥：JS 侧 __shadowNative(name, argsJson) → 宿主同步执行 → JSON 文本回传 */
+static JSValue js_shadow_native(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void) this_val;
+    ShadowCtx *c = ctx_of(ctx);
+    if (!c || !c->host) return JS_ThrowInternalError(ctx, "脚本 API 宿主未接入");
+    if (argc < 1) return JS_ThrowTypeError(ctx, "__shadowNative 缺少 API 名称");
+    const char *name = JS_ToCString(ctx, argv[0]);
+    if (!name) return JS_EXCEPTION;
+    const char *args = (argc >= 2) ? JS_ToCString(ctx, argv[1]) : NULL;
+    char *reply = c->host(name, args ? args : "[]", c->host_ud);
+    JS_FreeCString(ctx, name);
+    if (args) JS_FreeCString(ctx, args);
+    if (!reply) return JS_ThrowInternalError(ctx, "脚本 API 宿主调用失败");
+    JSValue out = JS_NewString(ctx, reply);
+    free(reply);
+    return out;
+}
+
 /* 回调里抛的异常不能吞掉，否则用户看到"跑完了"其实中间全炸了 */
 static void drain_exception(JSContext *ctx, ShadowCtx *c) {
     if (!JS_HasException(ctx)) return;
@@ -229,7 +249,8 @@ const char *shadow_qjs_version(void) {
     return buf;
 }
 
-void shadow_qjs_eval(const char *code, int timeout_ms, int memory_kb, ShadowEval *result) {
+void shadow_qjs_eval_host(const char *code, int timeout_ms, int memory_kb,
+                          ShadowHostCall host, void *host_ud, ShadowEval *result) {
     memset(result, 0, sizeof(*result));
     if (!code) {
         result->error = strdup("空脚本");
@@ -243,6 +264,8 @@ void shadow_qjs_eval(const char *code, int timeout_ms, int memory_kb, ShadowEval
     out_init(&out);
     shadow.out = &out;
     shadow.deadline_ms = started + (timeout_ms > 0 ? timeout_ms : 2500);
+    shadow.host = host;
+    shadow.host_ud = host_ud;
 
     JSRuntime *rt = JS_NewRuntime();
     JSContext *ctx = NULL;
@@ -272,6 +295,10 @@ void shadow_qjs_eval(const char *code, int timeout_ms, int memory_kb, ShadowEval
     JS_SetPropertyStr(ctx, global, "setInterval", JS_NewCFunction(ctx, js_set_interval, "setInterval", 2));
     JS_SetPropertyStr(ctx, global, "clearTimeout", JS_NewCFunction(ctx, js_clear_timer, "clearTimeout", 1));
     JS_SetPropertyStr(ctx, global, "clearInterval", JS_NewCFunction(ctx, js_clear_timer, "clearInterval", 1));
+    if (host) {
+        JS_SetPropertyStr(ctx, global, "__shadowNative",
+                          JS_NewCFunction(ctx, js_shadow_native, "__shadowNative", 2));
+    }
     JS_FreeValue(ctx, global);
 
     static const char *BOOT =
@@ -331,4 +358,8 @@ void shadow_qjs_free(ShadowEval *result) {
     free(result->error);
     result->output = NULL;
     result->error = NULL;
+}
+
+void shadow_qjs_eval(const char *code, int timeout_ms, int memory_kb, ShadowEval *result) {
+    shadow_qjs_eval_host(code, timeout_ms, memory_kb, NULL, NULL, result);
 }

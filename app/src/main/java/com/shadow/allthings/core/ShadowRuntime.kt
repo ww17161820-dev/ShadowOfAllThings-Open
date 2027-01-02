@@ -668,7 +668,7 @@ class ShadowRuntime @Inject constructor(
         step("NetworkSentinel") { network = NetworkSentinel(appContext) }
         step("SkillMiner") { miner = SkillMiner(memory) }
         // Chaquopy 首次加载 Python 解释器最容易抛 Error，单独隔离
-        step("ScriptSandbox/Python") { sandbox = ScriptSandbox(appContext) }
+        step("ScriptSandbox/Python") { sandbox = ScriptSandbox(appContext).also { it.attach(this) } }
         step("ActionChainExecutor") {
             chain = ActionChainExecutor(
                 miner,
@@ -1788,6 +1788,25 @@ class ShadowRuntime @Inject constructor(
             else -> return reply(false, action, "未知接管动作：$action", 400)
         }
     }
+
+    /**
+     * 脚本 API 映射层：脚本里的 click/swipe/text/launch/http/file 经这里路由到真实工具总线
+     * （无障碍动作 / 读屏 / HTTPS 只读通道 / 沙箱文件目录），首次调用构建后复用。
+     */
+    private val scriptApiRouter: com.shadow.allthings.script.ScriptApiRouter by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        com.shadow.allthings.script.ScriptApiRouter(
+            actionRunner = { step -> com.shadow.allthings.automation.AccessibilityBridge.perform(step) },
+            screenReader = { com.shadow.allthings.automation.AccessibilityBridge.axOutline() },
+            httpRunner = { spec -> com.shadow.allthings.automation.TranspiledHttpRunner.run(spec) },
+            fileRoot = java.io.File(appContext.filesDir, com.shadow.allthings.script.ScriptApiRouter.FILE_DIR_NAME)
+        )
+    }
+
+    /** 一次脚本执行一个会话：独立调用预算，返回给脚本宿主同步调用的分发函数。 */
+    fun scriptApiSession(): (String, String) -> String = scriptApiRouter.session()
+
+    /** 单次脚本 API 调用（调试 / 自检入口）。 */
+    fun scriptApiDispatch(name: String, argsJson: String): String = scriptApiRouter.dispatch(name, argsJson)
 
     /**
      * 后台点火：知识库索引与预置技能包写入互不阻塞主线程。

@@ -7,6 +7,17 @@ import android.content.Context
  */
 class ScriptSandbox(private val context: Context) {
 
+    @Volatile
+    private var attached: com.shadow.allthings.core.ShadowRuntime? = null
+
+    /**
+     * 绑定运行时宿主：脚本里调用 click/swipe/text/launch/http/file 时，
+     * 经 [ScriptApiRouter] 路由到真实引擎（无障碍 / 网络 / 沙箱文件）。
+     */
+    fun attach(runtime: com.shadow.allthings.core.ShadowRuntime) {
+        attached = runtime
+    }
+
     data class Result(
         val ok: Boolean,
         val runtime: String,
@@ -35,15 +46,35 @@ class ScriptSandbox(private val context: Context) {
             val outcome = PythonRuntime.run(context, effective, timeoutMs)
             Result(outcome.ok, "python", outcome.output, outcome.error, outcome.elapsedMs)
         } else {
-            // JS 优先走 QuickJS（原生、ES2023 子集）；原生库不可用时静默回退 Rhino
-            val quick = QuickJsBridge.run(code, timeoutMs)
-            if (quick.available) {
-                Result(quick.ok, "quickjs", quick.output, quick.error, quick.elapsedMs)
+            val host = attached
+            if (host != null && ScriptApiRouter.looksLikeApiScript(code)) {
+                runJsWithApi(code, timeoutMs, host)
             } else {
-                val outcome = JsRuntime.run(code, timeoutMs)
-                Result(outcome.ok, "js", outcome.output, outcome.error, outcome.elapsedMs)
+                // JS 优先走 QuickJS（原生、ES2023 子集）；原生库不可用时静默回退 Rhino
+                val quick = QuickJsBridge.run(code, timeoutMs)
+                if (quick.available) {
+                    Result(quick.ok, "quickjs", quick.output, quick.error, quick.elapsedMs)
+                } else {
+                    val outcome = JsRuntime.run(code, timeoutMs)
+                    Result(outcome.ok, "js", outcome.output, outcome.error, outcome.elapsedMs)
+                }
             }
         }
+    }
+
+    /**
+     * 脚本 API 路径：先过静态闸门再做一次 API 预检，注入薄包装后带宿主回调执行。
+     * 每个脚本一份独立调用预算（防死循环刷动作）；QuickJS 不可用时同口径回退 Rhino。
+     */
+    private fun runJsWithApi(code: String, timeoutMs: Long, host: com.shadow.allthings.core.ShadowRuntime): Result {
+        val wrapped = ScriptApiRouter.prelude() + "\n" + code
+        val session = host.scriptApiSession()
+        val quick = QuickJsBridge.runHosted(wrapped, timeoutMs, host = session)
+        if (quick.available) {
+            return Result(quick.ok, "quickjs", quick.output, quick.error, quick.elapsedMs)
+        }
+        val outcome = JsRuntime.runHosted(wrapped, timeoutMs, session)
+        return Result(outcome.ok, "js", outcome.output, outcome.error, outcome.elapsedMs)
     }
 
     /**
