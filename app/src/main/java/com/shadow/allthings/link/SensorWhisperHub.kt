@@ -6,7 +6,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.core.CapabilityGuard
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -26,6 +27,8 @@ object SensorWhisperHub : SensorEventListener {
     @Volatile var lastTrigger: String = ""
         private set
 
+    /** 由 start(context) 绑定的注入运行时（传感器回调无 Context 可用）。 */
+    @Volatile private var runtime: ShadowRuntime? = null
     private var manager: SensorManager? = null
     private var lastShakeAt = 0L
     private var shakeCount = 0
@@ -34,6 +37,7 @@ object SensorWhisperHub : SensorEventListener {
 
     fun start(context: Context) {
         if (running || !CapabilityGuard.isOn("sensor_whisper")) return
+        runtime = runtimeFrom(context.applicationContext)
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
         val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") {
@@ -89,26 +93,27 @@ object SensorWhisperHub : SensorEventListener {
     /** 供探针/设置页直接下发的暗语入口。 */
     fun trigger(kind: String) {
         if (!CapabilityGuard.isOn("sensor_whisper")) return
+        val rt = runtime ?: return
         lastTrigger = kind
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") {
-            val settings = AppGraph.settings
+            val settings = rt.settings
             settings.privateMode = true
             if (kind == "断网" || kind == "私有") {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") { AppGraph.a2a?.stop() }
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") { AppGraph.lanShare?.stop() }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") { rt.a2a?.stop() }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") { rt.lanShare?.stop() }
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") { com.shadow.allthings.mcp.McpServer.stop() }
             }
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") {
-                AppGraph.memory?.audit("传感器暗语", "触发 $kind：已进入私有模式并停止本 App 网络")
+                rt.memory.audit("传感器暗语", "触发 $kind：已进入私有模式并停止本 App 网络")
             }
         }
     }
 
-    fun resetPrivate(context: Context) {
+    fun resetPrivate(context: Context, runtime: ShadowRuntime) {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SensorWhisperHub") {
-            AppGraph.settings.privateMode = false
-            AppGraph.lanShare?.start(context)
-            AppGraph.a2a?.start()
+            runtime.settings.privateMode = false
+            runtime.lanShare?.start(context)
+            runtime.a2a?.start()
         }
         lastTrigger = ""
     }

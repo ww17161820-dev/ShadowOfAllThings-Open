@@ -715,6 +715,8 @@ object AppGraph {
         if (ready) return
         bootRuntime = runtime
         appContext = context.applicationContext
+        // 批次 F3：硬件桥工具门面注入运行时（懒构造的 USB/BLE/MQTT/HID 桥回写 runtime）
+        com.shadow.allthings.link.HardwareToolBridge.attach(runtime)
         CapabilityGuard.attach(appContext)
         // 批次 F4：core:data 版本号信号（SystemMirror 标记校验用），必须在任何数据层调用前注入
         com.shadow.allthings.data.DataEnv.versionCode = com.shadow.allthings.BuildConfig.VERSION_CODE

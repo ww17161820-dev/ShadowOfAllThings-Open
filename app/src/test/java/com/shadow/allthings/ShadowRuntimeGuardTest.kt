@@ -187,6 +187,33 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `迁移遥测传感器通知硬件桥与专家数据源不再直连 AppGraph`() {
+        val files = listOf(
+            "migrate/SoulMigrator.kt",
+            "link/SensorWhisperHub.kt",
+            "care/NotificationBrainRuntime.kt",
+            "care/NotificationBrainService.kt",
+            "core/expert/ExpertAndroidSource.kt",
+            "link/HardwareToolBridge.kt",
+            "omni/OmniOrganism.kt",
+            "widget/LifeWidgetProvider.kt",
+            "ui/components/ApexMechaCore.kt"
+        )
+        for (rel in files) {
+            val src = read("app/src/main/java/com/shadow/allthings/$rel")
+            assertFalse("$rel 不得再直连 AppGraph", src.contains("AppGraph"))
+        }
+        val source = read("app/src/main/java/com/shadow/allthings/core/expert/ExpertAndroidSource.kt")
+        assertTrue("ExpertAndroidSource 必须注入运行时", source.contains("private val runtime: ShadowRuntime"))
+        val hub = read("app/src/main/java/com/shadow/allthings/link/SensorWhisperHub.kt")
+        assertTrue("SensorWhisperHub 必须在 start 时绑定运行时", hub.contains("runtimeFrom(context.applicationContext)"))
+        val bridge = read("app/src/main/java/com/shadow/allthings/link/HardwareToolBridge.kt")
+        assertTrue("HardwareToolBridge 必须提供运行时注入入口", bridge.contains("fun attach(runtime: ShadowRuntime)"))
+        val organism = read("app/src/main/java/com/shadow/allthings/omni/OmniOrganism.kt")
+        assertTrue("OmniOrganism 快照必须接收注入运行时", organism.contains("fun snapshot(runtime: ShadowRuntime? = null)"))
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

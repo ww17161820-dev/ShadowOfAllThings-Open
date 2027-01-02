@@ -2,7 +2,7 @@ package com.shadow.allthings.omni
 
 import com.shadow.allthings.automation.ToolRegistry
 import com.shadow.allthings.autonomy.AutonomyStateHolder
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.core.CapabilityRegistry
 import com.shadow.allthings.diagnostics.DeviceAcceptanceProbes
 import com.shadow.allthings.diagnostics.TraceLog
@@ -138,12 +138,12 @@ data class OmniOrganismState(
 object OmniOrganism {
 
     /** 读取当前真实状态；系统未就绪时如实返回 0/预热中，不编造计数。 */
-    fun snapshot(): OmniOrganismState {
-        val ready = runCatching { AppGraph.ready }.getOrDefault(false)
-        val causal = if (ready) runCatching { AppGraph.causalGraph.stats() }.getOrNull() else null
-        val training = if (ready) runCatching { AppGraph.trainingLoop.policy() }.getOrNull() else null
-        val kernelReady = if (ready) runCatching { AppGraph.lifeKernel.snapshot(); true }.getOrDefault(false) else false
-        val memory = if (ready) runCatching { AppGraph.lifeMemory.all().size }.getOrDefault(0) else 0
+    fun snapshot(runtime: ShadowRuntime? = null): OmniOrganismState {
+        val ready = runCatching { runtime?.ready == true }.getOrDefault(false)
+        val causal = if (ready) runCatching { runtime?.causalGraph?.stats() }.getOrNull() else null
+        val training = if (ready) runCatching { runtime?.trainingLoop?.policy() }.getOrNull() else null
+        val kernelReady = if (ready) runCatching { runtime?.lifeKernel?.snapshot(); true }.getOrDefault(false) else false
+        val memory = if (ready) runCatching { runtime?.lifeMemory?.all()?.size ?: 0 }.getOrDefault(0) else 0
         val chains = runCatching { DeviceAcceptanceProbes.default().map { it.chain }.distinct().size }.getOrDefault(10)
         val protocolTools = runCatching { ToolProtocolCatalog.all.size }.getOrDefault(0)
         val protocolTotal = ToolRegistry.tools.size
@@ -163,8 +163,8 @@ object OmniOrganism {
         val lifecycle = runCatching { MemoryLifecycle.lastReport() }.getOrNull()
         val contractStats = runCatching { SkillContracts.stats() }.getOrNull()
         val gateStats = runCatching { SkillReleaseGate.stats() }.getOrNull()
-        val syncRecords = if (ready) runCatching { AppGraph.syncMerge.records().size }.getOrDefault(0) else 0
-        val syncTombstones = if (ready) runCatching { AppGraph.syncMerge.tombstoneCount() }.getOrDefault(0) else 0
+        val syncRecords = if (ready) runCatching { runtime?.syncMerge?.records()?.size ?: 0 }.getOrDefault(0) else 0
+        val syncTombstones = if (ready) runCatching { runtime?.syncMerge?.tombstoneCount() ?: 0 }.getOrDefault(0) else 0
         val automation = runCatching { AutomationRuntime.stats() }.getOrNull()
         val energy = runCatching { EnergyGovernor.stats() }.getOrNull()
         val incident = runCatching { IncidentResponse.stats() }.getOrNull()

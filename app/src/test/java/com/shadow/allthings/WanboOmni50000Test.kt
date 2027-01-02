@@ -400,15 +400,15 @@ class WanboOmni50000Test {
 
         val root = repoRoot()
         val apex = File(root, "app/src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText()
-        assertTrue(apex.contains("OmniOrganism.snapshot()"))
+        assertTrue(apex.contains("OmniOrganism.snapshot("))
         assertTrue(apex.contains("organism.holoBadge()"))
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
         assertTrue(holo.contains("HoloMotionPolicyResolver"))
         val widgetLayout = File(root, "app/src/main/res/layout/widget_life.xml").readText()
         assertTrue(widgetLayout.contains("widget_organ"))
         val widget = File(root, "app/src/main/java/com/shadow/allthings/widget/LifeWidgetProvider.kt").readText()
-        assertTrue(widget.contains("fun organText()"))
-        assertTrue(widget.contains("OmniOrganism.snapshot().widgetLine()"))
+        assertTrue(widget.contains("fun organText(runtime: ShadowRuntime)"))
+        assertTrue(widget.contains("OmniOrganism.snapshot(runtime).widgetLine()"))
         assertTrue(widget.contains("R.id.widget_organ"))
     }
 

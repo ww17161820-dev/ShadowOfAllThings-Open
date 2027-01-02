@@ -415,7 +415,7 @@ class WanboRelease5100Test {
         val pagesDir = File(root, "app/src/main/java/com/shadow/allthings/ui/pages")
         assertEquals(5, pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" })
         val apex = File(root, "app/src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText()
-        assertTrue(apex.contains("OmniOrganism.snapshot()") || apex.contains("ApexMechaState"))
+        assertTrue(apex.contains("OmniOrganism.snapshot(") || apex.contains("ApexMechaState"))
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
         assertTrue(holo.contains("HoloMotionPolicyResolver"))
         assertTrue(File(root, "app/src/test/resources/omni_gold_10k.json").exists())

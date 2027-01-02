@@ -1,7 +1,7 @@
 package com.shadow.allthings.link
 
 import com.shadow.allthings.bus.AutomationEventBus
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.embodiment.BrandIrDatabase
 import com.shadow.allthings.embodiment.NativeSensorAndHardwareHub
 import com.shadow.allthings.privilege.ShizukuBridge
@@ -19,17 +19,24 @@ object HardwareToolBridge {
     @Volatile private var modbus: ModbusTcpClient? = null
     @Volatile private var irHub: NativeSensorAndHardwareHub? = null
 
-    private fun ctx() = AppGraph.appContextOrNull()
+    /** 装配层启动时注入（与 CapabilityGuard.attach 同口径），工具调用不再直读静态单例。 */
+    @Volatile private var runtime: ShadowRuntime? = null
+
+    fun attach(runtime: ShadowRuntime) {
+        this.runtime = runtime
+    }
+
+    private fun ctx() = runtime?.appContextOrNull()
 
     private fun usb(): UsbBridge? = ctx()?.let { c ->
-        AppGraph.usb ?: runCatching { UsbBridge(c) }.getOrNull()?.also { AppGraph.usb = it }
+        runtime?.usb ?: runCatching { UsbBridge(c) }.getOrNull()?.also { runtime?.setUsbBridge(it) }
     }
 
     private fun ble(): BleBridge? = ctx()?.let { c ->
-        AppGraph.ble ?: runCatching { BleBridge(c) }.getOrNull()?.also { AppGraph.ble = it }
+        runtime?.ble ?: runCatching { BleBridge(c) }.getOrNull()?.also { runtime?.setBleBridge(it) }
     }
 
-    private fun mqtt(): MqttBridge = AppGraph.mqtt ?: MqttBridge().also { AppGraph.mqtt = it }
+    private fun mqtt(): MqttBridge = runtime?.mqtt ?: MqttBridge().also { runtime?.setMqttBridge(it) }
 
     private fun hub(): NativeSensorAndHardwareHub =
         irHub ?: NativeSensorAndHardwareHub(ctx()).also { irHub = it }
@@ -170,7 +177,7 @@ object HardwareToolBridge {
 
     fun btHidText(text: String): String {
         val ctx = ctx() ?: return "Context 未就绪"
-        val hid = AppGraph.btHid ?: BluetoothHidController(ctx).also { AppGraph.btHid = it }
+        val hid = runtime?.btHid ?: BluetoothHidController(ctx).also { runtime?.setBtHid(it) }
         if (text.isBlank()) return "参数不能为空：要键入的文本"
         val n = hid.sendKeyboardText(text)
         val msg = if (n > 0) "已发送 $n 帧 HID 键盘报告（${text.length} 字符）"
@@ -181,7 +188,7 @@ object HardwareToolBridge {
 
     fun btHidMouse(arg: String): String {
         val ctx = ctx() ?: return "Context 未就绪"
-        val hid = AppGraph.btHid ?: BluetoothHidController(ctx).also { AppGraph.btHid = it }
+        val hid = runtime?.btHid ?: BluetoothHidController(ctx).also { runtime?.setBtHid(it) }
         val p = arg.split(',', ' ', '|').mapNotNull { it.trim().toIntOrNull() }
         val dx = p.getOrNull(0) ?: 20
         val dy = p.getOrNull(1) ?: 0

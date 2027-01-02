@@ -215,6 +215,29 @@ class ShadowRuntime @Inject constructor(
         AppGraph.db = newDb
     }
 
+    /** 硬件桥在运行期懒构造后回写装配层引用（唯一写入口）。 */
+    fun setUsbBridge(bridge: com.shadow.allthings.link.UsbBridge?) {
+        AppGraph.usb = bridge
+    }
+
+    fun setBleBridge(bridge: com.shadow.allthings.link.BleBridge?) {
+        AppGraph.ble = bridge
+    }
+
+    fun setMqttBridge(bridge: com.shadow.allthings.link.MqttBridge?) {
+        AppGraph.mqtt = bridge
+    }
+
+    fun setBtHid(controller: com.shadow.allthings.link.BluetoothHidController?) {
+        AppGraph.btHid = controller
+    }
+
+    val lanShare: com.shadow.allthings.link.LanQuickShareHub?
+        get() = AppGraph.lanShare
+
+    val syncMerge: com.shadow.allthings.omni.LocalSyncMerge
+        get() = AppGraph.syncMerge
+
     val world: com.shadow.allthings.world.UiWorldModel
         get() = AppGraph.world
     val tournament: com.shadow.allthings.skill.SkillTournament

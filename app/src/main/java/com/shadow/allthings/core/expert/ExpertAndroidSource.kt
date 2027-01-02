@@ -1,7 +1,7 @@
 package com.shadow.allthings.core.expert
 
 import android.content.Context
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.data.CareerCard
 import com.shadow.allthings.data.IndustryCardRepository
 import com.shadow.allthings.living.DisciplineSeatCatalog
@@ -19,6 +19,7 @@ import java.util.Locale
  */
 class ExpertAndroidSource(
     private val context: Context,
+    private val runtime: ShadowRuntime,
     private val customEntries: List<ExpertEntry> = emptyList()
 ) : ExpertCatalogSource {
 
@@ -66,23 +67,23 @@ class ExpertAndroidSource(
     }.getOrDefault(emptyList())
 
     override fun careerTotal(): Int = runCatching {
-        if (AppGraph.ready && AppGraph.careersReady) AppGraph.careers.total()
+        if (runtime.ready && runtime.careersReady) runtime.careers.total()
         else com.shadow.allthings.data.SystemMirror.open(context)?.careerCount() ?: 0
     }.getOrDefault(0)
 
     override fun skillTotal(): Int = runCatching {
-        if (AppGraph.ready && AppGraph.dexReady) AppGraph.dex.total()
+        if (runtime.ready && runtime.dexReady) runtime.dex.total()
         else com.shadow.allthings.data.SystemMirror.open(context)?.skillsCount() ?: 0
     }.getOrDefault(0)
 
     override fun searchCareers(query: String, limit: Int): List<ExpertSeed> = runCatching {
-        if (!AppGraph.ready || !AppGraph.careersReady) return emptyList()
-        AppGraph.careers.search(query, limit = limit).map(::careerSeed)
+        if (!runtime.ready || !runtime.careersReady) return emptyList()
+        runtime.careers.search(query, limit = limit).map(::careerSeed)
     }.getOrDefault(emptyList())
 
     override fun searchSkills(query: String, limit: Int): List<ExpertSeed> = runCatching {
-        if (!AppGraph.ready || !AppGraph.dexReady) return emptyList()
-        AppGraph.dex.search(query, limit = limit).map { d ->
+        if (!runtime.ready || !runtime.dexReady) return emptyList()
+        runtime.dex.search(query, limit = limit).map { d ->
             ExpertSeed(
                 id = "skill:${d.id}",
                 rawId = d.id.toString(),
@@ -105,9 +106,9 @@ class ExpertAndroidSource(
     override fun teams(): List<ExpertTeam> = pack.teams
 
     override fun careerQualityCounts(): Map<ExpertQuality, Int> = runCatching {
-        if (!AppGraph.ready || !AppGraph.careersReady) return emptyMap()
+        if (!runtime.ready || !runtime.careersReady) return emptyMap()
         val out = LinkedHashMap<ExpertQuality, Int>()
-        AppGraph.careers.kinds().forEach { (kind, count) ->
+        runtime.careers.kinds().forEach { (kind, count) ->
             val q = qualityOfCareerKind(kind)
             out[q] = (out[q] ?: 0) + count
         }

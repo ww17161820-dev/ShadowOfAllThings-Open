@@ -143,7 +143,7 @@ object ExpertWorkbench {
 
         // 全库召回：按议题检索 24,584 位画像，按绑定类型分桶取代表，防止同类垄断席位
         val pool = runCatching {
-            ExpertCatalog(ExpertAndroidSource(context)).search(query, limit = 120).map { it.entry }
+            ExpertCatalog(ExpertAndroidSource(context, runtime)).search(query, limit = 120).map { it.entry }
                 .filter { it.bound && it.binding.kind != ExpertBindingKind.COUNCIL }
         }.getOrDefault(emptyList())
         val picked = ArrayList<ExpertEntry>()

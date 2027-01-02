@@ -43,7 +43,7 @@ class NotificationBrainService : NotificationListenerService() {
                 ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             )?.toString().orEmpty()
         if (CapabilityGuard.isOn("notification_brain")) {
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainService") { NotificationBrainRuntime.onPosted(notification.packageName, title, text) }
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainService") { NotificationBrainRuntime.onPosted(notification.packageName, title, text, com.shadow.allthings.core.runtimeFrom(this@NotificationBrainService)) }
         }
         // 通知事件进入无人值守总线：满足 notify= 条件的工作流由 WorkManager 可靠调度
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainService") {

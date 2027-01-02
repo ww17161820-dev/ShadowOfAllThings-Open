@@ -1,6 +1,7 @@
 package com.shadow.allthings.care
 
 import com.shadow.allthings.core.CapabilityGuard
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.data.CareerCard
 import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArrayList
@@ -83,13 +84,13 @@ object NotificationBrainRuntime {
         private set
     @Volatile var listenerConnected: Boolean = false
 
-    fun onPosted(pkg: String, title: String, text: String) {
+    fun onPosted(pkg: String, title: String, text: String, runtime: ShadowRuntime? = null) {
         totalEvents++
         ensureCleaner()
         if (!CapabilityGuard.isOn("notification_brain")) return
         if (title.isBlank() && text.isBlank()) return
         // 可选目标应用范围过滤：留空 = 全机默认可用；配置后只处理命中的包
-        if (!targetAllowed(pkg)) return
+        if (!targetAllowed(pkg, runtime)) return
         val notification = BrainNotification(pkg, title, text)
         val category = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainRuntime") { brain.classify(notification) }.getOrDefault(NotificationCategory.OTHER)
         val code = extractCode(text, category)
@@ -105,23 +106,23 @@ object NotificationBrainRuntime {
         // 跨应用记忆图谱持久化：只落非敏感事件节点，验证码/取件码永不落盘
         if (code == null) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainRuntime") {
-                if (com.shadow.allthings.core.AppGraph.ready) {
+                if (runtime != null && runtime.ready) {
                     val nodeId = "notif-${pkg}-${System.currentTimeMillis()}"
-                    com.shadow.allthings.core.AppGraph.crossAppMemory.remember(
+                    runtime.crossAppMemory.remember(
                         nodeId, pkg, category.label, title.ifBlank { text }.take(80)
                     )
                 }
             }
         }
         if (code == null && category == NotificationCategory.OTHER) return
-        triggerCareerCard(captured)
+        triggerCareerCard(captured, runtime)
     }
 
     /** 目标应用过滤：留空或读取失败一律按「全机可用」处理，保证默认可达。 */
-    private fun targetAllowed(pkg: String): Boolean {
+    private fun targetAllowed(pkg: String, runtime: ShadowRuntime?): Boolean {
         val raw = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainRuntime") {
-            if (com.shadow.allthings.core.AppGraph.ready) {
-                com.shadow.allthings.core.AppGraph.settings.notifyBrainTargets
+            if (runtime != null && runtime.ready) {
+                runtime.settings.notifyBrainTargets
             } else ""
         }.getOrDefault("")
         if (raw.isBlank()) return true
@@ -177,7 +178,7 @@ object NotificationBrainRuntime {
         return false
     }
 
-    private fun triggerCareerCard(c: Captured) {
+    private fun triggerCareerCard(c: Captured, runtime: ShadowRuntime?) {
         // 冷却防抖：通知风暴（连续多条）不反复拉起动作链
         val now = System.currentTimeMillis()
         if (now - lastTriggerAt < TRIGGER_COOLDOWN_MS) return
@@ -188,15 +189,16 @@ object NotificationBrainRuntime {
             else -> c.category
         }
         val card = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainRuntime") {
-            val hit = com.shadow.allthings.core.AppGraph.careers.search(query, limit = 1).firstOrNull()
-            hit ?: com.shadow.allthings.core.AppGraph.careers.search("通知", limit = 1).firstOrNull()
+            val rt = runtime ?: return@runCatching null
+            val hit = rt.careers.search(query, limit = 1).firstOrNull()
+            hit ?: rt.careers.search("通知", limit = 1).firstOrNull()
         }.getOrNull()
         if (card != null) {
             lastCareerCard = card
             lastTriggerNote = "已捕获${c.category}${c.code?.let { "（验证码仅内存保留 60 秒）" } ?: ""}，" +
                 "提示可用职业卡：${card.name}（需用户手动执行）"
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("NotificationBrainRuntime") {
-                com.shadow.allthings.core.AppGraph.memory.audit("通知大脑", lastTriggerNote)
+                runtime?.let { it.memory.audit("通知大脑", lastTriggerNote) }
                 com.shadow.allthings.bus.NerveBus.emit(
                     com.shadow.allthings.bus.NerveBus.Kind.SYSTEM, "NotificationBrain", lastTriggerNote
                 )

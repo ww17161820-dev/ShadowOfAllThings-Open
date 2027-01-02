@@ -68,7 +68,8 @@ fun ApexHomeHeader(
 ) {
     val body = vm.hub.body
     val rhythm = vm.hub.rhythm
-    val organism = remember(vm.hub.revision) { com.shadow.allthings.omni.OmniOrganism.snapshot() }
+    val appRuntime = com.shadow.allthings.ui.LocalShadowRuntime.current
+    val organism = remember(vm.hub.revision) { com.shadow.allthings.omni.OmniOrganism.snapshot(appRuntime) }
     val councilOpen = vm.councilRoundOpen
     val phase = LocalHoloPhase.current
     val policy = LocalHoloPolicy.current

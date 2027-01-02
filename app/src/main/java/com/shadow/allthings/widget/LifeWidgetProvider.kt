@@ -10,6 +10,8 @@ import android.graphics.Color
 import android.widget.RemoteViews
 import com.shadow.allthings.R
 import com.shadow.allthings.core.GlobalUiStateHub
+import com.shadow.allthings.core.ShadowRuntime
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.digital.RhythmPhase
 import com.shadow.allthings.ui.MainActivity
 import java.util.concurrent.atomic.AtomicReference
@@ -55,11 +57,12 @@ class LifeWidgetProvider : AppWidgetProvider() {
             state.rhythm?.voiceLine?.takeIf { it.isNotBlank() } ?: "万物之影 · 点一下开会"
 
         /** v5.0.0：35 能力卡 / 89 工具 / 10 验收链路 / 记忆与因果索引状态，接入桌面小组件。 */
-        fun organText(): String = com.shadow.allthings.omni.OmniOrganism.snapshot().widgetLine()
+        fun organText(runtime: ShadowRuntime): String = com.shadow.allthings.omni.OmniOrganism.snapshot(runtime).widgetLine()
 
         /** 状态变化时刷新所有桌面小组件；无变化不重复刷新以省电。 */
         fun refresh(context: Context, state: GlobalUiStateHub.State) {
-            val key = "${phaseText(state)}|${voiceText(state)}|${organText()}|${phaseColor(state.rhythm?.phase)}"
+            val runtime = runtimeFrom(context.applicationContext)
+            val key = "${phaseText(state)}|${voiceText(state)}|${organText(runtime)}|${phaseColor(state.rhythm?.phase)}"
             if (key == lastKey.get()) return
             lastKey.set(key)
             updateAll(context, state)
@@ -82,7 +85,7 @@ class LifeWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_life)
             views.setTextViewText(R.id.widget_phase, phaseText(state))
             views.setTextViewText(R.id.widget_voice, voiceText(state))
-            views.setTextViewText(R.id.widget_organ, organText())
+            views.setTextViewText(R.id.widget_organ, organText(runtimeFrom(context.applicationContext)))
             views.setInt(R.id.widget_phase_dot, "setColorFilter", phaseColor(state.rhythm?.phase))
             views.setInt(R.id.widget_phase, "setTextColor", phaseColor(state.rhythm?.phase))
             views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg)

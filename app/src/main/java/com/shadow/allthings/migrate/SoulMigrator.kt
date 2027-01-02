@@ -6,7 +6,7 @@ import android.util.Log
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -76,14 +76,14 @@ object SoulMigrator {
     // ------------------------------------------------------------ 打包 / 解包
 
     /** 收集当前设备的灵魂数据（不含任何云端密钥）。 */
-    fun exportJson(): String {
+    fun exportJson(runtime: ShadowRuntime): String {
         val root = JSONObject()
         root.put("app", "com.shadow.allthings")
         root.put("version", 1)
         root.put("exportedAt", System.currentTimeMillis())
 
         val skills = JSONArray()
-        AppGraph.memory.skills().forEach {
+        runtime.memory.skills().forEach {
             skills.put(JSONObject()
                 .put("name", it.name).put("goal", it.goal)
                 .put("keywords", it.keywords.joinToString(","))
@@ -93,27 +93,27 @@ object SoulMigrator {
         root.put("skills", skills)
 
         val mistakes = JSONArray()
-        AppGraph.memory.mistakes().forEach {
+        runtime.memory.mistakes().forEach {
             mistakes.put(JSONObject().put("goal", it.goal).put("reason", it.reason)
                 .put("steps", it.steps).put("hits", it.hits))
         }
         root.put("mistakes", mistakes)
 
         val tools = JSONArray()
-        AppGraph.memory.tools().forEach {
+        runtime.memory.tools().forEach {
             tools.put(JSONObject().put("name", it.name).put("runtime", it.runtime)
                 .put("code", it.code).put("description", it.description))
         }
         root.put("tools", tools)
 
         val flows = JSONArray()
-        AppGraph.workflows.all().forEach {
+        runtime.workflows.all().forEach {
             flows.put(JSONObject().put("name", it.name)
                 .put("trigger", it.trigger).put("steps", it.steps))
         }
         root.put("workflows", flows)
 
-        val settings = AppGraph.settings
+        val settings = runtime.settings
         root.put("settings", JSONObject()
             .put("voiceEnabled", settings.voiceEnabled)
             .put("speechRate", settings.speechRate.toDouble())
@@ -123,10 +123,10 @@ object SoulMigrator {
     }
 
     /** 解包并写入本机库。逐条插入，重复名称的技能卡会保留两份（各自战绩不同）。 */
-    fun restore(json: String): Summary {
+    fun restore(json: String, runtime: ShadowRuntime): Summary {
         val root = JSONObject(json)
         require(root.optString("app") == "com.shadow.allthings") { "这不是影子意识的灵魂包" }
-        val db = AppGraph.db
+        val db = runtime.db
         val now = System.currentTimeMillis()
         val summary = Summary()
 
@@ -189,7 +189,7 @@ object SoulMigrator {
             }
         }
         root.optJSONObject("settings")?.let { s ->
-            val settings = AppGraph.settings
+            val settings = runtime.settings
             if (s.has("voiceEnabled")) settings.voiceEnabled = s.optBoolean("voiceEnabled")
             if (s.has("speechRate")) settings.speechRate = s.optDouble("speechRate").toFloat()
             if (s.has("swarmEnabled")) settings.swarmEnabled = s.optBoolean("swarmEnabled")

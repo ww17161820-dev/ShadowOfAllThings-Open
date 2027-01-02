@@ -68,6 +68,7 @@ class ComposeUiClickSyncTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private lateinit var runtime: com.shadow.allthings.core.ShadowRuntime
     private lateinit var vm: ShadowViewModel
 
     @Before
@@ -84,7 +85,8 @@ class ComposeUiClickSyncTest {
             )
         )
         val app = ApplicationProvider.getApplicationContext<Application>()
-        vm = ShadowViewModel(app, com.shadow.allthings.core.ShadowRuntime(app))
+        runtime = com.shadow.allthings.core.ShadowRuntime(app)
+        vm = ShadowViewModel(app, runtime)
     }
 
     @After
@@ -125,9 +127,13 @@ class ComposeUiClickSyncTest {
     @Test
     fun `全身机甲真实渲染且点击反应堆切换议会圆桌`() {
         compose.setContent {
-            ShadowTheme {
-                Box(Modifier.size(360.dp, 220.dp)) {
-                    ApexHomeHeader(vm)
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.shadow.allthings.ui.LocalShadowRuntime provides runtime
+            ) {
+                ShadowTheme {
+                    Box(Modifier.size(360.dp, 220.dp)) {
+                        ApexHomeHeader(vm)
+                    }
                 }
             }
         }

@@ -41,7 +41,7 @@ class ExpertCenterRepository(private val context: Context, private val runtime: 
         cachedCatalog?.let { return it }
         synchronized(this) {
             cachedCatalog?.let { return it }
-            val c = ExpertCatalog(ExpertAndroidSource(context, loadCustomEntries()))
+            val c = ExpertCatalog(ExpertAndroidSource(context, runtime, loadCustomEntries()))
             cachedCatalog = c
             return c
         }
