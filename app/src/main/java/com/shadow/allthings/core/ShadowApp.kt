@@ -1502,6 +1502,29 @@ object AppGraph {
             }
         }
 
+        // 批次 F3：data 层依赖倒置接线（data 包不再反向引用 AppGraph，信号由装配层注入）
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") {
+            dex.rankSignal = object : com.shadow.allthings.data.SkillDex.DexRankSignal {
+                override fun isEmpty(): Boolean = !::tournament.isInitialized || tournament.all().isEmpty()
+                override fun score(name: String): Double {
+                    if (!::tournament.isInitialized) return 0.0
+                    val stat = tournament.getByName(name) ?: return 0.0
+                    return tournament.score(stat)
+                }
+            }
+            knowledge.promotedSource = { q: String, lim: Int ->
+                if (!ready) emptyList<com.shadow.allthings.data.PromotedHit>() else
+                promotion.promotedForSearch(q, lim).map { c ->
+                    com.shadow.allthings.data.PromotedHit(
+                        id = c.id, claim = c.claim, answer = c.answer, verifiedKind = c.verifiedKind,
+                        postcondition = c.postcondition, evidenceTraceId = c.evidenceTraceId,
+                        sources = c.sources, engine = c.engine
+                    )
+                }
+            }
+            com.shadow.allthings.data.SkillWebFetcher.privateMode = { ready && settings.privateMode }
+        }
+
         // 只要核心在，就认为可用；其余模块缺失由各自调用点的 runCatching 兜底
         ready = true
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowApp") { AccessibilityBridge.humanMotion = settings.humanMotion }

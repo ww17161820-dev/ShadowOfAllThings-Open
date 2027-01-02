@@ -27,6 +27,13 @@ class KnowledgeRepository(
     private val context: Context
 ) {
 
+    /**
+     * 已晋升候选知识的检索回调（依赖倒置）：由装配层注入，data 层不反向依赖全局装配单例。
+     * 入参 (query, limit)，返回 [PromotedHit] 列表；为 null 表示未接入晋升库。
+     */
+    @Volatile
+    var promotedSource: ((String, Int) -> List<PromotedHit>)? = null
+
     private val cache = ArrayList<KnowledgeEntry>(2048)
 
     /** 只读系统镜像：安装期解压到 nativeLibraryDir，0 拷贝直挂；缺失时才退回旧灌库链路。 */
@@ -391,10 +398,11 @@ class KnowledgeRepository(
         limit: Int
     ): List<KnowledgeEntry> {
         if (query.isBlank() || stage != null || !subTag.isNullOrBlank()) return emptyList()
-        val promotion = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("KnowledgeRepository") {
-            if (com.shadow.allthings.core.AppGraph.ready) com.shadow.allthings.core.AppGraph.promotion else null
+        val source = promotedSource ?: return emptyList()
+        val hits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("KnowledgeRepository") {
+            source(query, limit)
         }.getOrNull() ?: return emptyList()
-        return promotion.promotedForSearch(query, limit).map { c ->
+        return hits.map { c ->
             val id = -(0x40000000L + (c.id.take(8).toLong(16) and 0x3FFFFFFFL))
             val tags = listOf("已验证", c.verifiedKind)
             KnowledgeEntry(

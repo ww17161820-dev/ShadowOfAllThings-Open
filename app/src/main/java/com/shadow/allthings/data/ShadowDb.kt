@@ -568,10 +568,17 @@ class ShadowDb(context: Context, passphrase: String) {
          * 两者都失败即判定自愈失败）；③ 重置口令；④ 真正重开一个全新 SQLCipher 库并回填装配图。
          */
         @Synchronized
-        fun recoverInPlace(context: Context, vault: com.shadow.allthings.core.KeystoreVault): Boolean =
+        fun recoverInPlace(
+            context: Context,
+            vault: com.shadow.allthings.core.KeystoreVault,
+            /** 关闭当前仍被占用的旧句柄（装配层传入；data 层不反向依赖装配单例）。 */
+            closeCurrent: (() -> Unit)? = null,
+            /** 新库回填到运行期装配（装配层传入）。 */
+            onReopened: ((ShadowDb) -> Unit)? = null
+        ): Boolean =
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowDb") {
                 // ① 真实关闭现有加密库句柄（未初始化时忽略）
-                runCatching { com.shadow.allthings.core.AppGraph.db.close() }
+                runCatching { closeCurrent?.invoke() }
                 val stamp = System.currentTimeMillis()
                 var moved = true
                 listOf(DB_NAME, "$DB_NAME-wal", "$DB_NAME-shm").forEach { name ->
@@ -589,7 +596,7 @@ class ShadowDb(context: Context, passphrase: String) {
                 vault.resetDbPassphrase()
                 // ③④ 真正重新打开一个全新加密库，并回填到装配图恢复运行
                 val fresh = ShadowDb(context, vault.dbPassphrase())
-                com.shadow.allthings.core.AppGraph.db = fresh
+                onReopened?.invoke(fresh)
                 true
             }.getOrDefault(false)
     }

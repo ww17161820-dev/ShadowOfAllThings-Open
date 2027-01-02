@@ -53,6 +53,20 @@ data class DexStats(
  */
 class SkillDex(private val db: ShadowDb, private val context: Context) {
 
+    /**
+     * 技能战绩排序信号（依赖倒置）：由装配层注入，data 层不反向依赖全局装配单例。
+     * 为 null 表示未启用战绩排序。
+     */
+    interface DexRankSignal {
+        /** 是否已有任何战绩数据。 */
+        fun isEmpty(): Boolean
+        /** 返回该技能的历史胜率分；无战绩返回 0.0。 */
+        fun score(name: String): Double
+    }
+
+    @Volatile
+    var rankSignal: DexRankSignal? = null
+
     companion object {
         private const val TAG = "SkillDex"
         // 注意：扩展名不能叫 .gz —— AGP 打包时会自动解压 gz 资产，运行时就找不到同名文件了
@@ -173,18 +187,15 @@ class SkillDex(private val db: ShadowDb, private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    /** 真实战绩接入技能库排序：同等相关度下，胜率高的技能优先。 */
+    /** 真实战绩接入技能库排序：同等相关度下，胜率高的技能优先（战绩来自装配层注入的信号）。 */
     private fun rankWithTournament(list: List<DexEntry>, q: String): List<DexEntry> {
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("skill_tournament")) return list
-        val tournament = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SkillDex") {
-            if (com.shadow.allthings.core.AppGraph.ready) com.shadow.allthings.core.AppGraph.tournament else null
-        }.getOrNull() ?: return list
-        if (tournament.all().isEmpty()) return list
+        val signal = rankSignal ?: return list
+        if (com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SkillDex") { signal.isEmpty() }.getOrDefault(true)) return list
         return list.sortedWith(
             compareByDescending<DexEntry> { e ->
-                val stat = tournament.getByName(e.name)
                 val base = if (q.isBlank()) 0.0 else TextTokens.score(q, e.name, listOf(e.cat), e.body.take(600))
-                base + if (stat != null) tournament.score(stat) * 0.25 else 0.0
+                base + com.shadow.allthings.diagnostics.ErrorCenter.runCatching("SkillDex") { signal.score(e.name) }.getOrDefault(0.0) * 0.25
             }.thenBy { it.id }
         )
     }

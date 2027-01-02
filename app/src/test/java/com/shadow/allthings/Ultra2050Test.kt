@@ -268,10 +268,15 @@ class Ultra2050Test {
     @Test
     fun `db self heal truly closes and reopens with rename check`() {
         val src = locate("src/main/java/com/shadow/allthings/data/ShadowDb.kt").readText()
-        assertTrue(src.contains("AppGraph.db.close()"))
+        // data 层不再反向依赖装配单例：关旧句柄与回填新库由装配层通过回调注入
+        assertFalse("data 层不得再引用 AppGraph", src.contains("AppGraph"))
+        assertTrue(src.contains("runCatching { closeCurrent?.invoke() }"))
         assertTrue(src.contains("if (!f.renameTo(backup))"))
         assertTrue(src.contains("val fresh = ShadowDb(context, vault.dbPassphrase())"))
-        assertTrue(src.contains("AppGraph.db = fresh"))
+        assertTrue(src.contains("onReopened?.invoke(fresh)"))
+        val call = locate("src/main/java/com/shadow/allthings/diagnostics/SelfAuditAndHealEngine.kt").readText()
+        assertTrue(call.contains("closeCurrent = { runCatching { AppGraph.db.close() } }"))
+        assertTrue(call.contains("onReopened = { AppGraph.db = it }"))
     }
 
     @Test

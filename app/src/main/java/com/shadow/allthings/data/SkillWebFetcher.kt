@@ -1,6 +1,5 @@
 package com.shadow.allthings.data
 
-import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.core.CapabilityGuard
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -21,11 +20,17 @@ data class FetchedSkill(
  */
 object SkillWebFetcher {
 
+    /**
+     * 私有模式闸门（依赖倒置）：由装配层注入，默认关闭；data 层不反向依赖全局装配单例。
+     */
+    @Volatile
+    var privateMode: () -> Boolean = { false }
+
     private const val UA = "ShadowOfAllThings/1.16.4 (Android; skill-supplement)"
 
     fun fetch(query: String, limit: Int = 6): Result<List<FetchedSkill>> {
         if (!CapabilityGuard.isOn("web_skills")) return Result.failure(IllegalStateException("全网技能库能力卡已关闭"))
-        if (runCatching { AppGraph.settings.privateMode }.getOrDefault(false)) {
+        if (runCatching { privateMode() }.getOrDefault(false)) {
             return Result.failure(IllegalStateException("私有模式已开启，禁止联网"))
         }
         val q = query.trim().ifBlank { "skills" }

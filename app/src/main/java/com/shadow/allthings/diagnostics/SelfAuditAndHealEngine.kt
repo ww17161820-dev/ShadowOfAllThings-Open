@@ -371,7 +371,11 @@ object SelfAuditAndHealEngine {
 
         ACTION_RECOVER_KEYSTORE -> ErrorCenter.runCatching(TAG) {
             // 运行期再次尝试原地自愈：Keystore 失效时重建口令并重开加密库
-            ShadowDb.recoverInPlace(context, AppGraph.vault)
+            ShadowDb.recoverInPlace(
+                context, AppGraph.vault,
+                closeCurrent = { runCatching { AppGraph.db.close() } },
+                onReopened = { AppGraph.db = it }
+            )
         }.getOrDefault(false)
 
         else -> false
