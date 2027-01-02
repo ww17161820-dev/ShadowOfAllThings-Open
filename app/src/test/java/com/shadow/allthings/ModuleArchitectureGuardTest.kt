@@ -132,7 +132,9 @@ class ModuleArchitectureGuardTest {
             // 批次 F4：浏览器正文提纯与浏览器 AI 会话桥（纯 Kotlin，为 :feature:browser 解耦做准备）
             "web/Readability.kt", "core/BrowserAiSession.kt",
             // 批次 F4：连接域共享类型与命令模板（纯 Kotlin，为 :feature:link 解耦做准备）
-            "link/HaEntity.kt", "link/ProbeResult.kt", "link/RemoteCommandTemplates.kt"
+            "link/HaEntity.kt", "link/ProbeResult.kt", "link/RemoteCommandTemplates.kt",
+            // 批次 F4：数字生命任务模型（纯 Kotlin 数据类，为 :feature:subject 解耦做准备）
+            "digital/DigitalLifeState.kt"
         )) {
             assertTrue(
                 "$f 必须物理位于 core:common",
@@ -228,6 +230,27 @@ class ModuleArchitectureGuardTest {
         assertFalse("KnowledgeScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt").exists())
         assertFalse("KnowledgeUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/KnowledgeUiState.kt").exists())
         assertTrue("app 侧必须提供路由壳", File(root, "app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").isFile)
+    }
+
+    @Test
+    fun `feature subject 是独立单页模块且只依赖 core`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :feature:subject", settings.contains("include(\":feature:subject\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :feature:subject", app.contains("implementation(project(\":feature:subject\"))"))
+        val fs = read("feature/subject/build.gradle.kts")
+        assertTrue("feature 模块必须走 shadow.android.library", fs.contains("id(\"shadow.android.library\")"))
+        assertFalse("feature 模块不得依赖 app", fs.contains("project(\":app\")"))
+        assertFalse("feature 模块不得依赖其它 feature", fs.contains("project(\":feature:"))
+        assertTrue("feature 模块必须依赖设计系统", fs.contains("project(\":core:designsystem\")"))
+        val root = repoRoot()
+        val fd = "feature/subject/src/main/java/com/shadow/feature/subject"
+        for (f in listOf("SubjectScreen.kt", "SubjectUiState.kt", "SubjectActions.kt")) {
+            assertTrue("$f 必须物理位于 :feature:subject", File(root, "$fd/$f").isFile)
+        }
+        assertFalse("SubjectScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").exists())
+        assertFalse("SubjectUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/SubjectUiState.kt").exists())
+        assertTrue("app 侧必须提供路由壳", File(root, "app/src/main/java/com/shadow/allthings/ui/SubjectRoute.kt").isFile)
     }
 
     @Test

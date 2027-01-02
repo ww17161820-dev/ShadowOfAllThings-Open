@@ -202,8 +202,8 @@ object FourSyncPolicy {
             // ---------- 1) UI 真实入口与动作闭环 ----------
             val appPkg = File(sourceRoot, "com/shadow/allthings")
             val pagesDir = File(appPkg, "ui/pages")
-            // 批次 F4：页面可位于 app/ui/pages 或已迁出的 feature 模块（当前 browser / link）
-            val featurePageDirs = listOf("browser", "link", "knowledge").map {
+            // 批次 F4：页面可位于 app/ui/pages 或已迁出的 feature 模块（当前 browser / link / knowledge / subject）
+            val featurePageDirs = listOf("browser", "link", "knowledge", "subject").map {
                 File(root, "feature/$it/src/main/java/com/shadow/feature/$it")
             }
             val missingPages = REQUIRED_PAGES.filterNot { name ->
@@ -211,7 +211,9 @@ object FourSyncPolicy {
             }
             val panelText = read(File(appPkg, "ui/components/FunctionCenterPanel.kt"))
             val vmText = read(File(appPkg, "ui/ShadowViewModel.kt"))
-            val subjectText = read(File(appPkg, "ui/pages/SubjectScreen.kt"))
+            // 批次 F4：SubjectScreen 已迁入 :feature:subject，快捷入口回调在 app 侧 SubjectRoute 注入
+            val subjectText = read(File(appPkg, "ui/SubjectRoute.kt")) +
+                read(File(root, "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt"))
             val apexText = read(File(appPkg, "ui/components/ApexMechaCore.kt"))
             val deckText = read(File(appPkg, "ui/components/CapabilityDeck.kt"))
 

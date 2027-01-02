@@ -78,7 +78,9 @@ class Ultra1169Test {
         val vm = locate("src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt").readText()
         assertTrue(vm.contains("var capabilityDeckExpanded by mutableStateOf(false)"))
         assertTrue(vm.contains("capabilityDeckExpanded = false"))
-        val subject = locate("src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，功能中心面板由 app 侧 SubjectRoute 注入
+        val subject = locate("src/main/java/com/shadow/allthings/ui/SubjectRoute.kt").readText() +
+            locate("feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
         val panel = locate("src/main/java/com/shadow/allthings/ui/components/FunctionCenterPanel.kt").readText()
         assertTrue(subject.contains("FunctionCenterPanel("))
         assertTrue(panel.contains("CapabilityDeck(vm)"))

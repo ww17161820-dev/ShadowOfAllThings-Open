@@ -88,7 +88,8 @@ class GlobalOsTerminalTest {
         assertTrue(vm.contains("AndroidLocalAdapter"))
         assertTrue(vm.contains("ensureTerminalAdapterWired"))
         assertTrue(vm.contains("researchOrchestrator()"))
-        val screen = File("src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，功能中心面板由 app 侧 SubjectRoute 注入
+        val screen = File("src/main/java/com/shadow/allthings/ui/SubjectRoute.kt").readText()
         assertTrue(screen.contains("FunctionCenterPanel("))
         val panel = File("src/main/java/com/shadow/allthings/ui/components/FunctionCenterPanel.kt").readText()
         assertTrue(panel.contains("【全机应用调度】"))

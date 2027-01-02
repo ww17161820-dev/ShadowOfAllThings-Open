@@ -33,7 +33,9 @@ def main() -> int:
     issues = []
     frame = read("ui/components/MinimalPageFrame.kt")
     vm = read("ui/ShadowViewModel.kt")
-    subject = read("ui/pages/SubjectScreen.kt")
+    subject = read("ui/SubjectRoute.kt") + "\n" + (
+        ROOT / "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt"
+    ).read_text(encoding="utf-8")
     wiring = read("core/LiveWiringContract.kt")
     identity = read("core/ConsciousnessIdentity.kt")
     runner = read("runtime/UniversalAgentRunner.kt")

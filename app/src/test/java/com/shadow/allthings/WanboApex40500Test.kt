@@ -332,7 +332,9 @@ class WanboApex40500Test {
     @Test
     fun apex_visual_layout_widget_and_icon_assets_are_present() {
         val root = repoRoot()
-        val subject = File(root, "app/src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，app 组件由 SubjectRoute 注入，断言读两文件拼接
+        val subject = File(root, "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText() +
+            File(root, "app/src/main/java/com/shadow/allthings/ui/SubjectRoute.kt").readText()
         // 5.6.11：顶部 30% 只归外壳图纸与本体回合状态条，意识页一级只做对话，旧 3D 机甲头已移除
         assertTrue(subject.contains("var entryDrawer by remember"))
         assertFalse(subject.contains("weight(if (imeVisible) 0.12f else 0.30f)"))

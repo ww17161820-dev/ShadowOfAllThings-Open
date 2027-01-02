@@ -263,7 +263,8 @@ class WorldLivingOsTest {
         val mainJava = File(root, "app/src/main/java")
         val app = File(mainJava, "com/shadow/allthings/core/ShadowApp.kt")
         val vm = File(mainJava, "com/shadow/allthings/ui/ShadowViewModel.kt")
-        val subject = File(mainJava, "com/shadow/allthings/ui/pages/SubjectScreen.kt")
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，世界活体面板由 app 侧 SubjectRoute 注入
+        val subject = File(mainJava, "com/shadow/allthings/ui/SubjectRoute.kt")
         val panel = File(mainJava, "com/shadow/allthings/ui/components/WorldLivingPanel.kt")
         assertTrue((app.readText() + File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()).contains("WorldLivingOs"))
         assertTrue((app.readText() + File(mainJava, "com/shadow/allthings/core/ShadowRuntime.kt").readText()).contains("living ="))

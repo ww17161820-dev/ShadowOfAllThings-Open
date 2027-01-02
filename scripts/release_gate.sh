@@ -114,12 +114,12 @@ import pathlib, re
 main = pathlib.Path('app/src/main/java/com/shadow/allthings')
 pages = ['SubjectScreen.kt', 'BrowserScreen.kt', 'LinkScreen.kt', 'KnowledgeScreen.kt', 'ArsenalScreen.kt']
 # 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，其余三页仍在 app/ui/pages
-feature_dirs = [pathlib.Path('feature') / m / 'src/main/java/com/shadow/feature' / m for m in ('browser', 'link', 'knowledge')]
+feature_dirs = [pathlib.Path('feature') / m / 'src/main/java/com/shadow/feature' / m for m in ('browser', 'link', 'knowledge', 'subject')]
 for p in pages:
     assert (main / 'ui/pages' / p).is_file() or any((d / p).is_file() for d in feature_dirs), f'缺少页面 {p}'
 panel = (main / 'ui/components/FunctionCenterPanel.kt').read_text(encoding='utf-8')
 vm = (main / 'ui/ShadowViewModel.kt').read_text(encoding='utf-8')
-subject = (main / 'ui/pages/SubjectScreen.kt').read_text(encoding='utf-8')
+subject = (main / 'ui/SubjectRoute.kt').read_text(encoding='utf-8') + pathlib.Path('feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt').read_text(encoding='utf-8')
 apex = (main / 'ui/components/ApexMechaCore.kt').read_text(encoding='utf-8')
 deck = (main / 'ui/components/CapabilityDeck.kt').read_text(encoding='utf-8')
 actions = {
@@ -311,7 +311,8 @@ pages = list(pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages').glo
 assert (pathlib.Path('feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt')).is_file(), '缺少 :feature:browser 浏览器页'
 assert (pathlib.Path('feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt')).is_file(), '缺少 :feature:link 连接页'
 assert (pathlib.Path('feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt')).is_file(), '缺少 :feature:knowledge 知识库页'
-assert len(pages) == 2, f'页面数量变化: app 目录应为 2（浏览器/连接/知识库页已迁入 :feature:*），实际 {len(pages)}'
+assert (pathlib.Path('feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt')).is_file(), '缺少 :feature:subject 互动主页页'
+assert len(pages) == 1, f'页面数量变化: app 目录应为 1（浏览器/连接/知识库/互动主页已迁入 :feature:*），实际 {len(pages)}'
 print('OK 数据零减少：镜像 1,282,859,008B（e59aa813）；593,775 知识 / 420,000 百科（派生总数 1,013,775）/ 9,581 技能 / 14,640 职业卡；'
       '14 门类 118 学科记录（零删减）按 2022 目录 117 一级学科 / 36 博专 / 31 硕专 逐条映射并补录 5 条；'
       'GB/T 4754—2017 20 门类 97 大类 + ISIC Rev.5 22/87（258/463）+ Rev.4 21/88 历史交叉全覆盖；'

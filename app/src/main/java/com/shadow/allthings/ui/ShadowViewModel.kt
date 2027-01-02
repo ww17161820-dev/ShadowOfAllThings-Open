@@ -35,7 +35,8 @@ import com.shadow.feature.knowledge.KnowledgeUiState
 import com.shadow.feature.knowledge.QuickLab
 import com.shadow.feature.link.LinkActions
 import com.shadow.feature.link.LinkUiState
-import com.shadow.allthings.ui.state.SubjectUiState
+import com.shadow.feature.subject.SubjectActions
+import com.shadow.feature.subject.SubjectUiState
 import com.shadow.allthings.data.DexEntry
 import com.shadow.allthings.data.DexStats
 import com.shadow.allthings.data.DeviceEntry
@@ -114,7 +115,7 @@ private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMP
 class ShadowViewModel @Inject constructor(
     app: Application,
     private val appRuntime: ShadowRuntime
-) : AndroidViewModel(app), BrowserActions, LinkActions, KnowledgeActions {
+) : AndroidViewModel(app), BrowserActions, LinkActions, KnowledgeActions, SubjectActions {
 
     /** 批次 F3：备份控制器改为 Hilt 注入的 @Singleton 类，不再静态读全局单例。 */
     @Inject
@@ -952,12 +953,12 @@ class ShadowViewModel @Inject constructor(
         screenCaptureReady = screenNote.isNotBlank() && !screenNote.startsWith("读取失败") && !screenNote.startsWith("正在读取")
     )
 
-    fun openUniversalA11yCenter() {
+    override fun openUniversalA11yCenter() {
         universalA11yOpen = true
         universalA11yNote = "全端无障碍中心：手机本机已接入；电脑端需生成并运行已签名代理；iOS 不支持系统级控制"
     }
 
-    fun closeUniversalA11yCenter() {
+    override fun closeUniversalA11yCenter() {
         universalA11yOpen = false
     }
 
@@ -983,7 +984,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 摘掉专家芯片，回归主脑接单。 */
-    fun clearPinnedExpert() {
+    override fun clearPinnedExpert() {
         val n = pinnedExpert?.name ?: return
         pinnedExpert = null
         appendShadow("「$n」已退出对话，回归主脑接单。")
@@ -1022,7 +1023,7 @@ class ShadowViewModel @Inject constructor(
         expertCenterOpen = true
     }
 
-    fun closeExpertCenter() {
+    override fun closeExpertCenter() {
         expertCenterOpen = false
     }
 
@@ -1368,12 +1369,43 @@ class ShadowViewModel @Inject constructor(
             chainTitle = chainTitle,
             chainExpanded = chainExpanded,
             digitalTask = digitalTask,
-            digitalScreenNote = digitalScreenNote
+            digitalScreenNote = digitalScreenNote,
+            input = input,
+            partialText = partialText,
+            voiceHint = voiceHint,
+            handsFreeOn = handsFreeOn,
+            councilRoundOpen = councilRoundOpen,
+            councilCatalogAutoOpen = councilCatalogAutoOpen,
+            expertCenterOpen = expertCenterOpen,
+            universalA11yOpen = universalA11yOpen,
+            pinnedExpertName = pinnedExpert?.name,
+            expertPickerOpen = expertPickerOpen
         )
     }
 
+    /** 批次 F4：互动主页动作契约实现（事件上行入口）。 */
+    override fun send() {
+        send(null)
+    }
+
+    override fun onInputChange(value: String) {
+        input = value
+    }
+
+    override fun openExpertPicker() {
+        expertPickerOpen = true
+    }
+
+    override fun closeExpertPicker() {
+        expertPickerOpen = false
+    }
+
+    override fun openExpertCenter() {
+        openExpertCenter("")
+    }
+
     /** 批次 E：深度思考折叠块展开/收起（事件上行入口，页面不再直接改状态）。 */
-    fun toggleChainExpanded() {
+    override fun toggleChainExpanded() {
         chainExpanded = !chainExpanded
     }
 
@@ -7416,13 +7448,13 @@ class ShadowViewModel @Inject constructor(
     var councilCatalogAutoOpen by mutableStateOf(false)
         private set
 
-    fun openCouncilCatalog() {
+    override fun openCouncilCatalog() {
         councilCatalogAutoOpen = true
         homeStageMode = "chat"
         openCouncilRoundtable()
     }
 
-    fun openAutobiographyStage() {
+    override fun openAutobiographyStage() {
         councilRoundOpen = false
         homeStageMode = "autobiography"
         refreshAutobiography()
@@ -7444,7 +7476,7 @@ class ShadowViewModel @Inject constructor(
         homeStageMode = "chat"
     }
 
-    fun toggleCouncilRoundtable() {
+    override fun toggleCouncilRoundtable() {
         if (councilRoundOpen) closeCouncilRoundtable() else openCouncilRoundtable()
     }
 
@@ -8685,7 +8717,7 @@ class ShadowViewModel @Inject constructor(
         careNote = com.shadow.allthings.care.CareMemory.summary(ctx)
     }
 
-    fun toggleHandsFree() {
+    override fun toggleHandsFree() {
         val ctx = getApplication<Application>()
         if (handsFreeOn) {
             com.shadow.allthings.voice.HandsFreeService.stop(ctx)

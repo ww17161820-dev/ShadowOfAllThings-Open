@@ -1,4 +1,4 @@
-package com.shadow.allthings.ui.pages
+package com.shadow.feature.subject
 
 import androidx.compose.ui.graphics.SolidColor
 
@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,29 +57,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shadow.allthings.R
 import com.shadow.allthings.data.ChatMessage
-import com.shadow.allthings.ui.ShadowViewModel
-import com.shadow.allthings.ui.state.SubjectUiState
-import com.shadow.allthings.spatial.Spatial3DView
-import com.shadow.allthings.spatial.Spatial3DMood
-import com.shadow.allthings.spatial.Spatial3DMode
-import com.shadow.allthings.spatial.Spatial3DEngine
-import com.shadow.allthings.ui.Page
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.verticalScroll
-import com.shadow.allthings.ui.components.CapabilityDeck
-import com.shadow.allthings.ui.components.FunctionCenterPanel
-import com.shadow.allthings.ui.components.ExpertCenterPanel
-import com.shadow.allthings.ui.components.UniversalA11yCenter
-import com.shadow.allthings.ui.components.WorldLivingPanel
-import com.shadow.allthings.ui.components.CouncilRoundtableContent
-import com.shadow.allthings.ui.components.ApexQuickPills
-import com.shadow.allthings.ui.components.ApexInlineStage
-import com.shadow.allthings.ui.components.GlassCard
 import com.shadow.allthings.ui.components.Pill
-import com.shadow.allthings.ui.components.StatPill
 import com.shadow.allthings.ui.theme.ShadowAmber
 import com.shadow.allthings.ui.theme.ShadowCyan
 import com.shadow.allthings.ui.theme.ShadowGreen
@@ -92,9 +75,26 @@ import com.shadow.allthings.ui.theme.ShadowVoid
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SubjectScreen(vm: ShadowViewModel) {
-    // 批次 E：页面只读单一不可变 UiState；要改状态调 vm 的方法（事件上行）
-    val ui = vm.subjectUiState
+fun SubjectScreen(
+    state: SubjectUiState,
+    actions: SubjectActions,
+    statusStrip: @Composable () -> Unit = {},
+    councilRoundtable: @Composable ColumnScope.(Boolean) -> Unit = {},
+    terminalWindow: @Composable () -> Unit = {},
+    callStrip: @Composable () -> Unit = {},
+    worldLivingPanel: @Composable () -> Unit = {},
+    apexQuickPills: @Composable (
+        onOpenCatalog: () -> Unit,
+        onOpenAutobiography: () -> Unit,
+        onOpenDigital: () -> Unit
+    ) -> Unit = { _, _, _ -> },
+    expertCenter: @Composable () -> Unit = {},
+    universalA11y: @Composable () -> Unit = {},
+    functionCenter: @Composable (String?, (String?) -> Unit, () -> Unit) -> Unit = { _, _, _ -> },
+    expertPicker: @Composable () -> Unit = {}
+) {
+    // 批次 F4：页面只读单一不可变 UiState；事件上行统一走 SubjectActions
+    val ui = state
     val listState = rememberLazyListState()
     val imeVisible = WindowInsets.isImeVisible
     // 一级页面只做一件事：对话。全部二级入口收进 entryDrawer / FunctionCenterPanel，
@@ -124,14 +124,10 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     .background(ShadowVoid)
             ) {
                 // 五页唯一状态源的一行纯文字状态条（平面无卡片），其余入口全收二级
-                com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "home")
-                if (vm.councilRoundOpen) {
-                    // 议会圆桌：从二级入口主动打开，占满内容区，点「收起」回到对话
-                    CouncilRoundtableContent(
-                        vm = vm,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        initialShowCatalog = vm.councilCatalogAutoOpen
-                    )
+                statusStrip()
+                if (ui.councilRoundOpen) {
+                    // 议会圆桌：从二级入口主动打开，占满内容区，点「收起」回到对话（app 路由壳按 Stack 注入）
+                    councilRoundtable(ui.councilCatalogAutoOpen)
                 } else {
                 LazyColumn(
                     state = listState,
@@ -140,10 +136,10 @@ fun SubjectScreen(vm: ShadowViewModel) {
                 ) {
                     item { Spacer(Modifier.height(2.dp)) }
                     if (ui.chainVisible) {
-                        item { ThinkingChainBar(vm, ui) }
+                        item { ThinkingChainBar(ui, actions) }
                     }
                     if (ui.digitalTask != null) {
-                        item { DigitalTaskCard(vm, ui) }
+                        item { DigitalTaskCard(ui) }
                     }
                     if (ui.messages.isEmpty()) {
                         item {
@@ -173,24 +169,24 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     item { Spacer(Modifier.height(4.dp)) }
                 }
 
-                CallAgentStrip(vm)
+                callStrip()
 
                 // 批次 C：聊天内嵌黑色终端小窗——收起一行状态，点开黑底等宽终端看后台真实执行
-                com.shadow.allthings.ui.components.TerminalWindow(Modifier.fillMaxWidth())
+                terminalWindow()
 
-                if (vm.partialText.isNotBlank()) {
+                if (ui.partialText.isNotBlank()) {
                     Text(
-                        "🎙 ${vm.partialText}",
+                        "🎙 ${ui.partialText}",
                         color = ShadowCyan, fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp)
                     )
                 }
 
                 // 输入栏拆成独立小组件：按键只重组 ChatInputBar，不再让整页对话树跟着重组。
-                ChatInputBar(vm = vm, onOpenMore = { entryDrawer = true })
-                if (vm.voiceHint != null) {
+                ChatInputBar(ui = ui, actions = actions, onOpenMore = { entryDrawer = true })
+                if (ui.voiceHint != null) {
                     Text(
-                        vm.voiceHint!!,
+                        ui.voiceHint!!,
                         color = ShadowAmber, fontSize = 10.sp,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
                     )
@@ -221,12 +217,11 @@ fun SubjectScreen(vm: ShadowViewModel) {
                         Text("关闭", color = ShadowMuted, fontSize = 12.sp,
                             modifier = Modifier.clickable { entryDrawer = false })
                     }
-                    WorldLivingPanel(vm, inlineCouncil = true)
-                    ApexQuickPills(
-                        vm = vm,
-                        onOpenCatalog = { vm.openCouncilCatalog(); entryDrawer = false },
-                        onOpenAutobiography = { vm.openAutobiographyStage(); entryDrawer = false },
-                        onOpenDigital = {
+                    worldLivingPanel()
+                    apexQuickPills(
+                        { actions.openCouncilCatalog(); entryDrawer = false },
+                        { actions.openAutobiographyStage(); entryDrawer = false },
+                        {
                             universeCategory = "digital"
                             universePanel = true
                             entryDrawer = false
@@ -238,15 +233,15 @@ fun SubjectScreen(vm: ShadowViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        val pinned = vm.pinnedExpert
-                        if (pinned != null) {
-                            Text("${pinned.name} · 接单中 ✕", color = ShadowViolet, fontSize = 11.sp,
-                                modifier = Modifier.clickable { vm.clearPinnedExpert() })
+                        val pinnedName = ui.pinnedExpertName
+                        if (pinnedName != null) {
+                            Text("$pinnedName · 接单中 ✕", color = ShadowViolet, fontSize = 11.sp,
+                                modifier = Modifier.clickable { actions.clearPinnedExpert() })
                         }
                         Text(
-                            if (pinned == null) "＋ 召唤专家" else "换一位",
+                            if (pinnedName == null) "＋ 召唤专家" else "换一位",
                             color = ShadowCyan, fontSize = 11.sp,
-                            modifier = Modifier.clickable { vm.expertPickerOpen = true }
+                            modifier = Modifier.clickable { actions.openExpertPicker() }
                         )
                         Text("＋ 全部功能", color = ShadowViolet, fontSize = 11.sp,
                             modifier = Modifier.clickable {
@@ -255,48 +250,47 @@ fun SubjectScreen(vm: ShadowViewModel) {
                                 entryDrawer = false
                             })
                         Text(
-                            if (vm.handsFreeOn) "免提·开" else "免提",
-                            color = if (vm.handsFreeOn) ShadowGreen else ShadowCyan, fontSize = 11.sp,
-                            modifier = Modifier.clickable { vm.toggleHandsFree() }
+                            if (ui.handsFreeOn) "免提·开" else "免提",
+                            color = if (ui.handsFreeOn) ShadowGreen else ShadowCyan, fontSize = 11.sp,
+                            modifier = Modifier.clickable { actions.toggleHandsFree() }
                         )
                         Text(
-                            if (vm.councilRoundOpen) "收起圆桌" else "议会圆桌",
+                            if (ui.councilRoundOpen) "收起圆桌" else "议会圆桌",
                             color = ShadowViolet, fontSize = 11.sp,
                             modifier = Modifier.clickable {
-                                vm.toggleCouncilRoundtable()
+                                actions.toggleCouncilRoundtable()
                                 entryDrawer = false
                             }
                         )
                         Text("万物专家中心", color = ShadowCyan, fontSize = 11.sp,
-                            modifier = Modifier.clickable { vm.openExpertCenter(); entryDrawer = false })
+                            modifier = Modifier.clickable { actions.openExpertCenter(); entryDrawer = false })
                         Text("无障碍功能中心", color = ShadowCyan, fontSize = 11.sp,
-                            modifier = Modifier.clickable { vm.openUniversalA11yCenter(); entryDrawer = false })
+                            modifier = Modifier.clickable { actions.openUniversalA11yCenter(); entryDrawer = false })
                     }
                 }
             }
         }
 
-        if (vm.expertCenterOpen) {
-            ExpertCenterPanel(vm) { vm.closeExpertCenter() }
+        if (ui.expertCenterOpen) {
+            expertCenter()
         }
-        if (vm.universalA11yOpen) {
-            UniversalA11yCenter(vm) { vm.closeUniversalA11yCenter() }
+        if (ui.universalA11yOpen) {
+            universalA11y()
         }
         if (universePanel) {
-            FunctionCenterPanel(
-                vm = vm,
-                selected = universeCategory,
-                onSelect = { universeCategory = it },
-                onClose = { universePanel = false }
+            functionCenter(
+                universeCategory,
+                { universeCategory = it },
+                { universePanel = false }
             )
         }
     }
 
-    ExpertPickerDialog(vm)
+    expertPicker()
 }
 
 @Composable
-private fun DigitalTaskCard(vm: ShadowViewModel, ui: SubjectUiState) {
+private fun DigitalTaskCard(ui: SubjectUiState) {
     val task = ui.digitalTask ?: return
     val done = task.status == com.shadow.allthings.digital.TaskStatus.DONE
     val failed = task.status == com.shadow.allthings.digital.TaskStatus.FAILED
@@ -394,7 +388,7 @@ private fun messageKey(msg: ChatMessage): String =
 
 /** 对话输入栏（独立重组作用域）：输入状态变化只影响本组件，不牵引整页对话列表重组。 */
 @Composable
-private fun ChatInputBar(vm: ShadowViewModel, onOpenMore: () -> Unit) {
+private fun ChatInputBar(ui: SubjectUiState, actions: SubjectActions, onOpenMore: () -> Unit) {
     // 一级只留一条发丝线 + 一行输入 + 两个文字动作：发送 / 更多。
     Box(Modifier.fillMaxWidth().height(1.dp).background(ShadowHairline))
     Row(
@@ -405,8 +399,8 @@ private fun ChatInputBar(vm: ShadowViewModel, onOpenMore: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         OutlinedTextField(
-            value = vm.input,
-            onValueChange = { vm.input = it },
+            value = ui.input,
+            onValueChange = { actions.onInputChange(it) },
             modifier = Modifier.weight(1f),
             placeholder = { Text("说一句话，我直接去做…", fontSize = 14.sp) },
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
@@ -416,7 +410,7 @@ private fun ChatInputBar(vm: ShadowViewModel, onOpenMore: () -> Unit) {
                 imeAction = androidx.compose.ui.text.input.ImeAction.Send
             ),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                onSend = { vm.send() }
+                onSend = { actions.send() }
             ),
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = ShadowVoid,
@@ -429,7 +423,7 @@ private fun ChatInputBar(vm: ShadowViewModel, onOpenMore: () -> Unit) {
         Spacer(Modifier.width(10.dp))
         Text(
             "发送", color = ShadowCyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable { vm.send() }.padding(vertical = 6.dp)
+            modifier = Modifier.clickable { actions.send() }.padding(vertical = 6.dp)
         )
         Spacer(Modifier.width(10.dp))
         Text(
@@ -461,14 +455,14 @@ private fun MessageBubble(msg: ChatMessage) {
 }
 
 @Composable
-private fun ThinkingChainBar(vm: ShadowViewModel, ui: SubjectUiState) {
+private fun ThinkingChainBar(ui: SubjectUiState, actions: SubjectActions) {
     val steps = ui.chainSteps
     val expanded = ui.chainExpanded
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 3.dp)
-            .clickable { vm.toggleChainExpanded() }
+            .clickable { actions.toggleChainExpanded() }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -504,121 +498,3 @@ private fun ThinkingChainBar(vm: ShadowViewModel, ui: SubjectUiState) {
 
 
 // ===== 批次 B：SubjectScreen 组件拆分（通话态与专家选择器独立重组，不再牵动整页消息流） =====
-
-@Composable
-private fun CallAgentStrip(vm: ShadowViewModel) {
-    val callTick = vm.callUiTick
-    val callState = vm.callAgent.state
-    if (callTick >= 0 && ((callState != com.shadow.allthings.voice.AutonomousVoiceCallAgent.CallState.IDLE &&
-            callState != com.shadow.allthings.voice.AutonomousVoiceCallAgent.CallState.ENDED) ||
-            vm.callSafetyMute != null)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📞 通话代聊 · ${callState.name}", color = ShadowAmber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    if (vm.callSafetyMute != null) "安全红线：${vm.callSafetyMute}" else "机主授权启动",
-                    color = if (vm.callSafetyMute != null) ShadowRed else ShadowMuted,
-                    fontSize = 10.sp
-                )
-            }
-            if (vm.callSafetyMute != null) {
-                Text("检测到敏感事项，已紧急静音。请点「确认继续」或「接管」亲自确认。", color = ShadowRed, fontSize = 10.sp)
-            }
-            vm.callAgent.subtitles().takeLast(5).forEach { sub ->
-                val who = when (sub.speaker) {
-                    com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.REMOTE -> "对方"
-                    com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.LOCAL -> "主人"
-                    com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.ASSISTANT -> "博士"
-                    else -> "系统"
-                }
-                Text("$who：${sub.text}", color = if (sub.sensitive) ShadowRed else ShadowMuted, fontSize = 10.sp, maxLines = 2)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                Text("接管", color = ShadowCyan, fontSize = 11.sp,
-                    modifier = Modifier.clickable { vm.takeoverCall() })
-                if (vm.callSafetyMute != null) {
-                    Text("确认继续", color = ShadowGreen, fontSize = 11.sp,
-                        modifier = Modifier.clickable { vm.confirmCallContinue() })
-                }
-                Text("结束通话", color = ShadowRed, fontSize = 11.sp,
-                    modifier = Modifier.clickable { vm.endCall() })
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExpertPickerDialog(vm: ShadowViewModel) {
-    if (!vm.expertPickerOpen) return
-    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.expertPickerOpen = false }) {
-        var q by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-        var results by androidx.compose.runtime.remember {
-            androidx.compose.runtime.mutableStateOf(vm.searchExpertsForPicker(""))
-        }
-        Column(
-            Modifier
-                .fillMaxWidth(0.94f)
-                .background(ShadowVoid)
-                .padding(14.dp)
-        ) {
-            Text("召唤专家进对话", color = ShadowText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = q,
-                onValueChange = {
-                    q = it
-                    results = vm.searchExpertsForPicker(it)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("搜专家 / 职业 / 技能 / 学科", fontSize = 10.sp) },
-                singleLine = true,
-                shape = RoundedCornerShape(0.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = ShadowVoid,
-                    unfocusedContainerColor = ShadowVoid,
-                    focusedIndicatorColor = ShadowHairline,
-                    unfocusedIndicatorColor = ShadowHairline,
-                    cursorColor = ShadowCyan
-                )
-            )
-            Spacer(Modifier.height(8.dp))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .height(260.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                if (results.isEmpty()) {
-                    Text("没有命中，换个关键词。", color = ShadowMuted, fontSize = 10.sp)
-                } else {
-                    results.forEach { e ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { vm.pinExpert(e) }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(e.name, color = Color(0xFFF2F3F5), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                                Text(
-                                    e.bindingLabel + " · " + (if (e.offline) "离线可用" else "需联网"),
-                                    color = ShadowMuted, fontSize = 9.sp, maxLines = 1
-                                )
-                            }
-                            Text("召唤", color = ShadowViolet, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text("关闭", color = ShadowMuted, fontSize = 12.sp,
-                modifier = Modifier.clickable { vm.expertPickerOpen = false })
-        }
-    }
-}

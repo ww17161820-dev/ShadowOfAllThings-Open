@@ -37,8 +37,11 @@ class TerminalWindowGuardTest {
 
     @Test
     fun `SubjectScreen 已内嵌终端小窗`() {
-        val page = src("ui/pages/SubjectScreen.kt")
-        assertTrue("对话页必须挂终端小窗", page.contains("TerminalWindow(Modifier.fillMaxWidth())"))
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，终端小窗由 app 侧 SubjectRoute 注入终端槽位
+        val route = src("ui/SubjectRoute.kt")
+        val page = File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
+        assertTrue("对话页必须挂终端小窗", route.contains("TerminalWindow(Modifier.fillMaxWidth())"))
+        assertTrue("页面模块必须预留终端小窗插槽", page.contains("terminalWindow()"))
         assertFalse("不得把终端小窗再内联进主函数", page.contains("@Composable\nprivate fun TerminalWindow("))
     }
 
@@ -64,9 +67,9 @@ class TerminalWindowGuardTest {
         val vm = src("ui/ShadowViewModel.kt")
         assertTrue("工具调用结果必须推进思考链步骤", vm.contains("toolStepsForChain"))
         assertTrue("工具步骤必须标明工具名与成功失败", vm.contains("🔧 "))
-        val page = src("ui/pages/SubjectScreen.kt")
-        // 批次 E：标题与展开态已收敛进 SubjectUiState，切换走事件上行方法
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject；批次 E：标题与展开态已收敛进 SubjectUiState
+        val page = File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
         assertTrue("思考链标题必须显示为深度思考折叠块", page.contains("ui.chainDisplayTitle"))
-        assertTrue("思考块必须可点击展开收起（事件上行）", page.contains("vm.toggleChainExpanded()"))
+        assertTrue("思考块必须可点击展开收起（事件上行）", page.contains("actions.toggleChainExpanded()"))
     }
 }

@@ -132,6 +132,8 @@ class AppArchitectureTest {
                     File(repoRoot(), "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt")
                 "ui/pages/KnowledgeScreen.kt" ->
                     File(repoRoot(), "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt")
+                "ui/pages/SubjectScreen.kt" ->
+                    File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt")
                 else -> File(main, rel)
             }
             assertTrue("缺少渲染文件 $rel", f.isFile)

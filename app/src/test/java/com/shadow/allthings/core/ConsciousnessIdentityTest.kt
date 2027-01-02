@@ -55,7 +55,8 @@ class ConsciousnessIdentityTest {
     fun `图纸点击下指令与发声动手同源且状态条只读真源`() {
         val vm = source("ui/ShadowViewModel.kt")
         val frame = source("ui/components/MinimalPageFrame.kt")
-        val subject = source("ui/pages/SubjectScreen.kt")
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject
+        val subject = File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
 
         assertTrue("fun onConsciousnessTap() = toggleListening()" in vm)
         assertTrue("vm.onConsciousnessTap()" in frame)

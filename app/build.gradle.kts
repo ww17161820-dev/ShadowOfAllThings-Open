@@ -171,6 +171,8 @@ dependencies {
     implementation(project(":feature:link"))
     // 批次 F4：知识库特性模块（页面 + 自有 UiState/Actions 契约）
     implementation(project(":feature:knowledge"))
+    // 批次 F4：互动主页特性模块（页面 + 自有 UiState/Actions 契约）
+    implementation(project(":feature:subject"))
     // 批次 F3：Hilt 依赖注入（构造注入替代全局 AppGraph 单例的过渡期）
     implementation("com.google.dagger:hilt-android:2.56.2")
     ksp("com.google.dagger:hilt-android-compiler:2.56.2")
@@ -285,8 +287,8 @@ tasks.register("omniEternalGate") {
         // 四同步铁律静态门禁：真实 UI 入口必须闭环，禁止只写后台代码不落页面
         val mainSrc = file("src/main/java/com/shadow/allthings")
         val pages = listOf("SubjectScreen.kt", "BrowserScreen.kt", "LinkScreen.kt", "KnowledgeScreen.kt", "ArsenalScreen.kt")
-        // 批次 F4：浏览器/连接页已迁入 :feature:*，其余三页仍在 app/ui/pages
-        val featurePageDirs = listOf("browser", "link", "knowledge").map {
+        // 批次 F4：浏览器/连接/知识库/互动主页已迁入 :feature:*，其余一页仍在 app/ui/pages
+        val featurePageDirs = listOf("browser", "link", "knowledge", "subject").map {
             rootProject.file("feature/$it/src/main/java/com/shadow/feature/$it")
         }
         for (p in pages) {
@@ -297,7 +299,8 @@ tasks.register("omniEternalGate") {
         }
         val panel = file("src/main/java/com/shadow/allthings/ui/components/FunctionCenterPanel.kt").readText(Charsets.UTF_8)
         val vm = file("src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt").readText(Charsets.UTF_8)
-        val subject = file("src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText(Charsets.UTF_8)
+        val subject = file("src/main/java/com/shadow/allthings/ui/SubjectRoute.kt").readText(Charsets.UTF_8) +
+            rootProject.file("feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText(Charsets.UTF_8)
         val apex = file("src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText(Charsets.UTF_8)
         val deck = file("src/main/java/com/shadow/allthings/ui/components/CapabilityDeck.kt").readText(Charsets.UTF_8)
         val actionMap = linkedMapOf(

@@ -230,7 +230,9 @@ class Ultra2100Test {
     @Test
     fun `five hubs all wire the spatial engine`() {
         // 5.6.11 极简首页不渲染 3D/世界图；引擎仍在 spatial 层且其余中枢真实接线
-        val subject = locate("src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject
+        val subject = locate("src/main/java/com/shadow/allthings/ui/SubjectRoute.kt").readText() +
+            locate("feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
         assertFalse(subject.contains("Spatial3DEngine("))
         val spatial = locate("src/main/java/com/shadow/allthings/spatial/Spatial3DEngine.kt").readText()
         assertTrue(spatial.contains("AVATAR"))

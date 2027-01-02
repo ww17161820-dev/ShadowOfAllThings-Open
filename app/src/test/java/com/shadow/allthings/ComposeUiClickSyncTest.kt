@@ -34,7 +34,7 @@ import com.shadow.allthings.ui.pages.ArsenalScreen
 import com.shadow.allthings.ui.BrowserRoute
 import com.shadow.allthings.ui.KnowledgeRoute
 import com.shadow.allthings.ui.LinkRoute
-import com.shadow.allthings.ui.pages.SubjectScreen
+import com.shadow.allthings.ui.SubjectRoute
 import com.shadow.allthings.ui.theme.ShadowTheme
 import com.shadow.allthings.voice.ColloquialUnderstanding
 import com.shadow.allthings.voice.DeepDiscourseEngine
@@ -232,7 +232,7 @@ class ComposeUiClickSyncTest {
         compose.setContent {
             ShadowTheme {
                 when (vm.page) {
-                    Page.SUBJECT -> SubjectScreen(vm)
+                    Page.SUBJECT -> SubjectRoute(vm)
                     Page.BROWSER -> BrowserRoute(vm)
                     Page.LINK -> LinkRoute(vm) { _, _, _ -> }
                     Page.KNOWLEDGE -> KnowledgeRoute(vm)
@@ -345,7 +345,7 @@ class ComposeUiClickSyncTest {
         val utterance = "嗯那个就是帮我看看今天身体怎么样呗"
         compose.setContent {
             ShadowTheme {
-                SubjectScreen(vm)
+                SubjectRoute(vm)
             }
         }
         compose.waitForIdle()

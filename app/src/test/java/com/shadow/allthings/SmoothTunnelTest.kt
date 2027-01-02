@@ -64,7 +64,7 @@ class SmoothTunnelTest {
         assertTrue(src("ui/ShadowViewModel.kt").contains("fun refreshVitals() {\n        if (!appRuntime.ready) return"))
         assertTrue(src("ui/ShadowViewModel.kt").contains("if (appRuntime.ready) resourceNote = appRuntime.guard.currentPolicy().note"))
         // 极简首页不再在页面层直接读 AppGraph.world，冷启动守卫集中在 ViewModel
-        assertFalse(src("ui/pages/SubjectScreen.kt").contains("AppGraph.world.graphSnapshot"))
+        assertFalse(File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText().contains("AppGraph.world.graphSnapshot"))
     }
 
     @Test
@@ -104,7 +104,8 @@ class SmoothTunnelTest {
         assertTrue(visuals.contains("val MinimalInk = Color(0xFFF2F3F5)"))
         val frame = src("ui/components/MinimalPageFrame.kt")
         assertFalse(frame.contains("SemanticTemplateBar(page)"))
-        val home = src("ui/pages/SubjectScreen.kt")
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject
+        val home = File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
         assertFalse(home.contains("BrainStatusStrip(vm)"))
         assertFalse(home.contains("看屏理解 · 端侧决策 · 现学现记"))
         // 5.6.11 一屏一事：首页一级只承载对话，功能入口全部收进二级；全局平面黑无卡片

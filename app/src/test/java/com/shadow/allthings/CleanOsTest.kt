@@ -52,15 +52,18 @@ class CleanOsTest {
 
     @Test
     fun `main page keeps only four minimal elements and conversation at least 45 percent`() {
-        val subject = src("ui/pages/SubjectScreen.kt")
-        val main = subject.substringAfter("fun SubjectScreen(vm: ShadowViewModel) {")
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，状态条与二级抽屉插槽由 app 侧 SubjectRoute 注入
+        val subject = locate("feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").readText()
+        val subjectRoute = src("ui/SubjectRoute.kt")
+        val main = subject.substringAfter("fun SubjectScreen(")
             .substringBefore("@Composable\nprivate fun DigitalTaskCard")
         // 5.6.11：顶部 30% 归外壳图纸与本体回合状态条；一级只留「对话流 + 一行输入 + 更多」，
         // 全部功能入口收进二级 entryDrawer / FunctionCenterPanel，功能零删除。
         assertTrue(main.contains("var entryDrawer by remember"))
         assertTrue(main.contains("weight(1f)"))
         val primary = main.substringBefore("// 二级「更多」")
-        assertTrue(primary.contains("CrossPageStatusStrip(vm, \"home\")"))
+        assertTrue("页面模块必须预留唯一状态条插槽", primary.contains("statusStrip()"))
+        assertTrue("路由壳必须接入唯一状态条", subjectRoute.contains("CrossPageStatusStrip(vm, \"home\")"))
         assertFalse(primary.contains("ApexQuickPills"))
         assertFalse(primary.contains("WorldLivingPanel"))
         assertFalse(primary.contains("＋ 全部功能"))
@@ -73,9 +76,9 @@ class CleanOsTest {
         // 二级入口三件套仍然存在，功能一个不少
         assertTrue(main.contains("＋ 全部功能"))
         // 输入栏已拆成独立重组组件 ChatInputBar，导航栏避让与对话页内嵌关系保持原样
-        assertTrue(main.contains("ChatInputBar(vm = vm"))
+        assertTrue(main.contains("ChatInputBar(ui = ui, actions = actions"))
         assertTrue(subject.contains("navigationBarsPadding()"))
-        assertTrue(main.contains("vm.toggleHandsFree()"))
+        assertTrue(main.contains("actions.toggleHandsFree()"))
         // 清理掉旧杂物：快捷词条、引导卡、状态大块、同步阻塞条、散落小按钮
         assertFalse(main.contains("vm.chips"))
         assertFalse(main.contains("IntroCard"))

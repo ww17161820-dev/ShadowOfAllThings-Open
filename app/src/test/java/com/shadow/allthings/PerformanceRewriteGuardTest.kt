@@ -90,7 +90,8 @@ class PerformanceRewriteGuardTest {
 
     @Test
     fun `消息列表带稳定 key 且输入栏独立重组作用域`() {
-        val page = src("ui/pages/SubjectScreen.kt")
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject
+        val page = feature("subject", "SubjectScreen.kt")
         assertTrue("messages 列表必须带稳定 key", page.contains("key = { msg -> messageKey(msg) }"))
         assertTrue("必须存在 messageKey 派生规则", page.contains("private fun messageKey(msg: ChatMessage): String"))
         assertTrue("必须拆出 ChatInputBar 独立组件", page.contains("@Composable\nprivate fun ChatInputBar("))
@@ -132,12 +133,16 @@ class PerformanceRewriteGuardTest {
 
     @Test
     fun `SubjectScreen 通话条与专家选择器已独立成组件`() {
-        val page = src("ui/pages/SubjectScreen.kt")
-        assertTrue(page.contains("@Composable\nprivate fun CallAgentStrip(vm: ShadowViewModel)"))
-        assertTrue(page.contains("@Composable\nprivate fun ExpertPickerDialog(vm: ShadowViewModel)"))
-        val main = between(page, "fun SubjectScreen(vm: ShadowViewModel) {", "@Composable\nprivate fun DigitalTaskCard")
-        assertTrue("主函数必须调用通话条组件", main.contains("CallAgentStrip(vm)"))
-        assertTrue("主函数必须调用专家选择器组件", main.contains("ExpertPickerDialog(vm)"))
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject；通话条与专家选择器留在 app 侧 SubjectRoute 经插槽注入
+        val page = feature("subject", "SubjectScreen.kt")
+        val route = src("ui/SubjectRoute.kt")
+        assertTrue(route.contains("@Composable\nprivate fun CallAgentStrip(vm: ShadowViewModel)"))
+        assertTrue(route.contains("@Composable\nprivate fun ExpertPickerDialog(vm: ShadowViewModel)"))
+        val main = between(page, "fun SubjectScreen(", "@Composable\nprivate fun DigitalTaskCard")
+        assertTrue("主函数必须调用通话条插槽", main.contains("callStrip()"))
+        assertTrue("主函数必须调用专家选择器插槽", main.contains("expertPicker()"))
+        assertTrue("路由壳必须注入通话条", route.contains("callStrip = { CallAgentStrip(vm) }"))
+        assertTrue("路由壳必须注入专家选择器", route.contains("expertPicker = { ExpertPickerDialog(vm) }"))
         assertFalse("主函数不得再内联通话面板", main.contains("通话代聊"))
         assertFalse("主函数不得再内联专家选择器", main.contains("召唤专家进对话"))
     }
@@ -197,13 +202,13 @@ class PerformanceRewriteGuardTest {
 
     @Test
     fun `性能门禁守住懒加载与限频刷新`() {
-        val subject = src("ui/pages/SubjectScreen.kt")
+        val subject = feature("subject", "SubjectScreen.kt")
         assertTrue("聊天列表必须懒加载 LazyColumn", subject.contains("LazyColumn"))
         val terminal = src("ui/components/TerminalWindow.kt")
         assertTrue("终端小窗刷新必须限频 700ms", terminal.contains("delay(700)"))
         val root = src("ui/RootScreen.kt")
         listOf(
-            "Page.SUBJECT -> SubjectScreen(vm)",
+            "Page.SUBJECT -> SubjectRoute(vm)",
             "Page.BROWSER -> BrowserRoute(vm)",
             "Page.LINK -> LinkRoute(vm)",
             "Page.KNOWLEDGE -> KnowledgeRoute(vm)",

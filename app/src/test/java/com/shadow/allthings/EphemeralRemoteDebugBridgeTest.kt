@@ -602,7 +602,8 @@ class EphemeralRemoteDebugBridgeTest {
         val chain = File(mainJava, "com/shadow/allthings/automation/ActionChainExecutor.kt").readText()
         val workflow = File(mainJava, "com/shadow/allthings/workflow/WorkflowEngine.kt").readText()
         val vm = File(mainJava, "com/shadow/allthings/ui/ShadowViewModel.kt").readText()
-        val subject = File(mainJava, "com/shadow/allthings/ui/pages/SubjectScreen.kt").readText()
+        // 批次 F4：SubjectScreen 已迁入 :feature:subject，世界活体面板由 app 侧 SubjectRoute 注入
+        val subject = File(mainJava, "com/shadow/allthings/ui/SubjectRoute.kt").readText()
         val functionCenter = File(mainJava, "com/shadow/allthings/ui/components/FunctionCenterPanel.kt").readText()
         val panel = File(mainJava, "com/shadow/allthings/ui/components/DebugBridgePanel.kt").readText()
         assertTrue(app.contains("EphemeralRemoteDebugBridge"))
