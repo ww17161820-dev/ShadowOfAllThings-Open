@@ -2467,7 +2467,7 @@ class ShadowViewModel @Inject constructor(
             com.shadow.allthings.omni.StructuredRoutePlanner.plan(
                 com.shadow.allthings.omni.RouteRequest(
                     goal = text,
-                    env = com.shadow.allthings.omni.RouteEnvironment.fromRuntime()
+                    env = com.shadow.allthings.omni.RouteEnvironment.fromRuntime(appRuntime)
                 )
             ).takeIf { it.primary.channel != com.shadow.allthings.omni.RouteChannel.UNROUTABLE }
                 ?.summary().orEmpty()
@@ -5997,7 +5997,7 @@ class ShadowViewModel @Inject constructor(
         gameScene = "识别中"
         gameLog = emptyList()
         gameJob = viewModelScope.launch {
-            val runner = GameRunner(plan) { message ->
+            val runner = GameRunner(plan, onEvent = { message ->
                 viewModelScope.launch {
                     gameLog = (gameLog + message).takeLast(80)
                     if (message.contains("场景：")) {
@@ -6005,7 +6005,7 @@ class ShadowViewModel @Inject constructor(
                     }
                     TraceLog.add("game", message)
                 }
-            }
+            }, runtime = appRuntime)
             withContext(Dispatchers.IO) { runner.run() }
             gameRunning = false
             TraceLog.add("game", "挂机结束")
@@ -6998,7 +6998,7 @@ class ShadowViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.omni.IndustryCoverageAudit.run(appRuntime.appContext)
+                    com.shadow.allthings.omni.IndustryCoverageAudit.run(appRuntime.appContext, appRuntime)
                 }
                 industryAuditResult = result.message
                 appendShadow(result.message)

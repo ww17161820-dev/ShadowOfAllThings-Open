@@ -66,7 +66,8 @@ object CrossDeviceSkillAdapter {
     suspend fun executeLocal(
         actions: List<DesktopAction>,
         sandbox: com.shadow.allthings.script.ScriptSandbox,
-        confirmed: Boolean = false
+        confirmed: Boolean = false,
+        runtime: com.shadow.allthings.core.ShadowRuntime? = null
     ): Pair<Boolean, String> {
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("desktop_adapter")) {
             return false to "桌面跨端能力卡已关闭（CapabilityGuard: desktop_adapter）"
@@ -118,7 +119,7 @@ object CrossDeviceSkillAdapter {
                     if (!ok) allOk = false
                 }
                 else -> {
-                    val remote = dispatchRemote(a, confirmed)
+                    val remote = dispatchRemote(a, confirmed, runtime)
                     out.add("REMOTE:${a.kind}→$remote")
                     if (!remote.startsWith("OK") && !remote.startsWith("REMOTE_REQUIRED")) allOk = false
                     if (remote.startsWith("REMOTE_REQUIRED")) allOk = false
@@ -129,13 +130,13 @@ object CrossDeviceSkillAdapter {
     }
 
     /** 远程下发：优先 MCP tools/call（HTTP JSON-RPC），其次 SSH 调 shadow-desktop helper。 */
-    private suspend fun dispatchRemote(action: DesktopAction, confirmed: Boolean): String {
+    private suspend fun dispatchRemote(action: DesktopAction, confirmed: Boolean, runtime: com.shadow.allthings.core.ShadowRuntime? = null): String {
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("cross_device")) {
             return "REMOTE_BLOCKED：跨设备互联能力卡已关闭"
         }
-        val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull()
+        val ctx = runtime?.appContextOrNull()
             ?: return "REMOTE_REQUIRED：应用装配未就绪"
-        val settings = com.shadow.allthings.core.AppGraph.settings
+        val settings = runtime.settings
         val mcpUrl = settings.remoteMcpUrl.trim()
         if (mcpUrl.isNotBlank()) {
             val payload = org.json.JSONObject()

@@ -83,7 +83,7 @@ class LivingSoul(
     private val lock = Any()
     private val changeListeners = CopyOnWriteArrayList<(SoulSnapshot) -> Unit>()
 
-    /** 注册落盘监听：每次灵魂状态变化后回调快照（由 AppGraph 接到磁盘仓库）。 */
+    /** 注册落盘监听：每次灵魂状态变化后回调快照（由装配层接到磁盘仓库）。 */
     fun addChangeListener(listener: (SoulSnapshot) -> Unit) {
         changeListeners.addIfAbsent(listener)
     }

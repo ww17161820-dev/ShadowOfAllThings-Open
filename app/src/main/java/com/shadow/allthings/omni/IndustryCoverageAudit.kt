@@ -1,7 +1,7 @@
 package com.shadow.allthings.omni
 
 import android.content.Context
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import org.json.JSONObject
 
 /**
@@ -36,7 +36,7 @@ object IndustryCoverageAudit {
     private const val ASSET = "industry/industry_coverage.json"
     private const val DISCIPLINE_ASSET = "disciplines/universal_disciplines.json"
 
-    fun run(context: Context): Result {
+    fun run(context: Context, runtime: ShadowRuntime): Result {
         val raw = runCatching {
             context.assets.open(ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull()
@@ -75,13 +75,13 @@ object IndustryCoverageAudit {
         }.getOrDefault(emptyMap())
 
         val careerIndustries = runCatching {
-            AppGraph.careers.industries().map { it.first }.toSet()
+            runtime.careers.industries().map { it.first }.toSet()
         }.getOrDefault(emptySet())
 
         var passed = 0
         var careerBundles = 0
         var skillHit = 0
-        val dex = runCatching { AppGraph.dex }.getOrNull()
+        val dex = runCatching { runtime.dex }.getOrNull()
         for (i in 0 until (gbt?.length() ?: 0)) {
             val o = gbt!!.getJSONObject(i)
             val code = o.optString("code")

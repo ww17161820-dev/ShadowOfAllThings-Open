@@ -1269,7 +1269,7 @@ object OmniGold100kEngine {
 
     // ------------------------------------------------------------ 运行期上下文（一次构建，多次复用）
 
-    private class CheckContext {
+    private class CheckContext(runtime: com.shadow.allthings.core.ShadowRuntime? = null) {
         val disciplines = runCatching { UniversalDisciplineEngine.disciplines }.getOrDefault(emptyList())
         val categories = disciplines.map { it.category }.distinct()
         val formulaTotal = disciplines.sumOf { it.formulas.size }
@@ -1279,11 +1279,11 @@ object OmniGold100kEngine {
         val chains = runCatching { DeviceAcceptanceProbes.default().map { it.chain }.distinct() }.getOrDefault(emptyList())
         val reflexOrgan = SafetyReflexSpine()
         val voiceModule = NaturalVoiceModule()
-        val manifest: JSONObject? = loadManifest()
+        val manifest: JSONObject? = loadManifest(runtime)
 
         val repoRoot: File? = findRepoRoot()
         val sourceRoot: File? = repoRoot?.let { File(it, "app/src/main/java") }?.takeIf { it.isDirectory }
-        val mirrorFile: File? = resolveMirror(repoRoot)
+        val mirrorFile: File? = resolveMirror(repoRoot, runtime)
         val mirrorBytes: Long = mirrorFile?.length() ?: -1L
 
         val silence160 = ShortArray(160)
@@ -1437,9 +1437,9 @@ object OmniGold100kEngine {
             versionOk && pagesOk && wiringOk && goldNotInMainAssets && ironLawOk
         }
 
-        private fun loadManifest(): JSONObject? {
+        private fun loadManifest(runtime: com.shadow.allthings.core.ShadowRuntime?): JSONObject? {
             runCatching {
-                val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull()
+                val ctx = runtime?.appContextOrNull()
                 if (ctx != null) {
                     val text = ctx.assets.open("knowledge/gold_manifest.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
                     return JSONObject(text)
@@ -1468,14 +1468,14 @@ object OmniGold100kEngine {
             return null
         }
 
-        private fun resolveMirror(repoRoot: File?): File? {
+        private fun resolveMirror(repoRoot: File?, runtime: com.shadow.allthings.core.ShadowRuntime?): File? {
             val candidates = ArrayList<File>()
             if (repoRoot != null) {
                 candidates.add(File(repoRoot, "app/src/main/jniLibs/arm64-v8a/libshadow_system_ro.so"))
                 candidates.add(File(repoRoot, "src/main/jniLibs/arm64-v8a/libshadow_system_ro.so"))
             }
             runCatching {
-                val ctx = com.shadow.allthings.core.AppGraph.appContextOrNull()
+                val ctx = runtime?.appContextOrNull()
                 if (ctx != null) {
                     val nativeDir = ctx.applicationInfo.nativeLibraryDir
                     if (nativeDir != null) candidates.add(File(nativeDir, "libshadow_system_ro.so"))

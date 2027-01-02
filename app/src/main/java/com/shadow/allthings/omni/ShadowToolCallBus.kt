@@ -47,7 +47,8 @@ data class ShadowToolDeps(
             catalog: ExpertCatalog?,
             localTerminal: (suspend (command: String) -> String)? = null,
             ggufScan: (() -> String)? = null,
-            uiTapText: ((text: String) -> String)? = null
+            uiTapText: ((text: String) -> String)? = null,
+            runtime: com.shadow.allthings.core.ShadowRuntime? = null
         ): ShadowToolDeps = ShadowToolDeps(
             kbSearch = { query, limit ->
                 if (mirror == null) {
@@ -96,7 +97,7 @@ data class ShadowToolDeps(
             },
             localTerminal = localTerminal,
             ggufScan = ggufScan ?: {
-                val ctx = androidAppContext()
+                val ctx = runtime?.appContextOrNull()
                 if (ctx == null) {
                     "应用上下文未就绪（拒绝空壳扫描）"
                 } else {
@@ -107,9 +108,6 @@ data class ShadowToolDeps(
             },
             uiTapText = uiTapText
         )
-
-        private fun androidAppContext(): android.content.Context? =
-            runCatching { com.shadow.allthings.core.AppGraph.appContext }.getOrNull()
     }
 }
 

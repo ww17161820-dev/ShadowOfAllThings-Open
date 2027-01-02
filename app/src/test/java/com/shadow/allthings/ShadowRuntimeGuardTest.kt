@@ -262,6 +262,48 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `收尾批次行业自检路由挂机代聊工具总线局域网共享学科符号内核均不再直连 AppGraph`() {
+        val files = listOf(
+            "omni/IndustryCoverageAudit.kt",
+            "omni/StructuredRoutePlanner.kt",
+            "omni/OmniGold100kEngine.kt",
+            "omni/ShadowToolCallBus.kt",
+            "skill/CrossDeviceSkillAdapter.kt",
+            "sensing/EnvOmniHub.kt",
+            "game/GameRunner.kt",
+            "chatbridge/ImAutoReply.kt",
+            "link/LanQuickShare.kt",
+            "lab/UniversalDisciplineEngine.kt",
+            "core/BackgroundJobs.kt",
+            "cas/CasEngine.kt"
+        )
+        for (rel in files) {
+            val src = read("app/src/main/java/com/shadow/allthings/$rel")
+            assertFalse("$rel 不得再直连 AppGraph", src.contains("AppGraph"))
+        }
+        val audit = read("app/src/main/java/com/shadow/allthings/omni/IndustryCoverageAudit.kt")
+        assertTrue("行业覆盖自检必须接收注入运行时", audit.contains("fun run(context: Context, runtime: ShadowRuntime): Result"))
+        val route = read("app/src/main/java/com/shadow/allthings/omni/StructuredRoutePlanner.kt")
+        assertTrue("结构化路由环境必须接收注入运行时", route.contains("fun fromRuntime(runtime: ShadowRuntime? = null): RouteEnvironment"))
+        val game = read("app/src/main/java/com/shadow/allthings/game/GameRunner.kt")
+        assertTrue("挂机执行器必须注入运行时", game.contains("private val runtime: ShadowRuntime? = null"))
+        val cross = read("app/src/main/java/com/shadow/allthings/skill/CrossDeviceSkillAdapter.kt")
+        assertTrue("跨端执行入口必须可注入运行时", cross.contains("runtime: com.shadow.allthings.core.ShadowRuntime? = null"))
+        val bus = read("app/src/main/java/com/shadow/allthings/omni/ShadowToolCallBus.kt")
+        assertTrue("工具依赖装配必须可注入运行时", bus.contains("runtime: com.shadow.allthings.core.ShadowRuntime? = null"))
+        val app = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
+        assertTrue("装配层必须注入全学科总引擎运行时", app.contains("UniversalDisciplineEngine.attach(runtime)"))
+        assertTrue("装配层必须注入符号内核运行时", app.contains("CasEngine.attach(runtime)"))
+        // 全量词边界扫描：除容器（ShadowRuntime）与装配（ShadowApp）外，主源码不得再有 AppGraph 静态引用
+        val mainDir = File(repoRoot(), "app/src/main/java")
+        val offenders = mainDir.walkTopDown().filter { it.isFile && it.extension == "kt" }
+            .filter { it.name != "ShadowRuntime.kt" && it.name != "ShadowApp.kt" }
+            .filter { Regex("\\bAppGraph\\b").containsMatchIn(it.readText(Charsets.UTF_8)) }
+            .map { it.relativeTo(mainDir).path }.toList()
+        assertTrue("除容器与装配外不得再有 AppGraph 静态引用：$offenders", offenders.isEmpty())
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

@@ -1,5 +1,6 @@
 package com.shadow.allthings.omni
 
+import com.shadow.allthings.core.ShadowRuntime
 import java.util.Locale
 
 /**
@@ -27,11 +28,10 @@ data class RouteEnvironment(
 ) {
     companion object {
         /** 读取真机当前通道可用性；任何一项失败按不可用处理，绝不假装就绪。 */
-        fun fromRuntime(): RouteEnvironment = RouteEnvironment(
+        fun fromRuntime(runtime: ShadowRuntime? = null): RouteEnvironment = RouteEnvironment(
             structuredReady = true,
             terminalReady = runCatching {
-                com.shadow.allthings.core.AppGraph.ready &&
-                    runCatching { com.shadow.allthings.core.AppGraph.terminalHub }.isSuccess
+                runtime?.let { runCatching { it.ready && runCatching { it.terminalHub }.isSuccess }.getOrDefault(false) } == true
             }.getOrDefault(false),
             a11yReady = runCatching {
                 com.shadow.allthings.automation.AccessibilityBridge.isReady()

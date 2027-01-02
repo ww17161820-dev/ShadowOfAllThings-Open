@@ -14,6 +14,13 @@ import kotlin.math.*
  */
 object CasEngine {
 
+    @Volatile private var runtime: com.shadow.allthings.core.ShadowRuntime? = null
+
+    /** 装配层注入核心运行时（用于读取内置 Algebrite 资产）。 */
+    fun attach(runtime: com.shadow.allthings.core.ShadowRuntime) {
+        this.runtime = runtime
+    }
+
     sealed interface Expr {
         data class Num(val v: Double) : Expr
         data class Var(val name: String) : Expr
@@ -286,7 +293,7 @@ object CasEngine {
      * QuickJS 不可用时回退 Rhino。无外网下载，复杂符号化简/求导/积分能力扩展。
      */
     fun runAlgebrite(script: String, context: android.content.Context? = null): String? {
-        val ctx = context ?: com.shadow.allthings.core.AppGraph.appContextOrNull() ?: return null
+        val ctx = context ?: runtime?.appContext ?: return null
         val lib = runCatching {
             ctx.assets.open("cas/algebrite.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull() ?: return null

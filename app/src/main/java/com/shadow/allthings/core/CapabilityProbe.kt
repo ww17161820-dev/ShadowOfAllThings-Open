@@ -529,7 +529,7 @@ object CapabilityProbe {
         )
         val sandbox = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityProbe") { if (runtime.ready) runtime.sandbox else null }.getOrNull()
             ?: com.shadow.allthings.script.ScriptSandbox(context)
-        val (ok, output) = runBlocking { CrossDeviceSkillAdapter.executeLocal(groups, sandbox) }
+        val (ok, output) = runBlocking { CrossDeviceSkillAdapter.executeLocal(groups, sandbox, runtime = runtime) }
         return ProbeResult(
             ok && output.contains("42"),
             "跨端执行 ${groups.size} 项（${groups.joinToString("、") { it.kind }}）：${output.replace("\n", "；").take(180)}"

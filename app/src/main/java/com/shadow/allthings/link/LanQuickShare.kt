@@ -277,7 +277,7 @@ object LanQuickShareHub {
     fun start(context: Context) {
         if (server != null || !CapabilityGuard.isOn("cross_device")) return
         token = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("LanQuickShare") {
-            val s = com.shadow.allthings.core.AppGraph.settings
+            val s = com.shadow.allthings.core.runtimeFrom(context.applicationContext).settings
             s.deviceToken.ifBlank {
                 java.security.SecureRandom().let { rnd ->
                     ByteArray(24).also { rnd.nextBytes(it) }

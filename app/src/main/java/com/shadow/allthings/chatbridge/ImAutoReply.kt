@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.core.ShadowApp
 
 /**
@@ -34,7 +33,7 @@ object ImAutoReply {
         enabled = value
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_ENABLED, value).apply()
-        audit("代聊开关", if (value) "已开启半自动代聊（仅建议，不自动发送）" else "已关闭代聊")
+        audit(context, "代聊开关", if (value) "已开启半自动代聊（仅建议，不自动发送）" else "已关闭代聊")
     }
 
     fun onIncoming(context: Context, pkg: String, title: String, text: String) {
@@ -44,7 +43,7 @@ object ImAutoReply {
         val risk = RiskGuard.check(text)
         if (risk != null) {
             notify(context, "$app 代聊已刹车", "收到含「$risk」的消息，未自动回复，请本人确认。")
-            audit("代聊刹车", "$app · ${title.ifBlank { "未知联系人" }} · 命中 $risk")
+            audit(context, "代聊刹车", "$app · ${title.ifBlank { "未知联系人" }} · 命中 $risk")
             return
         }
         val suggestion = RiskGuard.suggest(text)
@@ -55,7 +54,7 @@ object ImAutoReply {
             suggestion,
             true
         )
-        audit("代聊建议", "$app · ${title.ifBlank { "未知联系人" }} · $suggestion")
+        audit(context, "代聊建议", "$app · ${title.ifBlank { "未知联系人" }} · $suggestion")
     }
 
     private fun notify(
@@ -105,7 +104,9 @@ object ImAutoReply {
         }.onFailure { Log.w("ImAutoReply", "通知失败", it) }
     }
 
-    private fun audit(action: String, detail: String) {
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ImAutoReply") { AppGraph.memory.audit(action, detail) }
+    private fun audit(context: Context, action: String, detail: String) {
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ImAutoReply") {
+            com.shadow.allthings.core.runtimeFrom(context.applicationContext).memory.audit(action, detail)
+        }
     }
 }

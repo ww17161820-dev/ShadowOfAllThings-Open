@@ -1,6 +1,7 @@
 package com.shadow.allthings.lab
 
 import com.shadow.allthings.cas.CasEngine
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.data.CareerCard
 import com.shadow.allthings.data.KnowledgeEntry
 import com.shadow.allthings.script.JsRuntime
@@ -113,6 +114,13 @@ object UniversalDisciplineResultFactory {
 }
 
 object UniversalDisciplineEngine {
+
+    @Volatile private var runtime: ShadowRuntime? = null
+
+    /** 装配层注入核心运行时（仅用于资产读取；未注入时回落 JVM 工作目录/类路径）。 */
+    fun attach(runtime: ShadowRuntime) {
+        this.runtime = runtime
+    }
     const val VERSION = "2.3.3-all-disciplines"
     const val CARD_ID = OmniDisciplineLab.CARD_ID
     const val ASSET_PATH = "disciplines/universal_disciplines.json"
@@ -237,7 +245,7 @@ object UniversalDisciplineEngine {
     private fun readAssetText(): String {
         // 1) Android 资产（生产环境）
         runCatching {
-            val ctx = com.shadow.allthings.core.AppGraph.appContext
+            val ctx = runtime?.appContext ?: error("核心运行时未就绪")
             ctx.assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull()?.let { if (it.isNotBlank()) return it }
         // 2) JVM 单测工作目录

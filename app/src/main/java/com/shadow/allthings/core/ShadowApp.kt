@@ -719,6 +719,9 @@ object AppGraph {
         com.shadow.allthings.link.HardwareToolBridge.attach(runtime)
         // 批次 F3：视觉引擎注入运行时（VLM / YOLO / 模板库 / 未知图标进化落盘）
         com.shadow.allthings.vision.VisionHub.attach(runtime)
+        // 批次 F3：全学科总引擎与符号内核注入运行时（仅资产读取，JVM 单测未注入时回落本地文件）
+        com.shadow.allthings.lab.UniversalDisciplineEngine.attach(runtime)
+        com.shadow.allthings.cas.CasEngine.attach(runtime)
         // 批次 F3：无障碍桥的界面结构记忆查找改为注入查找器（就绪判定在装配层收口）
         com.shadow.allthings.automation.AccessibilityBridge.uiMemoryProvider = {
             if (ready && uiMemoryReady) uiMemory else null
@@ -863,7 +866,8 @@ object AppGraph {
                     if (models.isEmpty()) "本机存储未发现 .gguf 模型"
                     else models.joinToString("\n") { it.summary }
                 },
-                uiTapText = { com.shadow.allthings.universal.OperitNodeBridge.tapText(it) }
+                uiTapText = { com.shadow.allthings.universal.OperitNodeBridge.tapText(it) },
+                runtime = runtime
             )
         }
         step("SwarmCoordinator") { swarm = SwarmCoordinator(planner, guard) }
@@ -1406,7 +1410,7 @@ object AppGraph {
                 },
                 causalProvider = { q -> causalSubgraphFor(q) },
                 routeEnvironmentProvider = {
-                    com.shadow.allthings.omni.RouteEnvironment.fromRuntime()
+                    com.shadow.allthings.omni.RouteEnvironment.fromRuntime(runtime)
                 }
             )
         }

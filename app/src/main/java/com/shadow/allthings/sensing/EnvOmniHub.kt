@@ -55,6 +55,7 @@ object EnvOmniHub {
 
     private var sensorManager: SensorManager? = null
     private var batteryReceiver: BroadcastReceiver? = null
+    private var appContextRef: Context? = null
     private val mavSeq = AtomicInteger(0)
     private val ros = RosbridgeClient()
 
@@ -82,6 +83,7 @@ object EnvOmniHub {
         if (running) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("EnvOmniHub") {
             val app = context.applicationContext
+            appContextRef = app
             val sm = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
             sensorManager = sm
             registeredSensors.clear()
@@ -122,7 +124,7 @@ object EnvOmniHub {
     fun stop() {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("EnvOmniHub") { sensorManager?.unregisterListener(listener) }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("EnvOmniHub") {
-            val app = com.shadow.allthings.core.AppGraph.appContextOrNull()
+            val app = appContextRef
             val recv = batteryReceiver
             if (app != null && recv != null) app.unregisterReceiver(recv)
         }
@@ -134,7 +136,7 @@ object EnvOmniHub {
     }
 
     fun currentBloodPolicy(context: Context? = null): BloodPolicy {
-        val ctx = context ?: com.shadow.allthings.core.AppGraph.appContextOrNull() ?: return lastBloodPolicy
+        val ctx = context ?: appContextRef ?: return lastBloodPolicy
         updateBloodPolicy(ctx.applicationContext)
         return lastBloodPolicy
     }

@@ -1,7 +1,7 @@
 package com.shadow.allthings.game
 
 import com.shadow.allthings.automation.AccessibilityBridge
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.vision.HumanTouch
 import com.shadow.allthings.vision.TemplateMatcher
 import com.shadow.allthings.vision.VisionFrame
@@ -14,7 +14,8 @@ import kotlinx.coroutines.delay
  */
 class GameRunner(
     private val plan: GamePlan,
-    private val onEvent: (String) -> Unit
+    private val onEvent: (String) -> Unit,
+    private val runtime: ShadowRuntime? = null
 ) {
 
     @Volatile
@@ -100,7 +101,7 @@ class GameRunner(
         val bitmap = VisionHub.latestBitmap ?: return null
         for (scene in plan.scenes) {
             for (name in scene.templates) {
-                val template = AppGraph.templates.bitmap(name) ?: continue
+                val template = runtime?.templates?.bitmap(name) ?: continue
                 val hit = TemplateMatcher.matchMultiScale(
                     bitmap, template, threshold = 0.70, maxHits = 1
                 ).firstOrNull() ?: continue

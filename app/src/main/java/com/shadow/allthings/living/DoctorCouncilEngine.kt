@@ -161,7 +161,7 @@ data class CouncilBriefing(
  */
 class DoctorCouncilEngine(
     private val governor: AutonomyGovernor = AutonomyGovernor(),
-    /** v5.0.0 P2：全库分层因果索引子图提供器（由 AppGraph 注入，测试可缺省）。 */
+    /** v5.0.0 P2：全库分层因果索引子图提供器（由装配层注入，测试可缺省）。 */
     private val causalProvider: ((String) -> com.shadow.allthings.graph.CausalSubgraph?)? = null
 ) {
     private val lock = Any()

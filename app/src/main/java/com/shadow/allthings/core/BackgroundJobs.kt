@@ -22,7 +22,7 @@ object BackgroundJobs {
         val result = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BackgroundJobs") { block() }
         val text = result.getOrElse { "失败：${it.message ?: it.javaClass.simpleName}" }
         notify(context, label, text)
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BackgroundJobs") { AppGraph.memory.audit("后台任务", "$label → ${text.take(80)}") }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("BackgroundJobs") { runtimeFrom(context.applicationContext).memory.audit("后台任务", "$label → ${text.take(80)}") }
         Log.i("BackgroundJobs", "$label：${text.take(120)}")
     }
 
