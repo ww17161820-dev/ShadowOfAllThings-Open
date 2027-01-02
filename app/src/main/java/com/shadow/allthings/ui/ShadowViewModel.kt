@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import com.shadow.allthings.automation.AccessibilityBridge
 import com.shadow.allthings.automation.ActionCodec
 import com.shadow.allthings.automation.ActionChainExecutor
@@ -95,10 +96,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMPLE
 
-class ShadowViewModel(app: Application) : AndroidViewModel(app) {
+@HiltViewModel
+class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(app) {
 
     var bootError by mutableStateOf<String?>(null)
         private set

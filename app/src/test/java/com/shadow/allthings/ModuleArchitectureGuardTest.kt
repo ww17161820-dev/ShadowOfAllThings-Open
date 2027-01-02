@@ -76,6 +76,11 @@ class ModuleArchitectureGuardTest {
         // 新模块不得再直接 new AppGraph 字段：只允许通过注入或既有过渡桥访问
         val coreModule = read("core/designsystem/build.gradle.kts")
         assertFalse("core:designsystem 不得引入 Hilt（表现层保持纯函数式）", coreModule.contains("hilt"))
+        val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+        assertTrue("ShadowViewModel 必须标注 @HiltViewModel", vm.contains("@HiltViewModel"))
+        assertTrue("ShadowViewModel 必须构造注入 @Inject constructor", vm.contains("@Inject constructor(app: Application)"))
+        val activity = read("app/src/main/java/com/shadow/allthings/ui/MainActivity.kt")
+        assertTrue("MainActivity 必须标注 @AndroidEntryPoint", activity.contains("@AndroidEntryPoint"))
     }
 
     @Test

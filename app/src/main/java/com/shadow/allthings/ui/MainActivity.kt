@@ -32,10 +32,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import dagger.hilt.android.AndroidEntryPoint
 import androidx.fragment.app.FragmentActivity
 import com.shadow.allthings.ui.theme.ShadowTheme
 import com.shadow.allthings.vision.ScreenCaptureService
 
+@AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
     companion object {
