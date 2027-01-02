@@ -72,13 +72,15 @@ class ModuleArchitectureGuardTest {
         assertTrue("ShadowApp 必须标注 @HiltAndroidApp", shadowApp.contains("@HiltAndroidApp"))
         val di = read("app/src/main/java/com/shadow/allthings/core/ShadowDiModule.kt")
         assertTrue("必须有 SingletonComponent 注入模块", di.contains("@InstallIn(SingletonComponent::class)"))
-        assertTrue("AppGraph 必须以单出口形式提供", di.contains("fun provideAppGraph(): AppGraph"))
+        assertFalse("ShadowDiModule 不得再暴露 AppGraph 单例", di.contains("fun provideAppGraph"))
+        val rt = read("app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt")
+        assertTrue("UI 层依赖必须由 ShadowRuntime 构造注入提供", rt.contains("@Singleton") && rt.contains("@Inject constructor"))
         // 新模块不得再直接 new AppGraph 字段：只允许通过注入或既有过渡桥访问
         val coreModule = read("core/designsystem/build.gradle.kts")
         assertFalse("core:designsystem 不得引入 Hilt（表现层保持纯函数式）", coreModule.contains("hilt"))
         val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
         assertTrue("ShadowViewModel 必须标注 @HiltViewModel", vm.contains("@HiltViewModel"))
-        assertTrue("ShadowViewModel 必须构造注入 @Inject constructor", vm.contains("@Inject constructor(app: Application)"))
+        assertTrue("ShadowViewModel 必须构造注入 @Inject constructor", vm.contains("@Inject constructor(") && vm.contains("appRuntime: ShadowRuntime"))
         val activity = read("app/src/main/java/com/shadow/allthings/ui/MainActivity.kt")
         assertTrue("MainActivity 必须标注 @AndroidEntryPoint", activity.contains("@AndroidEntryPoint"))
     }

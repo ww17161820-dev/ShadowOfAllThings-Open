@@ -84,7 +84,7 @@ class ComposeUiClickSyncTest {
             )
         )
         val app = ApplicationProvider.getApplicationContext<Application>()
-        vm = ShadowViewModel(app)
+        vm = ShadowViewModel(app, com.shadow.allthings.core.ShadowRuntime(app))
     }
 
     @After

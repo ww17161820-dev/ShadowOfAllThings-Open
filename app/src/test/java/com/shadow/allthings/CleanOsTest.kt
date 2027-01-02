@@ -180,7 +180,7 @@ class CleanOsTest {
         assertTrue(vm.contains("本地核心预热中，已排队"))
         assertTrue(vm.contains("val queued = pendingSendAfterReady"))
         // 初始化前的消息只进内存，不触碰 lateinit chats
-        assertTrue(vm.contains("if (AppGraph.ready) {"))
+        assertTrue(vm.contains("if (appRuntime.ready) {"))
     }
 
     @Test

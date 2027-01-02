@@ -23,7 +23,7 @@ import com.shadow.allthings.automation.ActionComposer
 import com.shadow.allthings.automation.ShadowTool
 import com.shadow.allthings.automation.ToolRegistry
 import com.shadow.allthings.privilege.PrivilegeChannel
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.ChatMessage
@@ -107,7 +107,10 @@ import javax.inject.Inject
 private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMPLE
 
 @HiltViewModel
-class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(app) {
+class ShadowViewModel @Inject constructor(
+    app: Application,
+    private val appRuntime: ShadowRuntime
+) : AndroidViewModel(app) {
 
     var bootError by mutableStateOf<String?>(null)
         private set
@@ -260,33 +263,33 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     private var terminalAdapterWired = false
 
     val lifeMemory: com.shadow.allthings.life.LifeMemoryStore
-        get() = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.lifeMemory }.getOrNull() ?: fallbackLifeMemory
+        get() = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.lifeMemory }.getOrNull() ?: fallbackLifeMemory
         else fallbackLifeMemory
 
     val skillStore: com.shadow.allthings.runtime.SkillTemplateStore
-        get() = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.skillTemplates }.getOrNull() ?: fallbackSkillStore
+        get() = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.skillTemplates }.getOrNull() ?: fallbackSkillStore
         else fallbackSkillStore
 
     val deviceStore: com.shadow.allthings.runtime.DeviceTemplateStore
-        get() = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.deviceTemplates }.getOrNull() ?: fallbackDeviceStore
+        get() = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.deviceTemplates }.getOrNull() ?: fallbackDeviceStore
         else fallbackDeviceStore
 
     val runtimeRegistry: com.shadow.allthings.runtime.RuntimeAdapterRegistry
-        get() = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.runtimeAdapters }.getOrNull() ?: fallbackRuntimeRegistry
+        get() = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.runtimeAdapters }.getOrNull() ?: fallbackRuntimeRegistry
         else fallbackRuntimeRegistry
 
     val osTerminalHub: com.shadow.allthings.terminal.GlobalOsTerminalHub
-        get() = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.terminalHub }.getOrNull() ?: fallbackTerminalHub
+        get() = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.terminalHub }.getOrNull() ?: fallbackTerminalHub
         else fallbackTerminalHub
 
     private fun researchOrchestrator(): com.shadow.allthings.research.WebResearchOrchestrator =
-        if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.webResearch }.getOrNull() ?: fallbackResearch
+        if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.webResearch }.getOrNull() ?: fallbackResearch
         else fallbackResearch
 
     var installedApps by mutableStateOf<List<InstalledApp>>(emptyList())
@@ -308,7 +311,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }.getOrDefault(false)
 
     private fun ensureTerminalAdapterWired() {
-        if (terminalAdapterWired || !AppGraph.ready) return
+        if (terminalAdapterWired || !appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             osTerminalHub.register(
                 com.shadow.allthings.terminal.AndroidLocalAdapter(
@@ -598,8 +601,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             if (rec != null) {
                 // 触发灵魂快照落盘，保证强杀重启后情景记忆仍在（LivingSoul 监听变化写 soul_v3.bin）
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    if (AppGraph.ready) {
-                        AppGraph.living.soul.record(
+                    if (appRuntime.ready) {
+                        appRuntime.living.soul.record(
                             com.shadow.allthings.living.WorldOrgan.BRAIN, "memory_remember", body, source = "user", verified = true
                         )
                     }
@@ -1303,9 +1306,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 if (warm.isNotBlank() && !base.startsWith(warm)) warm + base else base
             }
         }.getOrElse { styledForMode }
-        if (AppGraph.ready) {
+        if (appRuntime.ready) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.living.soul.record(
+                appRuntime.living.soul.record(
                     com.shadow.allthings.living.WorldOrgan.MOUTH, "speak", speakable, source = "voice"
                 )
             }
@@ -1370,17 +1373,17 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val card = com.shadow.allthings.core.CapabilityRegistry.find(id) ?: return
         val next = !(capabilityStates[id] ?: card.defaultOn)
         capabilityStates = capabilityStates + (id to next)
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { if (AppGraph.ready) AppGraph.settings.setCapabilityEnabled(id, next) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { if (appRuntime.ready) appRuntime.settings.setCapabilityEnabled(id, next) }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.core.CapabilityGuard.set(id, next) }
         // 开关真正控制常驻模块的启停
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             val ctx = getApplication<android.app.Application>()
             if (id == "cross_device") {
                 if (next) {
-                    AppGraph.a2a?.start()
+                    appRuntime.a2a?.start()
                     com.shadow.allthings.link.LanQuickShareHub.start(ctx)
                 } else {
-                    AppGraph.a2a?.stop()
+                    appRuntime.a2a?.stop()
                     com.shadow.allthings.link.LanQuickShareHub.stop()
                     com.shadow.allthings.mcp.McpServer.stop()
                     refreshMcp()
@@ -1776,9 +1779,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun refreshVitals() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val s = AppGraph.guard.snapshot()
+            val s = appRuntime.guard.snapshot()
             batteryPercent = s.batteryPercent
             thermalStatus = s.thermalStatus
             memAvailMb = s.availableMemMb
@@ -1786,10 +1789,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             // 第 32 卡·血液：电池温度/热等级/可用内存动态调度策略
             if (com.shadow.allthings.core.CapabilityGuard.isOn("env_omni")) {
                 val blood = com.shadow.allthings.sensing.EnvOmniHub.currentBloodPolicy(getApplication())
-                resourceNote = "${AppGraph.guard.currentPolicy().note}；${blood.note}"
+                resourceNote = "${appRuntime.guard.currentPolicy().note}；${blood.note}"
             }
             // 4.0.0：身体读数统一进入唯一权威源（身体快照 + 生命节律相位 + 晨昏反思简报）
-            if (AppGraph.ready) {
+            if (appRuntime.ready) {
                 com.shadow.allthings.core.GlobalUiActions.publishBody(
                     batteryPercent = s.batteryPercent,
                     thermalStatus = s.thermalStatus,
@@ -1806,10 +1809,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     /** 当前真实连接的外设摘要（USB/BLE/HID/MQTT/ROS2/Shizuku 等），未连接不虚标。 */
     private fun currentPeripherals(): List<String> = buildList {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.usb?.let { if (it.status() != "未接入 USB 设备") add("USB") }
-            AppGraph.mqtt?.let { if (it.connected) add("MQTT") }
-            AppGraph.ros2?.let { if (it.connected) add("ROS2") }
-            AppGraph.btHid?.let { if (it.state == com.shadow.allthings.link.HidState.CONNECTED) add("蓝牙HID") }
+            appRuntime.usb?.let { if (it.status() != "未接入 USB 设备") add("USB") }
+            appRuntime.mqtt?.let { if (it.connected) add("MQTT") }
+            appRuntime.ros2?.let { if (it.connected) add("ROS2") }
+            appRuntime.btHid?.let { if (it.state == com.shadow.allthings.link.HidState.CONNECTED) add("蓝牙HID") }
             if (com.shadow.allthings.privilege.ShizukuBridge.state(getApplication()) ==
                 com.shadow.allthings.privilege.ShizukuBridge.State.READY) add("Shizuku")
         }
@@ -1916,12 +1919,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     private fun onGraphReadyInternal() {
-        if (!AppGraph.ready) {
-            bootError = AppGraph.bootErrors.joinToString("；").ifBlank { "核心存储未就绪" }
+        if (!appRuntime.ready) {
+            bootError = appRuntime.bootErrors.joinToString("；").ifBlank { "核心存储未就绪" }
             return
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            messages = AppGraph.chats.recent(60)
+            messages = appRuntime.chats.recent(60)
             library = KnowledgeLibrary.TROUBLESHOOTING
             // 首屏统计由后台 IO 实时刷新；主线程绝不触发 1.16 GB 镜像哈希校验
             kbLoadDone = true
@@ -1931,38 +1934,38 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             totalDisciplines = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                 com.shadow.allthings.lab.UniversalDisciplineEngine.disciplines.size
             }.getOrDefault(118)
-            devices = AppGraph.devices.all()
-            network = AppGraph.network.state.value
+            devices = appRuntime.devices.all()
+            network = appRuntime.network.state.value
             a11yReady = AccessibilityBridge.isReady()
             wasA11yReady = a11yReady
             onboardingVisible = com.shadow.allthings.ui.controllers.A11yOnboardingController
-                .onboardingVisible(AppGraph.settings.onboardingDone)
-            if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note
+                .onboardingVisible(appRuntime.settings.onboardingDone)
+            if (appRuntime.ready) resourceNote = appRuntime.guard.currentPolicy().note
             refreshVitals()
-            voiceEnabled = AppGraph.settings.voiceEnabled
-            swarmEnabled = AppGraph.settings.swarmEnabled
-            autoLearn = AppGraph.settings.autoSkillLearn
-            speechRate = AppGraph.settings.speechRate
-            haUrl = AppGraph.settings.haBaseUrl
-            haToken = AppGraph.settings.haToken
-            preferOfflineModel = AppGraph.settings.preferOfflineModel
-            remoteMcpUrl = AppGraph.settings.remoteMcpUrl
-            remoteSshTarget = AppGraph.settings.remoteSshTarget
+            voiceEnabled = appRuntime.settings.voiceEnabled
+            swarmEnabled = appRuntime.settings.swarmEnabled
+            autoLearn = appRuntime.settings.autoSkillLearn
+            speechRate = appRuntime.settings.speechRate
+            haUrl = appRuntime.settings.haBaseUrl
+            haToken = appRuntime.settings.haToken
+            preferOfflineModel = appRuntime.settings.preferOfflineModel
+            remoteMcpUrl = appRuntime.settings.remoteMcpUrl
+            remoteSshTarget = appRuntime.settings.remoteSshTarget
             visionReady = VisionHub.isCaptureReady()
             visionFrame = VisionHub.latestFrame
             visionBitmap = VisionHub.latestBitmap
-            asrReady = AppGraph.asr.isReady()
-            voiceEngineStatus = AppGraph.asr.status()
+            asrReady = appRuntime.asr.isReady()
+            voiceEngineStatus = appRuntime.asr.status()
             loadAvatar()
-            distillAutoOn = AppGraph.settings.distillAutoEnabled
-            ros2Url = AppGraph.settings.ros2Url
-            x402Price = AppGraph.settings.x402Price
-            x402Wallet = AppGraph.settings.x402Wallet
+            distillAutoOn = appRuntime.settings.distillAutoEnabled
+            ros2Url = appRuntime.settings.ros2Url
+            x402Price = appRuntime.settings.x402Price
+            x402Wallet = appRuntime.settings.x402Wallet
             com.shadow.allthings.vision.OcrEngine.setLexicon(
                 com.shadow.allthings.vision.ResourcePackManager.ocrTerms(getApplication())
             )
             capabilityStates = com.shadow.allthings.core.CapabilityRegistry.all.associate { card ->
-                card.id to AppGraph.settings.capabilityEnabled(card.id, card.defaultOn)
+                card.id to appRuntime.settings.capabilityEnabled(card.id, card.defaultOn)
             }
             refreshTailscale()
             refreshX402()
@@ -1977,8 +1980,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshArsenal() }
                 // 冷启动恢复定时工作流：强杀/重启后系统 Alarm 会被清空，这里按持久化工作流重新排程
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val savedWorkflows = AppGraph.workflows.all()
-                    if (savedWorkflows.isNotEmpty()) AppGraph.alarms.rescheduleAll(savedWorkflows)
+                    val savedWorkflows = appRuntime.workflows.all()
+                    if (savedWorkflows.isNotEmpty()) appRuntime.alarms.rescheduleAll(savedWorkflows)
                 }
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshMemory() }
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshDex() }
@@ -1993,34 +1996,34 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 }
             }
 
-            AppGraph.voice.onPartial = { partialText = it }
-            AppGraph.voice.onFinal = { acceptVoiceText(it, "系统识别") }
-            AppGraph.voice.onError = {
+            appRuntime.voice.onPartial = { partialText = it }
+            appRuntime.voice.onFinal = { acceptVoiceText(it, "系统识别") }
+            appRuntime.voice.onError = {
                 // 系统语音服务不可用时不报错抢停：内置端侧引擎仍在听
                 if (!voiceListening) voiceHint = it
             }
             // 5.6.2 语音流式编排真实接入：部分结果先上屏、首句先出声、barge-in、会话互斥。
             // 对标 MobileClaw VoiceInput/TextToSpeech + PalmClaw SessionTurnCoordinator。
             com.shadow.allthings.voice.VoiceStreamBridge.attach(
-                AppGraph.voice, AppGraph.settings,
+                appRuntime.voice, appRuntime.settings,
                 onPartial = { partialText = it },
                 onNotice = { voiceHint = it }
             )
 
-            AppGraph.asr.onPartial = { partialText = it }
-            AppGraph.asr.onFinal = { acceptVoiceText(it, "内置端侧引擎") }
-            AppGraph.asr.onError = {
+            appRuntime.asr.onPartial = { partialText = it }
+            appRuntime.asr.onFinal = { acceptVoiceText(it, "内置端侧引擎") }
+            appRuntime.asr.onError = {
                 if (!voiceListening) voiceHint = it
             }
             // 端侧声学频谱字典后台预热：首次说话无需等待
             viewModelScope.launch {
                 withContext(Dispatchers.IO) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        AppGraph.asr.warmup()
+                        appRuntime.asr.warmup()
                     }
                 }
-                asrReady = AppGraph.asr.isReady()
-                voiceEngineStatus = AppGraph.asr.status()
+                asrReady = appRuntime.asr.isReady()
+                voiceEngineStatus = appRuntime.asr.status()
             }
             // 免提识别文字实时入主聊天区并直通博士大脑（走完整 send 主链路）
             com.shadow.allthings.voice.HandsFreeService.onUserSpeech = { text ->
@@ -2050,10 +2053,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 }
             }
 
-            AppGraph.haSocket.onStatus = { _, message ->
+            appRuntime.haSocket.onStatus = { _, message ->
                 viewModelScope.launch { haStatus = message }
             }
-            AppGraph.haSocket.onEntityState = { entity ->
+            appRuntime.haSocket.onEntityState = { entity ->
                 viewModelScope.launch {
                     haEntities = haEntities.map {
                         if (it.entityId == entity.entityId) entity.copy(name = it.name) else it
@@ -2063,17 +2066,17 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             }
 
             viewModelScope.launch {
-                AppGraph.network.state.collect { network = it }
+                appRuntime.network.state.collect { network = it }
             }
             // 后台点火进度 → UI：技能库灌完自动刷新武器库，不阻塞首帧
             viewModelScope.launch {
-                AppGraph.dexProgress.collect { dexProgress = it }
+                appRuntime.dexProgress.collect { dexProgress = it }
             }
             viewModelScope.launch {
-                AppGraph.kbError.collect { kbErrorNote = it }
+                appRuntime.kbError.collect { kbErrorNote = it }
             }
             viewModelScope.launch {
-                AppGraph.warmupDone.collect { done ->
+                appRuntime.warmupDone.collect { done ->
                     if (done) {
                         viewModelScope.launch(Dispatchers.IO) {
                             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshArsenal() }
@@ -2099,7 +2102,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun onResume() {
         // 权限总控台不依赖知识库预热完成：先刷新/推进，再处理 Graph 相关状态
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { resumePermissionGuide() }
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val nowA11y = AccessibilityBridge.isReady()
         // 从系统无障碍设置页返回：授权成功瞬间自动变绿并跑一次自检写入【实时执行日志】
         val transition = com.shadow.allthings.ui.controllers.A11yOnboardingController.onResume(wasA11yReady, nowA11y) {
@@ -2125,10 +2128,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             appendShadow(line)
         }
         visionReady = VisionHub.isCaptureReady()
-        AppGraph.network.refresh()
-        if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note
+        appRuntime.network.refresh()
+        if (appRuntime.ready) resourceNote = appRuntime.guard.currentPolicy().note
         ghostPipOn = com.shadow.allthings.vision.GhostPipService.isRunning
-        if (devices.isEmpty()) devices = AppGraph.devices.all()
+        if (devices.isEmpty()) devices = appRuntime.devices.all()
         // 从系统授权页切回来：立刻刷新所有「绿灯」并衔接被权限打断的任务
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshCtBridge() }
         val pending = pendingResume
@@ -2201,20 +2204,20 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
         if (discourseState.cancelledPrevious) {
             com.shadow.allthings.runtime.ConversationKernel.preempt()
-            runCatching { com.shadow.allthings.core.AppGraph.voice.stopSpeaking() }
+            runCatching { appRuntime.voice.stopSpeaking() }
         }
         val text = discourseState.canonicalText.ifBlank { rawText }
         if (text.isBlank()) return
-        if (AppGraph.ready) {
+        if (appRuntime.ready) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.living.soul.observeUserText(rawText)
-                AppGraph.living.soul.record(
+                appRuntime.living.soul.observeUserText(rawText)
+                appRuntime.living.soul.record(
                     com.shadow.allthings.living.WorldOrgan.BRAIN, "user_input", rawText, source = "chat"
                 )
             }
         }
         // 首帧秒开：核心还在后台预热时先把用户这句话排队，就绪后自动发送，绝不静默吞掉
-        if (!AppGraph.ready) {
+        if (!appRuntime.ready) {
             pendingSendAfterReady = text
             input = ""
             appendShadow("⏳ 本地核心预热中，已排队；就绪后自动发送。")
@@ -2226,7 +2229,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             // 再让新指令进入；不再回一句「上一条还在处理中」把新指令吞掉。
             com.shadow.allthings.runtime.ConversationKernel.preempt()
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                if (AppGraph.ready) AppGraph.brain.bargeIn()
+                if (appRuntime.ready) appRuntime.brain.bargeIn()
             }
             thinking = false
             if (!com.shadow.allthings.runtime.ConversationKernel.tryEnter()) {
@@ -2268,7 +2271,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
         // 4.0.0：快思考交给 AgileTacticalBrain；深度/复杂/显式会诊问题自动拉起博士议会
         val councilProbe = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.living.council
+            appRuntime.living.council
         }.getOrNull()
         val explicitCouncil = text.contains("会诊") || text.contains("博士议会") || text.contains("议会圆桌")
         val directLookup = text.trim().removePrefix("帮我").removePrefix("请").removePrefix("麻烦").trim().let {
@@ -2282,8 +2285,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
         // v5.0.0 P0：统一生命内核回合（串联世界/底座/UI状态/DAG/门禁/轨迹，并复用本轮统一话语状态）
         val kernelTurn = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            if (AppGraph.ready) {
-                AppGraph.lifeKernel.begin(
+            if (appRuntime.ready) {
+                appRuntime.lifeKernel.begin(
                     text = rawText,
                     source = "chat",
                     history = com.shadow.allthings.runtime.ConversationKernel.history(),
@@ -2478,7 +2481,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                         // ToolCall 工具挂载总线：若输入/模型输出含标准工具调用，先真实查 593,775 知识镜像 /
                         // 24,584 专家团 / 官方 SOP / 本地终端，再把真实执行结果交给大脑组织答复。
-                        val deps = AppGraph.toolCallDeps
+                        val deps = appRuntime.toolCallDeps
                         val toolResults = if (deps != null) {
                             com.shadow.allthings.omni.ShadowToolCallBus.runTurn(text, deps)
                         } else emptyList()
@@ -2488,7 +2491,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                         }
                         val toolContext = toolResults.joinToString("\n\n") { "[工具 ${it.name}]\n${it.content}" }
                         val grounded = if (toolContext.isBlank()) text else "$text\n[工具真实执行结果]\n$toolContext"
-                        AppGraph.brain.reply(grounded)
+                        appRuntime.brain.reply(grounded)
                     }.getOrElse {
                         BrainReply("本地主脑异常：${it.message}", ShadowIntent.UNKNOWN)
                     }
@@ -2615,7 +2618,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 busyLabel = "复用技能卡…"
                 observeDigitalScreen()
                 val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.chain.executeSkill(reply.skill, input, confirmed) }.getOrNull()
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.chain.executeSkill(reply.skill, input, confirmed) }.getOrNull()
                 }
                 busyLabel = null
                 observeDigitalScreen()
@@ -2632,7 +2635,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 )
                 if (ok) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        AppGraph.memoryFlow.recordExperience(input, reply.actions.map { it.target })
+                        appRuntime.memoryFlow.recordExperience(input, reply.actions.map { it.target })
                     }
                     refreshMemory()
                 }
@@ -2649,7 +2652,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                         busyLabel = if (attempt <= 1) "执行动作链…" else "动作链重试（第 $attempt 次）…"
                         val r = withContext(Dispatchers.IO) {
                             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                                AppGraph.chain.execute(input, reply.actions, confirmed)
+                                appRuntime.chain.execute(input, reply.actions, confirmed)
                             }.getOrNull()
                         }
                         ActionAttemptOutcome(r?.ok == true, r?.detail ?: "动作链执行异常", r?.verified == true)
@@ -2661,13 +2664,13 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 appendShadow(outcome.report)
                 if (outcome.ok) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        AppGraph.memoryFlow.recordExperience(input, reply.actions.map { it.target })
+                        appRuntime.memoryFlow.recordExperience(input, reply.actions.map { it.target })
                     }
                     refreshMemory()
                 }
             }
             reply.scheduleAt != null -> {
-                val time = AppGraph.brain.parseForUi(input).slot("time") ?: "08:00"
+                val time = appRuntime.brain.parseForUi(input).slot("time") ?: "08:00"
                 val created = createWorkflowInternal(
                     time = time,
                     goal = reply.suggestions.firstOrNull() ?: input,
@@ -2709,7 +2712,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 }
             }
             reply.intent == ShadowIntent.DEVICE_PROBE -> {
-                val address = AppGraph.brain.parseForUi(input).slot("address")
+                val address = appRuntime.brain.parseForUi(input).slot("address")
                 if (address != null) {
                     probe(address)
                 } else {
@@ -2739,7 +2742,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             Regex("职业卡|岗位卡|职业SOP|岗位SOP|执行|运行|调用|开始|帮我|请|一下|，|。|：|:"), ""
         ).trim().ifBlank { "工作" }
         viewModelScope.launch {
-            var cards = withContext(Dispatchers.IO) { AppGraph.careers.search(q, limit = 5) }
+            var cards = withContext(Dispatchers.IO) { appRuntime.careers.search(q, limit = 5) }
             // 第 28/OmniNet：遇到镜像没有的新岗位/新行业，自动四阶求知生成 5 步 SOP 入加密库
             if ((cards.isEmpty() || text.contains("新岗位") || text.contains("新行业") || text.contains("自动网补")) &&
                 com.shadow.allthings.core.OmniNetAutoSync.enabled()
@@ -2761,18 +2764,18 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             if (exec) {
                 // 旧镜像里的骨架卡只带 2 步动作链：优先选真正带完整五步链的卡，缺失时按卡内 SOP/脚本补齐标准五步
                 val card = withContext(Dispatchers.IO) {
-                    cards.firstOrNull { AppGraph.careers.actionSteps(it).size >= 5 } ?: cards.first()
+                    cards.firstOrNull { appRuntime.careers.actionSteps(it).size >= 5 } ?: cards.first()
                 }
                 appendShadow("🎯 调用职业卡：${card.name}\n行业：${card.industry} · 岗位：${card.position}\nSOP：\n${card.sop.take(400)}")
                 busyLabel = "执行职业卡…"
                 val steps = withContext(Dispatchers.IO) {
-                    val raw = AppGraph.careers.actionSteps(card)
+                    val raw = appRuntime.careers.actionSteps(card)
                     if (raw.size >= 5) raw else buildCareerFiveStepChain(card)
                 }
                 // 职业卡执行不继承任何审批：高危动作由 ActionChainExecutor/ExecutionGateway 再走本机确认
                 val confirmed = false
                 val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.chain.execute(card.goal.ifBlank { card.name }, steps, confirmed) }.getOrNull()
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.chain.execute(card.goal.ifBlank { card.name }, steps, confirmed) }.getOrNull()
                 }
                 busyLabel = null
                 appendShadow(
@@ -2856,12 +2859,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 // 1) 提纯结构化：标题/摘要/行业/岗位/关键词 → 职业卡索引（纯本地关键词倒排，不伪造向量库）
                 val extracted = com.shadow.allthings.data.BrowserCareerExtractor.extract(title, content, url)
                 val cardSaved = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val id = AppGraph.careers.saveCustom(
+                    val id = appRuntime.careers.saveCustom(
                         com.shadow.allthings.data.BrowserCareerExtractor.toCareerCard(extracted, url)
                     )
                     if (id > 0L) {
                         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                            AppGraph.crossAppMemory.remember(
+                            appRuntime.crossAppMemory.remember(
                                 "web-${url.hashCode()}", "网页职业卡", extracted.industry,
                                 "${extracted.title} / ${extracted.position} / ${extracted.keywords.take(6).joinToString(" ")}".take(160)
                             )
@@ -2871,7 +2874,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 }.getOrDefault(0)
                 val careerPart = "；职业卡索引新增 $cardSaved 条（${extracted.industry}/${extracted.position}，关键词 ${extracted.keywords.take(5).joinToString("、")}）"
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    AppGraph.memory.audit("browser", "提纯结构化反哺职业卡", "新增 $cardSaved 条 · ${extracted.title.take(80)} · ${extracted.industry}/${extracted.position}")
+                    appRuntime.memory.audit("browser", "提纯结构化反哺职业卡", "新增 $cardSaved 条 · ${extracted.title.take(80)} · ${extracted.industry}/${extracted.position}")
                 }
                 com.shadow.allthings.runtime.AuditFlow.record("browser", "提纯结构化反哺职业卡", "新增 $cardSaved 条")
 
@@ -2882,10 +2885,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 }
                 val lib = com.shadow.allthings.core.StoragePolicy.classifyKnowledge(probe)
                     ?: return@withContext "内容不属于七大知识库高价值干货，已用完即焚，未入库知识库$careerPart"
-                if (AppGraph.knowledge.exists(lib, title.ifBlank { url }.take(120))) {
+                if (appRuntime.knowledge.exists(lib, title.ifBlank { url }.take(120))) {
                     return@withContext "该条目已存在于【${lib.label}】，已查重跳过$careerPart"
                 }
-                val ok = AppGraph.knowledge.upsertDistilled(
+                val ok = appRuntime.knowledge.upsertDistilled(
                     library = lib,
                     title = title.ifBlank { url }.take(120),
                     content = content,
@@ -2950,7 +2953,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val reply = com.shadow.allthings.voice.EmotionalVoiceEngine.highEqReply(contact, incoming, intent)
         appendShadow("💬 高情商代回复（社交/通话场景）：\n$reply")
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.voice.speak(reply, AppGraph.settings, sceneHint = com.shadow.allthings.voice.VoiceScene.SOCIAL)
+            appRuntime.voice.speak(reply, appRuntime.settings, sceneHint = com.shadow.allthings.voice.VoiceScene.SOCIAL)
         }
         return true
     }
@@ -2969,7 +2972,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                 val engine = com.shadow.allthings.core.FourStageQuest(
                     router = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        if (AppGraph.ready) AppGraph.searchRouter else null
+                        if (appRuntime.ready) appRuntime.searchRouter else null
                     }.getOrNull(),
                     fetcher = { url -> com.shadow.allthings.core.FourStageQuest.httpGet(url) },
                     browserBridge = { q, ctx ->
@@ -3064,7 +3067,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                             reloadKb()
                         }
                     }
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.voice.speak(quest.finalAnswer.take(220), AppGraph.settings) }
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.voice.speak(quest.finalAnswer.take(220), appRuntime.settings) }
                     auditAndRefresh("semantic_relay", engine.name, quest.finalAnswer.take(160))
                 } else {
                     chainSteps = chainSteps + "④ 四阶求知未获得可核验答案，回退本地学科引擎"
@@ -3115,7 +3118,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                         "🧪 ${result.engine.name}（${result.engine.category.label} · 第 ${result.engine.index} 门 · ${result.harness} · ${result.elapsedMs}ms）\n" +
                             result.output + "\n—— 端侧沙箱计算完成，断网可用；工程/医疗/法律结果仅作辅助参考。"
                     )
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.voice.speak(result.output.take(180), AppGraph.settings) }
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.voice.speak(result.output.take(180), appRuntime.settings) }
                 } else {
                     appendShadow("❌ ${result.engine.name} 运算失败：${result.error}")
                 }
@@ -3149,12 +3152,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     try {
                         val careerLookup: (String, Int) -> List<com.shadow.allthings.data.CareerCard> = { q, l ->
                             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                                if (AppGraph.ready) AppGraph.careers.recall(q, limit = l).cards else emptyList()
+                                if (appRuntime.ready) appRuntime.careers.recall(q, limit = l).cards else emptyList()
                             }.getOrDefault(emptyList())
                         }
                         val knowledgeLookup: (String) -> List<KnowledgeEntry> = { q ->
                             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                                if (AppGraph.ready) AppGraph.knowledge.search(q, limit = 3) else emptyList()
+                                if (appRuntime.ready) appRuntime.knowledge.search(q, limit = 3) else emptyList()
                             }.getOrDefault(emptyList())
                         }
                         com.shadow.allthings.lab.UniversalDisciplineEngine.solveWithSandbox(
@@ -3165,9 +3168,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                             knowledgeLookup = knowledgeLookup,
                             pythonEvaluator = { code ->
                                 // x86 转译环境加载 arm64 libpython 会 SIGILL 崩进程：直接跳过，由 CAS 单路推演并如实标注
-                                if (pythonBlockedByAbi || !AppGraph.ready) null
+                                if (pythonBlockedByAbi || !appRuntime.ready) null
                                 else {
-                                    val py = AppGraph.sandbox.run(code, "python", 3000)
+                                    val py = appRuntime.sandbox.run(code, "python", 3000)
                                     if (py.ok) py.output.trim().ifBlank { null } else null
                                 }
                             }
@@ -3187,7 +3190,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                         else ""
                     )
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        AppGraph.voice.speak(result.output.take(200), AppGraph.settings)
+                        appRuntime.voice.speak(result.output.take(200), appRuntime.settings)
                     }
                 } else {
                     appendShadow("❌ 全学科总引擎（${d.name}）运算失败：${result.error.ifBlank { "未知错误" }}\n${result.output}")
@@ -3280,7 +3283,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                             question = text,
                             facts = { q ->
                                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                                    AppGraph.knowledge.search(q, limit = 3).map { e ->
+                                    appRuntime.knowledge.search(q, limit = 3).map { e ->
                                         "${e.title}：${e.content.take(80)}"
                                     }
                                 }.getOrDefault(emptyList())
@@ -3308,7 +3311,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                         result.chainLines().joinToString("\n") + "\n\n严密结论：${result.conclusion}"
                 )
                 auditAndRefresh("reason", "五步多跳推理", result.conclusion.take(160))
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.voice.speak(result.conclusion, AppGraph.settings) }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.voice.speak(result.conclusion, appRuntime.settings) }
             } finally {
                 com.shadow.allthings.runtime.ConversationKernel.exit()
             }
@@ -3322,11 +3325,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     private fun appendShadow(text: String) {
         messages = messages + ChatMessage(0, ChatMessage.ROLE_SHADOW, text, System.currentTimeMillis())
-        if (AppGraph.ready) {
+        if (appRuntime.ready) {
             // 源码工程重写·批次A：SQLCipher 写入移出调用线程（原先在发送/回答路径同步落库）。
             chatPersist.launch {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    AppGraph.chats.append(ChatMessage.ROLE_SHADOW, text)
+                    appRuntime.chats.append(ChatMessage.ROLE_SHADOW, text)
                 }
             }
         }
@@ -3338,7 +3341,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         confirmed: Boolean = false,
         approvalToken: com.shadow.allthings.runtime.ApprovalToken? = null
     ) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val risk = com.shadow.allthings.security.HighRiskPolicy.classify(code)
         if (risk != null && !confirmed) {
             pendingRiskText = code
@@ -3357,7 +3360,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
         viewModelScope.launch {
             busyLabel = "沙箱执行脚本…"
-            val result = withContext(Dispatchers.IO) { AppGraph.sandbox.run(code, runtime) }
+            val sandbox = appRuntime.sandbox
+            val result = withContext(Dispatchers.IO) { sandbox.run(code, runtime) }
             busyLabel = null
             val detail = if (result.ok) {
                 "脚本（${result.runtime}）执行完成"
@@ -3402,9 +3406,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     private fun auditAndRefresh(category: String, action: String, detail: String = "") {
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.audit(category, action, detail) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit(category, action, detail) }
         com.shadow.allthings.runtime.AuditFlow.record(category, action, detail)
-        audits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.audits(60) }.getOrDefault(audits)
+        audits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audits(60) }.getOrDefault(audits)
     }
 
     fun runSwarm(goal: String) {
@@ -3413,7 +3417,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             val dag = withContext(Dispatchers.Default) { SwarmDag.plan(goal) }
             val file = swarmCheckpointFile()
             val result = withContext(Dispatchers.IO) {
-                AppGraph.swarmDag.run(dag, file) { node -> handleDagNode(node) }
+                appRuntime.swarmDag.run(dag, file) { node -> handleDagNode(node) }
             }
             busyLabel = null
             val ok = result.ok
@@ -3430,7 +3434,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     private fun swarmCheckpointFile(): File =
-        File(File(AppGraph.appContext.filesDir, "swarm"), "last.swarmdag")
+        File(File(appRuntime.appContext.filesDir, "swarm"), "last.swarmdag")
 
     /** 单个 DAG 节点的真实执行：动作链 / 脚本 / 局域网 / 知识问答，失败如实返回。 */
     private suspend fun handleDagNode(node: DagNode): NodeResult {
@@ -3443,10 +3447,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             )
         )
         if (!verdict.allowed) return NodeResult(false, "⛔ DAG 被网关拦截：${verdict.reason}")
-        val reply = AppGraph.brain.reply(node.payload)
+        val reply = appRuntime.brain.reply(node.payload)
         return when {
             reply.actions.isNotEmpty() -> {
-                val r = AppGraph.chain.execute(node.payload, reply.actions)
+                val r = appRuntime.chain.execute(node.payload, reply.actions)
                 NodeResult(r.ok, r.detail.take(180))
             }
             reply.script != null -> {
@@ -3460,12 +3464,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 if (!scriptVerdict.allowed) {
                     NodeResult(false, "⛔ DAG 脚本被网关拦截：${scriptVerdict.reason}")
                 } else {
-                    val r = AppGraph.sandbox.run(reply.script, reply.runtime ?: "python")
+                    val r = appRuntime.sandbox.run(reply.script, reply.runtime ?: "python")
                     NodeResult(r.ok, r.display().replace("\n", " ").take(200))
                 }
             }
             node.kind == SubTaskKind.DEVICE -> {
-                val found = AppGraph.link.scanLan()
+                val found = appRuntime.link.scanLan()
                 NodeResult(found.isNotEmpty(), if (found.isEmpty()) "未发现局域网设备" else "发现 ${found.size} 台：${found.take(3).joinToString { it.name }}")
             }
             else -> NodeResult(
@@ -3477,7 +3481,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 断电/被杀后续跑：读回断点，DONE 的节点直接复用，其余从断点处继续。 */
     private fun resumeSwarm() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val file = swarmCheckpointFile()
         if (!file.isFile) {
             appendShadow("没有可续跑的蜂群断点。先说「蜂群：查排障方案然后写脚本验证」跑一次。")
@@ -3492,7 +3496,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             busyLabel = "蜂群断点续跑…"
             val before = dag.nodes.count { it.state.name == "DONE" }
             val result = withContext(Dispatchers.IO) {
-                AppGraph.swarmDag.run(dag, file) { node -> handleDagNode(node) }
+                appRuntime.swarmDag.run(dag, file) { node -> handleDagNode(node) }
             }
             busyLabel = null
             appendShadow(
@@ -3543,15 +3547,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
             com.shadow.allthings.voice.VoiceStreamBridge.onUserFinal(text)
         }
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.voice.stopListening() }
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.asr.stopListening() }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.voice.stopListening() }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.asr.stopListening() }
         send(text)
     }
 
     fun toggleListening() {
         if (voiceListening) {
-            AppGraph.voice.stopListening()
-            AppGraph.asr.stopListening()
+            appRuntime.voice.stopListening()
+            appRuntime.asr.stopListening()
             voiceListening = false
             return
         }
@@ -3571,21 +3575,21 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
         // 并轨：内置端侧中文识别引擎始终启动；系统语音服务存在则同时启动
         val nativeOk = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.asr.startListening()
+            appRuntime.asr.startListening()
         }.getOrDefault(false)
-        val systemOk = if (AppGraph.voice.canRecognize()) {
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.voice.startListening() }
+        val systemOk = if (appRuntime.voice.canRecognize()) {
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.voice.startListening() }
             true
         } else false
         voiceListening = nativeOk || systemOk
         if (!voiceListening) {
-            voiceHint = AppGraph.asr.lastError ?: "语音识别启动失败"
+            voiceHint = appRuntime.asr.lastError ?: "语音识别启动失败"
         }
     }
 
     fun speakLast() {
         val last = messages.lastOrNull { it.role == ChatMessage.ROLE_SHADOW }
-        last?.let { AppGraph.voice.speak(it.content, AppGraph.settings) }
+        last?.let { appRuntime.voice.speak(it.content, appRuntime.settings) }
     }
 
     fun showVoiceHint(text: String) {
@@ -3999,7 +4003,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     /** 按需加载：只在用户打开该库时把四阶语料包解压入库，缺失则显示【暂无记录】。 */
     /** 只读镜像已直挂：彻底删除按库/分卷灌库链路，切库只在后台按需查询。 */
     private fun loadLibraryPack(lib: KnowledgeLibrary) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         kbLoading = false
         kbNote = ""
         reloadKb()
@@ -4010,20 +4014,20 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     private fun reloadKb() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch(Dispatchers.IO) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { reloadKbSync() }
         }
     }
 
     private fun reloadKbSync() {
-        val list = with(AppGraph.knowledge) {
+        val list = with(appRuntime.knowledge) {
             if (kbQuery.isBlank()) list(library, stage, subTag)
             else search(kbQuery, library, stage, 40, subTag)
         }
-        val total = AppGraph.knowledge.countOf(library)
-        val trusted = AppGraph.knowledge.countTrusted(library)
-        val tiers = AppGraph.knowledge.tierCounts(library)
+        val total = appRuntime.knowledge.countOf(library)
+        val trusted = appRuntime.knowledge.countTrusted(library)
+        val tiers = appRuntime.knowledge.tierCounts(library)
         kbResults = list
         kbLibraryTotal = total
         kbTotal = maxOf(totalKnowledge + totalChatbook, total)
@@ -4033,10 +4037,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 全量看板统计：只在 IO 线程读取镜像 meta_summary / 各仓库总数，绝不使用当前单库 1492 条冒充全量。 */
     private fun refreshCatalogStats() {
-        val kTotal = AppGraph.knowledge.mirrorTotalFast()
-        val cTotal = AppGraph.chatbook.countNow()
-        val sTotal = AppGraph.dex.total()
-        val careerTotal = AppGraph.careers.total()
+        val kTotal = appRuntime.knowledge.mirrorTotalFast()
+        val cTotal = appRuntime.chatbook.countNow()
+        val sTotal = appRuntime.dex.total()
+        val careerTotal = appRuntime.careers.total()
         val stats = com.shadow.allthings.ui.controllers.StatsController.merge(
             knowledge = kTotal,
             chatbook = cTotal,
@@ -4067,7 +4071,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         com.shadow.allthings.core.GlobalUiActions.publishCatalog(
             stats,
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.memory.skills().size
+                appRuntime.memory.skills().size
             }.getOrDefault(0)
         )
     }
@@ -4077,7 +4081,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun dismissOnboarding() {
         onboardingVisible = false
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            if (AppGraph.ready) AppGraph.settings.onboardingDone = true
+            if (appRuntime.ready) appRuntime.settings.onboardingDone = true
         }
     }
 
@@ -4127,11 +4131,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             backupNote = res
             if (res.startsWith("✅")) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    messages = AppGraph.chats.recent(60)
+                    messages = appRuntime.chats.recent(60)
                     refreshArsenal()
                     refreshMemory()
                     capabilityStates = com.shadow.allthings.core.CapabilityRegistry.all.associate { card ->
-                        card.id to AppGraph.settings.capabilityEnabled(card.id, card.defaultOn)
+                        card.id to appRuntime.settings.capabilityEnabled(card.id, card.defaultOn)
                     }
                 }
             }
@@ -4170,7 +4174,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     fun runKnowledgeDistill() {
         val raw = distillTopic.trim()
-        if (raw.isBlank() || distillBusy || !AppGraph.ready) return
+        if (raw.isBlank() || distillBusy || !appRuntime.ready) return
         val topics = raw.split('，', ',', '、', ' ', '\n')
             .map { it.trim() }
             .filter { it.isNotBlank() }
@@ -4185,8 +4189,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     val distiller = com.shadow.allthings.knowledge.KnowledgeDistiller(
                         collector = com.shadow.allthings.knowledge.WikipediaCollector(),
                         verifier = com.shadow.allthings.knowledge.ShadowLabVerifier(),
-                        sink = com.shadow.allthings.knowledge.KnowledgeSink(AppGraph.knowledge) { action, detail ->
-                            AppGraph.memory.audit("knowledge", action, detail)
+                        sink = com.shadow.allthings.knowledge.KnowledgeSink(appRuntime.knowledge) { action, detail ->
+                            appRuntime.memory.audit("knowledge", action, detail)
                         }
                     )
                     distiller.run(
@@ -4219,7 +4223,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 对单个协议做真实 TCP/协议握手，禁止用「网络在线」冒充连通。 */
     fun probeProtocol(protocolId: String, host: String, portText: String) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val target = host.trim()
         if (target.isBlank()) {
             appendShadow("先在适配器里填目标 IP（例如 192.168.1.9），再点真探活。")
@@ -4240,7 +4244,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 com.shadow.allthings.link.SocketProbe.probe(protocolId, target, port)
             }
             linkProbes = linkProbes + (protocolId to result)
-            AppGraph.memory.audit(
+            appRuntime.memory.audit(
                 "probe", "真探活 $protocolId $target:$port",
                 (if (result.ok) "通" else "不通") + " · ${result.detail}"
             )
@@ -4252,7 +4256,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun scanLan() {
-        if (!AppGraph.ready) {
+        if (!appRuntime.ready) {
             if (digitalLife.finishIfActive(false, "应用尚未就绪，无法扫描局域网") != null) syncDigitalLife()
             return
         }
@@ -4263,8 +4267,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         scanning = true
         com.shadow.allthings.core.GlobalUiActions.publishAdapterActive(true)
         viewModelScope.launch {
-            val found = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.link.scanLan() }.getOrDefault(emptyList()) }
-            devices = AppGraph.devices.all()
+            val found = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.link.scanLan() }.getOrDefault(emptyList()) }
+            devices = appRuntime.devices.all()
             scanning = false
             com.shadow.allthings.core.GlobalUiActions.publishAdapterActive(false)
             val ok = found.isNotEmpty()
@@ -4280,16 +4284,16 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     fun probe(address: String) {
         val target = address.trim()
-        if (target.isBlank() || !AppGraph.ready) {
+        if (target.isBlank() || !appRuntime.ready) {
             val reason = if (target.isBlank()) "未找到要探测的设备地址" else "应用尚未就绪，无法探测设备"
             if (digitalLife.finishIfActive(false, reason) != null) syncDigitalLife()
             return
         }
         viewModelScope.launch {
             busyLabel = "连通性回读…"
-            val found = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.link.probe(target) }.getOrNull() }
+            val found = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.link.probe(target) }.getOrNull() }
             busyLabel = null
-            devices = AppGraph.devices.all()
+            devices = appRuntime.devices.all()
             val detail = if (found == null) "$target 未回读到有效状态" else "已回读设备 ${found.name}"
             if (digitalLife.finishIfActive(found != null, detail, verified = found != null) != null) syncDigitalLife()
             appendShadow(
@@ -4302,12 +4306,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- 武器库 ----------
 
     fun refreshArsenal() {
-        if (!AppGraph.ready) return
-        skills = AppGraph.memory.skills()
-        mistakes = AppGraph.memory.mistakes()
-        tools = AppGraph.memory.tools()
-        workflows = AppGraph.workflows.all()
-        audits = AppGraph.memory.audits(60)
+        if (!appRuntime.ready) return
+        skills = appRuntime.memory.skills()
+        mistakes = appRuntime.memory.mistakes()
+        tools = appRuntime.memory.tools()
+        workflows = appRuntime.workflows.all()
+        audits = appRuntime.memory.audits(60)
         refreshEvolution()
         // 技能增删/导入后立即回写唯一权威源
         refreshHubCounts()
@@ -4353,8 +4357,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     /** 触发灵魂快照落盘（强杀重启后记忆仍在）。 */
     private fun persistSoul(why: String) {
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            if (AppGraph.ready) {
-                AppGraph.living.soul.record(
+            if (appRuntime.ready) {
+                appRuntime.living.soul.record(
                     com.shadow.allthings.living.WorldOrgan.BRAIN, why, "记忆面板操作", source = "user", verified = true
                 )
             }
@@ -4368,7 +4372,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun resumeInterruptedRun(runId: String) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { AppGraph.chain.resume(runId) }.getOrElse {
+                runCatching { appRuntime.chain.resume(runId) }.getOrElse {
                     com.shadow.allthings.data.ActionResult(false, "续跑异常：${it.message}")
                 }
             }
@@ -4384,7 +4388,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         viewModelScope.launch {
             val text = withContext(Dispatchers.IO) {
                 val sandbox = com.shadow.allthings.automation.VirtualLinuxSandbox.forAppFiles(
-                    AppGraph.appContext.filesDir
+                    appRuntime.appContext.filesDir
                 )
                 val prepared = sandbox.prepare()
                 val ls = sandbox.run("ls -l")
@@ -4513,7 +4517,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 brainInstalling = false
                 localGgufNote = res.fold(
                     onSuccess = { loaded ->
-                        AppGraph.localGgufOverride = com.shadow.allthings.model.LocalGgufLoader.runtimeOf(loaded)
+                        appRuntime.setLocalGgufOverride(com.shadow.allthings.model.LocalGgufLoader.runtimeOf(loaded))
                         loaded.summary
                     },
                     onFailure = { "装配失败：${it.message}" }
@@ -4559,10 +4563,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun refreshMemory() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             val items = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memoryFlow.all() }.getOrDefault(emptyList())
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memoryFlow.all() }.getOrDefault(emptyList())
             }
             memoryCount = items.size
             memoryNote = if (items.isEmpty()) {
@@ -4575,9 +4579,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun clearMemories() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.memory.MemoryBridge.clear()
-        AppGraph.memory.audit("memory", "清空记忆流", "机主手动清空跨会话记忆")
+        appRuntime.memory.audit("memory", "清空记忆流", "机主手动清空跨会话记忆")
         refreshMemory()
         appendShadow("记忆流已清空（知识库与技能卡不受影响）。")
     }
@@ -4594,15 +4598,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         private set
 
     fun refreshSearch() {
-        if (!AppGraph.ready) return
-        searchSearxngUrl = AppGraph.settings.searchSearxngUrl
-        searchGoogleCx = AppGraph.settings.searchGoogleCx
+        if (!appRuntime.ready) return
+        searchSearxngUrl = appRuntime.settings.searchSearxngUrl
+        searchGoogleCx = appRuntime.settings.searchGoogleCx
         val configured = listOf(
-            "SearXNG" to AppGraph.settings.searchSearxngUrl.isNotBlank(),
-            "Brave" to AppGraph.settings.searchBraveKey.isNotBlank(),
-            "Tavily" to AppGraph.settings.searchTavilyKey.isNotBlank(),
-            "Serper" to AppGraph.settings.searchSerperKey.isNotBlank(),
-            "Google CSE" to (AppGraph.settings.searchGoogleKey.isNotBlank() && AppGraph.settings.searchGoogleCx.isNotBlank())
+            "SearXNG" to appRuntime.settings.searchSearxngUrl.isNotBlank(),
+            "Brave" to appRuntime.settings.searchBraveKey.isNotBlank(),
+            "Tavily" to appRuntime.settings.searchTavilyKey.isNotBlank(),
+            "Serper" to appRuntime.settings.searchSerperKey.isNotBlank(),
+            "Google CSE" to (appRuntime.settings.searchGoogleKey.isNotBlank() && appRuntime.settings.searchGoogleCx.isNotBlank())
         ).filter { it.second }.map { it.first }
         searchNote = if (configured.isEmpty()) {
             "当前零配置：影子浏览器 WebView 真实渲染 + 维基/GitHub 权威源 + HTML 兜底。"
@@ -4619,14 +4623,14 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         serper: String,
         google: String
     ) {
-        if (!AppGraph.ready) return
-        AppGraph.settings.searchSearxngUrl = searxng.trim()
-        AppGraph.settings.searchGoogleCx = googleCx.trim()
-        if (brave.isNotBlank()) AppGraph.settings.searchBraveKey = brave
-        if (tavily.isNotBlank()) AppGraph.settings.searchTavilyKey = tavily
-        if (serper.isNotBlank()) AppGraph.settings.searchSerperKey = serper
-        if (google.isNotBlank()) AppGraph.settings.searchGoogleKey = google
-        AppGraph.reloadSearchRouter()
+        if (!appRuntime.ready) return
+        appRuntime.settings.searchSearxngUrl = searxng.trim()
+        appRuntime.settings.searchGoogleCx = googleCx.trim()
+        if (brave.isNotBlank()) appRuntime.settings.searchBraveKey = brave
+        if (tavily.isNotBlank()) appRuntime.settings.searchTavilyKey = tavily
+        if (serper.isNotBlank()) appRuntime.settings.searchSerperKey = serper
+        if (google.isNotBlank()) appRuntime.settings.searchGoogleKey = google
+        appRuntime.reloadSearchRouter()
         refreshSearch()
         appendShadow("🔎 搜索路由已重建：$searchNote")
     }
@@ -4677,7 +4681,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
      * [adminConfirmed] 由界面经 SecureGate 指纹 / 密码确认后传入。
      */
     fun runHat(adminConfirmed: Boolean) {
-        if (!AppGraph.ready || hatBusy) return
+        if (!appRuntime.ready || hatBusy) return
         val request = buildHatRequest()
         val now = System.currentTimeMillis()
         val gate = com.shadow.allthings.security.FiveHats.preflight(request, now)
@@ -4699,7 +4703,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     adminConfirmed = adminConfirmed,
                     executor = { req -> com.shadow.allthings.security.HatExecutor.execute(getApplication(), req) },
                     verifier = { req, res -> com.shadow.allthings.security.HatExecutor.verify(getApplication(), req, res) },
-                    audit = { stage, detail -> AppGraph.memory.audit("five_hats", stage, detail) }
+                    audit = { stage, detail -> appRuntime.memory.audit("five_hats", stage, detail) }
                 )
             }
             hatBusy = false
@@ -4723,11 +4727,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         private set
 
     private fun refreshEvolution() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val cards = AppGraph.memory.skills()
+            val cards = appRuntime.memory.skills()
             val xp = cards.sumOf { it.successCount } * 10 + cards.size * 20 +
-                AppGraph.workflows.all().size * 15 + AppGraph.memory.audits(500).size
+                appRuntime.workflows.all().size * 15 + appRuntime.memory.audits(500).size
             evolutionXp = xp
             evolutionLevel = 1 + xp / 200
             evolutionTitle = when {
@@ -4758,15 +4762,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         private set
 
     fun refreshCareers() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         careerBusy = true
         viewModelScope.launch {
             val snapshot = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val recall = AppGraph.careers.recall(careerQuery, careerKind, null, 80)
-                    val kinds = AppGraph.careers.kinds()
-                    val inds = AppGraph.careers.industries()
-                    val total = AppGraph.careers.total()
+                    val recall = appRuntime.careers.recall(careerQuery, careerKind, null, 80)
+                    val kinds = appRuntime.careers.kinds()
+                    val inds = appRuntime.careers.industries()
+                    val total = appRuntime.careers.total()
                     Triple(recall.cards, kinds, inds) to (total to recall.suggestionLine)
                 }.getOrNull()
             }
@@ -4802,13 +4806,13 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 职业卡一键执行：交给统一对话意图链路（含高危门禁与动作链校验）。 */
     fun runCareerCard(card: com.shadow.allthings.data.CareerCard) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("career_sop")) {
             appendShadow("职业卡能力卡已关闭（CapabilityGuard: career_sop）")
             return
         }
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.crossAppMemory.remember(
+            appRuntime.crossAppMemory.remember(
                 "career-${card.id}", "职业卡", card.kind, card.name.take(80)
             )
         }
@@ -4837,7 +4841,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     private var dexSearchSeq = 0L
 
     fun refreshDex() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val query = dexQuery
         val domain = dexDomain
         val seq = ++dexSearchSeq
@@ -4847,10 +4851,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             if (seq != dexSearchSeq) return@launch
             val snapshot = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val stats = AppGraph.dex.stats()
-                    val domains = AppGraph.dex.domains()
-                    val results = AppGraph.dex.search(query, domain, 60)
-                    Triple(stats, domains, results to AppGraph.dex.lastSearchMs)
+                    val stats = appRuntime.dex.stats()
+                    val domains = appRuntime.dex.domains()
+                    val results = appRuntime.dex.search(query, domain, 60)
+                    Triple(stats, domains, results to appRuntime.dex.lastSearchMs)
                 }.getOrNull()
             } ?: return@launch
             if (seq != dexSearchSeq) return@launch
@@ -4881,8 +4885,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             )
             return
         }
-        if (!AppGraph.ready) return
-        AppGraph.dex.markUse(entry.id)
+        if (!appRuntime.ready) return
+        appRuntime.dex.markUse(entry.id)
         dexDetail = null
         page = Page.SUBJECT
         val brief = buildString {
@@ -4899,7 +4903,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
      * 没有可落地锚点的条目如实告知，不生成空壳。
      */
     fun forgeDexCard(entry: DexEntry) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val forged = com.shadow.allthings.data.SkillForge.forge(entry)
         if (forged == null) {
             appendShadow(
@@ -4918,7 +4922,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 批量锻造当前检索结果（去重、限量），真锻造不出的条目不会掺进来。 */
     fun forgeDexBatch() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val forged = com.shadow.allthings.data.SkillForge.forgeAll(dexResults, 80)
         if (forged.isEmpty()) {
             appendShadow("这批结果里没有可直接固化成动作链的锚点，已全部保留为资料卡。")
@@ -4944,7 +4948,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     private fun saveForged(list: List<com.shadow.allthings.data.SkillForge.Forged>) {
         for (f in list) {
-            AppGraph.memory.saveSkill(
+            appRuntime.memory.saveSkill(
                 name = f.name,
                 goal = f.goal,
                 keywords = f.keywords,
@@ -4953,7 +4957,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 failCount = 0,
                 avgMs = 0
             )
-            AppGraph.memory.audit("skill", "锻造技能卡 ${f.name}", "来源：全网技能库")
+            appRuntime.memory.audit("skill", "锻造技能卡 ${f.name}", "来源：全网技能库")
         }
         refreshArsenal()
     }
@@ -4993,13 +4997,13 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 一键把预置技能包重新灌进技能库 / 工作流 / 武器库。 */
     fun reinstallSeedSkills() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             busyLabel = "注入预置技能包…"
             val added = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                     com.shadow.allthings.data.SeedSkills.install(
-                        AppGraph.memory, AppGraph.workflows, AppGraph.settings, force = true
+                        appRuntime.memory, appRuntime.workflows, appRuntime.settings, force = true
                     )
                 }.getOrDefault(0)
             }
@@ -5023,12 +5027,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         viewModelScope.launch {
             busyLabel = "运行并验证工具…"
             val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.sandbox.run(code, runtime) }.getOrNull()
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.sandbox.run(code, runtime) }.getOrNull()
             }
             busyLabel = null
             if (result != null && result.ok) {
-                AppGraph.memory.saveTool(name.trim(), runtime, code, description.trim())
-                AppGraph.memory.audit("tool", "验证并沉淀工具 $name", runtime)
+                appRuntime.memory.saveTool(name.trim(), runtime, code, description.trim())
+                appRuntime.memory.audit("tool", "验证并沉淀工具 $name", runtime)
                 refreshArsenal()
                 toolResult = result.display()
                 appendShadow("✅ 工具「${name.trim()}」运行通过并已沉淀：\n${result.display().take(300)}")
@@ -5044,8 +5048,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         viewModelScope.launch {
             toolResult = "执行中…"
             toolResults = toolResults + (tool.id to "执行中…")
-            val result = withContext(Dispatchers.IO) { AppGraph.sandbox.run(tool.code, tool.runtime) }
-            AppGraph.memory.incrementToolRuns(tool.id)
+            val result = withContext(Dispatchers.IO) { appRuntime.sandbox.run(tool.code, tool.runtime) }
+            appRuntime.memory.incrementToolRuns(tool.id)
             toolResult = result.display()
             toolResults = toolResults + (tool.id to result.display())
             refreshArsenal()
@@ -5065,7 +5069,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun deleteTool(id: Long) {
-        AppGraph.memory.deleteTool(id)
+        appRuntime.memory.deleteTool(id)
         refreshArsenal()
     }
 
@@ -5080,7 +5084,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         condition: String = "",
         onceAt: Long? = null
     ): Boolean {
-        if (!AppGraph.ready) return false
+        if (!appRuntime.ready) return false
         val steps = listOf(ActionStep(ActionType.CHAT, target = goal))
         val base = if (daily) {
             "daily:$time"
@@ -5096,23 +5100,23 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val trigger = if (extra.isBlank()) base else "$base|$extra"
         val spec = TriggerSpec.parse(trigger)
         val name = (if (daily) "每日 " else "定时 ") + "$time · " + goal.take(10)
-        AppGraph.workflows.save(name, trigger, com.shadow.allthings.automation.ActionCodec.encode(steps))
+        appRuntime.workflows.save(name, trigger, com.shadow.allthings.automation.ActionCodec.encode(steps))
         refreshArsenal()
-        AppGraph.alarms.rescheduleAll(AppGraph.workflows.all())
+        appRuntime.alarms.rescheduleAll(appRuntime.workflows.all())
         appendShadow("🕗 已建立工作流「$name」：${spec.summary()}；断网自动入队。")
         return true
     }
 
     fun toggleWorkflow(entry: WorkflowEntry, enabled: Boolean) {
-        AppGraph.workflows.setEnabled(entry.id, enabled)
-        if (enabled) AppGraph.alarms.schedule(entry) else AppGraph.alarms.cancel(entry.id)
+        appRuntime.workflows.setEnabled(entry.id, enabled)
+        if (enabled) appRuntime.alarms.schedule(entry) else appRuntime.alarms.cancel(entry.id)
         refreshArsenal()
     }
 
     fun runWorkflowNow(entry: WorkflowEntry) {
         viewModelScope.launch {
             busyLabel = "执行工作流…"
-            val outcome = withContext(Dispatchers.IO) { AppGraph.engine.runWorkflow(entry.id) }
+            val outcome = withContext(Dispatchers.IO) { appRuntime.engine.runWorkflow(entry.id) }
             busyLabel = null
             appendShadow(
                 (if (outcome.ok) "✅ " else "❌ ") + "工作流「${entry.name}」\n" +
@@ -5123,15 +5127,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun deleteWorkflow(entry: WorkflowEntry) {
-        AppGraph.alarms.cancel(entry.id)
-        AppGraph.workflows.delete(entry.id)
+        appRuntime.alarms.cancel(entry.id)
+        appRuntime.workflows.delete(entry.id)
         refreshArsenal()
     }
 
     fun runSkill(card: SkillCard) {
         viewModelScope.launch {
             busyLabel = "复用技能…"
-            val r = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.chain.executeSkill(card) }.getOrNull() }
+            val r = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.chain.executeSkill(card) }.getOrNull() }
             busyLabel = null
             appendShadow(
                 when {
@@ -5145,7 +5149,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun deleteSkill(id: Long) {
-        AppGraph.memory.deleteSkill(id)
+        appRuntime.memory.deleteSkill(id)
         refreshArsenal()
     }
 
@@ -5177,7 +5181,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             selfAuditRunning = false
             refreshHubCounts()
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                audits = AppGraph.memory.audits(60)
+                audits = appRuntime.memory.audits(60)
             }
         }
     }
@@ -5185,11 +5189,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- 高危与设置 ----------
 
     fun clearMemoryNow() {
-        if (!AppGraph.ready) return
-        AppGraph.chats.clear()
-        AppGraph.db.exec("DELETE FROM skills")
-        AppGraph.memory.clearMistakes()
-        AppGraph.memory.audit("security", "清空记忆（已验证身份）")
+        if (!appRuntime.ready) return
+        appRuntime.chats.clear()
+        appRuntime.db.exec("DELETE FROM skills")
+        appRuntime.memory.clearMistakes()
+        appRuntime.memory.audit("security", "清空记忆（已验证身份）")
         messages = listOf(
             ChatMessage(0, ChatMessage.ROLE_SHADOW, "记忆已清空，七大知识库完整保留。", System.currentTimeMillis())
         )
@@ -5211,7 +5215,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         refreshTailscale()
         refreshX402()
         notifyTargets = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            if (AppGraph.ready) AppGraph.settings.notifyBrainTargets else ""
+            if (appRuntime.ready) appRuntime.settings.notifyBrainTargets else ""
         }.getOrDefault("")
         showSettings = true
     }
@@ -5221,7 +5225,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     fun useNotifyTargets(value: String) {
         notifyTargets = value
-        if (AppGraph.ready) AppGraph.settings.notifyBrainTargets = value
+        if (appRuntime.ready) appRuntime.settings.notifyBrainTargets = value
     }
 
     fun closeSettings() {
@@ -5235,15 +5239,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         rate: Float,
         token: String
     ) {
-        if (!AppGraph.ready) {
+        if (!appRuntime.ready) {
             showSettings = false
             return
         }
-        AppGraph.settings.voiceEnabled = voice
-        AppGraph.settings.swarmEnabled = swarm
-        AppGraph.settings.autoSkillLearn = learn
-        AppGraph.settings.speechRate = rate
-        if (token.isNotBlank()) AppGraph.settings.deviceToken = token
+        appRuntime.settings.voiceEnabled = voice
+        appRuntime.settings.swarmEnabled = swarm
+        appRuntime.settings.autoSkillLearn = learn
+        appRuntime.settings.speechRate = rate
+        if (token.isNotBlank()) appRuntime.settings.deviceToken = token
         voiceEnabled = voice
         swarmEnabled = swarm
         autoLearn = learn
@@ -5336,7 +5340,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun captureVision() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             visionBusy = true
             val frame = withContext(Dispatchers.IO) {
@@ -5347,7 +5351,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             visionReady = VisionHub.isCaptureReady()
             visionError = VisionHub.lastError
             visionBusy = false
-            if (frame != null) AppGraph.settings.lastVisionAt = System.currentTimeMillis()
+            if (frame != null) appRuntime.settings.lastVisionAt = System.currentTimeMillis()
         }
     }
 
@@ -5384,14 +5388,14 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- 端侧中文语音引擎 ----------
 
     fun refreshVoiceEngines() {
-        if (!AppGraph.ready) return
-        asrReady = AppGraph.asr.isReady()
-        voiceEngineStatus = AppGraph.asr.status() + " · 播报：${AppGraph.voice.ttsStatus()}"
+        if (!appRuntime.ready) return
+        asrReady = appRuntime.asr.isReady()
+        voiceEngineStatus = appRuntime.asr.status() + " · 播报：${appRuntime.voice.ttsStatus()}"
     }
 
     fun useOfflineModel(value: Boolean) {
         preferOfflineModel = value
-        if (AppGraph.ready) AppGraph.settings.preferOfflineModel = value
+        if (appRuntime.ready) appRuntime.settings.preferOfflineModel = value
     }
 
     // ---------- 全能助手中枢 ----------
@@ -5404,7 +5408,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun onAppForeground(foreground: Boolean) {
         com.shadow.allthings.assistant.AssistantBubbleService.onAppForeground(foreground)
         if (foreground) return
-        if (!AppGraph.ready || !bubbleOn) return
+        if (!appRuntime.ready || !bubbleOn) return
         val context = getApplication<Application>()
         if (android.provider.Settings.canDrawOverlays(context) &&
             !com.shadow.allthings.assistant.AssistantBubbleService.isRunning
@@ -5523,13 +5527,13 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
 
         override fun selfCheck(): String {
-            if (!AppGraph.ready) return "核心存储未就绪，先看启动页的原因。"
+            if (!appRuntime.ready) return "核心存储未就绪，先看启动页的原因。"
             refreshVitals()
             val screenA11y = if (AccessibilityBridge.isReady()) "看屏操控已开" else "看屏操控未开"
             val hubA11y = if (com.shadow.allthings.assistant.AssistantAccessibilityService.isReady())
                 "文字助手操控已开" else "文字助手操控未开"
-            return "自检：七大知识库 ${AppGraph.knowledge.total()} 条；技能卡 ${AppGraph.memory.skills().size} 张；" +
-                "错题 ${AppGraph.memory.mistakes().size} 条；工具 ${ToolRegistry.tools.size} 项；" +
+            return "自检：七大知识库 ${appRuntime.knowledge.total()} 条；技能卡 ${appRuntime.memory.skills().size} 张；" +
+                "错题 ${appRuntime.memory.mistakes().size} 条；工具 ${ToolRegistry.tools.size} 项；" +
                 "$screenA11y；$hubA11y；电量 $batteryPercent%（${if (charging) "充电中" else "未充电"}）。\n" +
                 com.shadow.allthings.core.CoreBase.report()
         }
@@ -5552,14 +5556,14 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
 
         override fun runSkillCard(goal: String): String? {
-            if (!AppGraph.ready) return null
-            val card = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.matchSkill(goal) }.getOrNull() ?: return null
+            if (!appRuntime.ready) return null
+            val card = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.matchSkill(goal) }.getOrNull() ?: return null
             val taskId = com.shadow.allthings.runtime.TaskRegistry.submit("技能卡 ${card.name}")
             viewModelScope.launch {
                 com.shadow.allthings.runtime.TaskRegistry.start(taskId)
                 busyLabel = "复用技能卡…"
                 val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.chain.executeSkill(card, goal) }.getOrNull()
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.chain.executeSkill(card, goal) }.getOrNull()
                 }
                 busyLabel = null
                 com.shadow.allthings.runtime.TaskRegistry.complete(
@@ -5584,7 +5588,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
          * 下次同一句话直接命中第一级肌肉记忆。
          */
         override fun runExplore(goal: String): String? {
-            if (!AppGraph.ready) return "核心存储未就绪，探索没法开始。"
+            if (!appRuntime.ready) return "核心存储未就绪，探索没法开始。"
             if (!AccessibilityBridge.isReady()) return "自主探索需要「看屏操控」：请先开启无障碍。"
             val taskId = com.shadow.allthings.runtime.TaskRegistry.submit("自主探索 $goal")
             viewModelScope.launch {
@@ -5624,11 +5628,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 if (result.success) {
                     val card = withContext(Dispatchers.IO) {
                         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                            AppGraph.miner.distill(goal, result.steps, System.currentTimeMillis() - started)
+                            appRuntime.miner.distill(goal, result.steps, System.currentTimeMillis() - started)
                         }.getOrNull()
                     }
-                    skills = AppGraph.memory.skills()
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.audit("自主探索习得", "$goal · ${result.steps.size} 步") }
+                    skills = appRuntime.memory.skills()
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit("自主探索习得", "$goal · ${result.steps.size} 步") }
                     appendShadow(
                         "✅ 自主探索跑通：${result.note}；已固化成技能卡「${card?.name ?: goal}」" +
                             "（标注：自主探索习得）。下次说同样的话会直接秒发。"
@@ -5636,7 +5640,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     refreshMemory()
                 } else {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        AppGraph.miner.recordFailure(goal, "自主探索失败：${result.note}", result.steps)
+                        appRuntime.miner.recordFailure(goal, "自主探索失败：${result.note}", result.steps)
                     }
                     appendShadow("🧭 自主探索：${result.note}（试了 ${result.pathsTried} 条路径，已写进错题本）")
                 }
@@ -5647,7 +5651,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     private fun setupAssistant() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val hub = com.shadow.allthings.assistant.OmniAssistantHub
         val core = com.shadow.allthings.assistant.AssistantCore
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
@@ -5728,16 +5732,16 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 第六级兜底：七大知识库 FTS5 优先，其次对话百科。 */
     private fun assistantKnowledge(query: String): String? {
-        if (!AppGraph.ready) return null
+        if (!appRuntime.ready) return null
         val q = query.trim()
         if (q.isEmpty()) return null
-        val hits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.knowledge.search(q, limit = 3) }.getOrDefault(emptyList())
+        val hits = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.knowledge.search(q, limit = 3) }.getOrDefault(emptyList())
         if (hits.isNotEmpty()) {
             // 统一走 KnowledgeAnswer：首行点题 + 正文完整 + 作者写明的 SOP，不再只吐 90 字摘要。
             return com.shadow.allthings.dialog.KnowledgeAnswer.compose(hits.first(), hits.drop(1))
         }
-        if (!AppGraph.chatbook.ready) return null
-        val talked = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.chatbook.ask(q, limit = 2) }.getOrDefault(emptyList())
+        if (!appRuntime.chatbook.ready) return null
+        val talked = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.chatbook.ask(q, limit = 2) }.getOrDefault(emptyList())
         if (talked.isEmpty()) return null
         val pair = talked.first()
         return "${pair.second}（对话百科命中：${pair.first}）"
@@ -5758,56 +5762,56 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- Home Assistant ----------
 
     fun saveHa(url: String, token: String) {
-        if (!AppGraph.ready) return
-        AppGraph.settings.haBaseUrl = HomeAssistantClient.normalize(url)
-        if (token.isNotBlank()) AppGraph.settings.haToken = token
-        haUrl = AppGraph.settings.haBaseUrl
-        haToken = AppGraph.settings.haToken
+        if (!appRuntime.ready) return
+        appRuntime.settings.haBaseUrl = HomeAssistantClient.normalize(url)
+        if (token.isNotBlank()) appRuntime.settings.haToken = token
+        haUrl = appRuntime.settings.haBaseUrl
+        haToken = appRuntime.settings.haToken
         connectHa()
     }
 
     fun connectHa() {
-        if (!AppGraph.ready) return
-        if (!AppGraph.ha.configured()) {
+        if (!appRuntime.ready) return
+        if (!appRuntime.ha.configured()) {
             haStatus = "先填地址和长期访问令牌"
             return
         }
         viewModelScope.launch {
             haBusy = true
             haStatus = "连接中…"
-            val ping = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.ha.ping() }.getOrNull() }
+            val ping = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.ha.ping() }.getOrNull() }
             if (ping == null) {
                 haBusy = false
                 haStatus = "连接失败：地址不通或令牌无效"
                 return@launch
             }
-            val states = withContext(Dispatchers.IO) { AppGraph.ha.states() }
+            val states = withContext(Dispatchers.IO) { appRuntime.ha.states() }
             haEntities = states
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.sensing.EnvOmniHub.observeHa(states) }
             haStatus = "$ping · 实体 ${states.size} 个"
-            AppGraph.haSocket.start()
+            appRuntime.haSocket.start()
             haBusy = false
         }
     }
 
     fun disconnectHa() {
-        if (!AppGraph.ready) return
-        AppGraph.haSocket.stop()
+        if (!appRuntime.ready) return
+        appRuntime.haSocket.stop()
         haEntities = emptyList()
         haStatus = "已断开"
     }
 
     fun toggleHa(entity: HaEntity) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             haStatus = "下发控制：${entity.name}…"
-            val error = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.ha.toggle(entity) }.getOrNull() }
+            val error = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.ha.toggle(entity) }.getOrNull() }
             if (error != null) {
                 haStatus = "控制失败：$error"
                 return@launch
             }
             haStatus = "已执行：${entity.name} · ${entity.actionLabel()}"
-            val states = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.ha.states() }.getOrNull() }
+            val states = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.ha.states() }.getOrNull() }
             if (!states.isNullOrEmpty()) {
                 haEntities = states
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.sensing.EnvOmniHub.observeHa(states) }
@@ -5816,11 +5820,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun runHaScene(entity: HaEntity) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             val error = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    AppGraph.ha.callService(entity.domain, "turn_on", entity.entityId)
+                    appRuntime.ha.callService(entity.domain, "turn_on", entity.entityId)
                 }.getOrNull()
             }
             haStatus = if (error == null) "已执行：${entity.name}" else "执行失败：$error"
@@ -5828,14 +5832,14 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun discoverHa() {
-        if (!AppGraph.ready || mdnsBusy) return
+        if (!appRuntime.ready || mdnsBusy) return
         mdnsBusy = true
         haStatus = "mDNS 发现中（约 9 秒）…"
-        AppGraph.mdns.discover(
+        appRuntime.mdns.discover(
             onFound = { found ->
                 viewModelScope.launch {
                     haUrl = found.url
-                    AppGraph.settings.haBaseUrl = found.url
+                    appRuntime.settings.haBaseUrl = found.url
                     haStatus = "发现「${found.name}」→ ${found.url}"
                 }
             },
@@ -5885,15 +5889,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- 图标模板（OpenCV） ----------
 
     fun refreshTemplates() {
-        if (!AppGraph.ready) return
-        templates = AppGraph.templates.list()
+        if (!appRuntime.ready) return
+        templates = appRuntime.templates.list()
     }
 
     fun importTemplate(uri: Uri) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.templates.import(uri).getOrThrow() }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.templates.import(uri).getOrThrow() }
             }
             result.onSuccess {
                 templateStatus = "已导入图标模板「${it.name}」"
@@ -5905,7 +5909,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun matchTemplate(name: String) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             templateMatchName = name
             templateStatus = "正在匹配「$name」…"
@@ -5924,7 +5928,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun tapTemplate(name: String) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { VisionHub.tapTemplate(name) }.getOrNull()
@@ -5939,8 +5943,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun deleteTemplate(name: String) {
-        if (!AppGraph.ready) return
-        AppGraph.templates.delete(name)
+        if (!appRuntime.ready) return
+        appRuntime.templates.delete(name)
         templateHits = emptyList()
         templateStatus = "已删除模板「$name」"
         refreshTemplates()
@@ -5949,10 +5953,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- 诊断包 ----------
 
     fun exportDiagnostics() {
-        if (!AppGraph.ready || diagnosticsBusy) return
+        if (!appRuntime.ready || diagnosticsBusy) return
         viewModelScope.launch {
             diagnosticsBusy = true
-            val result = AppGraph.diagnostics.export(includeScreenText = false)
+            val result = appRuntime.diagnostics.export(includeScreenText = false)
             diagnosticsBusy = false
             result.onSuccess { file ->
                 diagnosticsFile = file
@@ -5974,7 +5978,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     // ---------- 状态机挂机 ----------
 
     fun startGame() {
-        if (!AppGraph.ready || gameRunning) return
+        if (!appRuntime.ready || gameRunning) return
         val plan = GamePlanParser.parse(gamePlanText, gameGoalScene, gameMaxRounds)
         if (plan.scenes.isEmpty()) {
             appendShadow("🧩 计划为空：按「场景=/关键词=/动作=」填写，场景之间用 --- 分隔")
@@ -6009,7 +6013,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun detectGameSceneNow() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             val plan = GamePlanParser.parse(gamePlanText, gameGoalScene, gameMaxRounds)
             val frame = withContext(Dispatchers.IO) { VisionHub.readScreen() }
@@ -6033,7 +6037,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         viewModelScope.launch {
             val report = withContext(Dispatchers.IO) {
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    val dexStats = runCatching { AppGraph.dex.stats() }.getOrNull()
+                    val dexStats = runCatching { appRuntime.dex.stats() }.getOrNull()
                     val skillsTotal = dexStats?.total ?: 0
                     val domains = dexStats?.domains ?: 0
                     val blocked = dexStats?.blocked ?: 0
@@ -6046,7 +6050,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                             d.status == com.shadow.allthings.omni.CapabilityStatus.READY
                     }
                     val protoStats = com.shadow.allthings.omni.ToolProtocolCatalog.stats()
-                    val careerSamples = runCatching { AppGraph.careers.search("", limit = 5) }.getOrDefault(emptyList())
+                    val careerSamples = runCatching { appRuntime.careers.search("", limit = 5) }.getOrDefault(emptyList())
                     val fiveStepValid = careerSamples.count { card ->
                         card.sop.lines().count { it.trim().isNotEmpty() } >= 5 && card.steps.isNotBlank()
                     }
@@ -6077,7 +6081,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             viewModelScope.launch {
                 val hit = withContext(Dispatchers.IO) {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                        if (AppGraph.ready) AppGraph.chatbook.ask(q, limit = 1) else emptyList()
+                        if (appRuntime.ready) appRuntime.chatbook.ask(q, limit = 1) else emptyList()
                     }.getOrDefault(emptyList()).firstOrNull()
                 }
                 if (hit != null) {
@@ -6222,8 +6226,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 return true
             }
             t == "界面记忆状态" -> {
-                val st = if (AppGraph.ready) {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.uiMemory?.stats() }.getOrNull()
+                val st = if (appRuntime.ready) {
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.uiMemory?.stats() }.getOrNull()
                 } else null
                 appendShadow(if (st == null) "界面结构记忆未装配。" else
                     "🧭 界面结构记忆：沉淀 ${st.entries} 个界面，命中 ${st.hits} 次，最近定位 ${"%.4f".format(st.lastLocateMs)}ms。")
@@ -6307,9 +6311,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
      * 缺什么就说什么，绝不返回"已发送"这种没发出去的假成功。
      */
     private fun handleLinkCommand(t: String): Boolean {
-        val ble = AppGraph.ble
-        val usb = AppGraph.usb
-        val mqtt = AppGraph.mqtt
+        val ble = appRuntime.ble
+        val usb = appRuntime.usb
+        val mqtt = appRuntime.mqtt
         when {
             t.startsWith("蓝牙扫描") || t.startsWith("BLE扫描") || t.startsWith("BLE 扫描") -> {
                 if (ble == null) { appendShadow("蓝牙桥没装配起来（启动阶段失败），重启应用再试。"); return true }
@@ -6478,7 +6482,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 return true
             }
             t.startsWith("解析链接") -> {
-                val grab = AppGraph.grab
+                val grab = appRuntime.grab
                 if (grab == null) { appendShadow("抓取器没装配起来。"); return true }
                 val url = t.removePrefix("解析链接").trim()
                 if (url.isBlank()) { appendShadow("格式：解析链接 https://…"); return true }
@@ -6491,7 +6495,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 return true
             }
             t.startsWith("下载并合并") -> {
-                val grab = AppGraph.grab
+                val grab = appRuntime.grab
                 if (grab == null) { appendShadow("抓取器没装配起来。"); return true }
                 val url = t.removePrefix("下载并合并").trim()
                 if (url.isBlank()) { appendShadow("格式：下载并合并 https://…"); return true }
@@ -6504,7 +6508,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 return true
             }
             t.startsWith("下载 ") -> {
-                val grab = AppGraph.grab
+                val grab = appRuntime.grab
                 if (grab == null) { appendShadow("抓取器没装配起来。"); return true }
                 val url = t.removePrefix("下载").trim()
                 if (url.isBlank()) { appendShadow("格式：下载 https://…"); return true }
@@ -6517,18 +6521,18 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 return true
             }
             t == "A2A 开" || t == "A2A开" -> {
-                val server = AppGraph.a2a
+                val server = appRuntime.a2a
                 if (server == null) { appendShadow("A2A 没装配起来。"); return true }
                 appendShadow("🤝 ${server.start()}")
                 return true
             }
             t == "A2A 关" || t == "A2A关" -> {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.a2a?.stop() }
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.a2a?.stop() }
                 appendShadow("A2A 已关闭。")
                 return true
             }
             t == "A2A 状态" || t == "A2A状态" -> {
-                val server = AppGraph.a2a
+                val server = appRuntime.a2a
                 appendShadow(
                     when {
                         server == null -> "A2A 没装配起来。"
@@ -6592,15 +6596,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     busyLabel = "七大知识库扩容…"
                     val added = withContext(Dispatchers.IO) {
                         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                            com.shadow.allthings.data.KnowledgeExpander.expand(AppGraph.db, AppGraph.knowledge)
+                            com.shadow.allthings.data.KnowledgeExpander.expand(appRuntime.db, appRuntime.knowledge)
                         }.getOrDefault(-1)
                     }
                     busyLabel = null
                     appendShadow(
                         when {
                             added < 0 -> "扩容失败：数据库不可写"
-                            added == 0 -> "已经扩过，不重复灌库。当前七大知识库共 ${AppGraph.knowledge.total()} 条。"
-                            else -> "📚 七大知识库扩容完成：新增 $added 条，当前共 ${AppGraph.knowledge.total()} 条。"
+                            added == 0 -> "已经扩过，不重复灌库。当前七大知识库共 ${appRuntime.knowledge.total()} 条。"
+                            else -> "📚 七大知识库扩容完成：新增 $added 条，当前共 ${appRuntime.knowledge.total()} 条。"
                         }
                     )
                 }
@@ -6611,12 +6615,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     private fun exportKnowledgeImage(passphrase: String) {
-        val skills = AppGraph.memory.skills().take(200)
+        val skills = appRuntime.memory.skills().take(200)
         val knowledge = com.shadow.allthings.data.KnowledgeLibrary.entries
-            .flatMap { lib -> AppGraph.knowledge.list(lib).take(30) }
+            .flatMap { lib -> appRuntime.knowledge.list(lib).take(30) }
         val plain = com.shadow.allthings.migrate.KnowledgeImage.build(skills, knowledge)
         val sealed = com.shadow.allthings.migrate.KnowledgeImage.seal(plain, passphrase)
-        val dir = java.io.File(AppGraph.appContext.filesDir, "exports").apply { mkdirs() }
+        val dir = java.io.File(appRuntime.appContext.filesDir, "exports").apply { mkdirs() }
         val file = java.io.File(dir, "shadow-${System.currentTimeMillis()}.shadowimg")
         file.writeBytes(sealed)
         appendShadow(
@@ -6652,7 +6656,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             // open() 已对每条技能做 SkillScanner 扫描（BLOCK 丢弃）、对每条知识做脱敏 + 权威白名单
             payload.skills.forEach { card ->
                 com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    AppGraph.memory.saveSkill(
+                    appRuntime.memory.saveSkill(
                         card.name, card.goal, card.keywords, card.steps,
                         card.successCount, card.failCount, card.avgMs
                     )
@@ -6675,7 +6679,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         private set
 
     fun startDemoRecord() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.automation.SkillRecorder.start()
         universalA11y.startMacro()
         recordingDemo = true
@@ -6703,7 +6707,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             .format(java.util.Date())
         val name = "演示技能 $stamp"
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.memory.saveSkill(
+            appRuntime.memory.saveSkill(
                 name,
                 "复现演示操作（${draft.packageName}）",
                 draft.anchors.take(6),
@@ -6755,13 +6759,13 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     private val fallbackTacticalBrain = com.shadow.allthings.voice.AgileTacticalBrain()
     val tacticalBrain: com.shadow.allthings.voice.AgileTacticalBrain
-        get() = if (AppGraph.ready) AppGraph.living.brain else fallbackTacticalBrain
+        get() = if (appRuntime.ready) appRuntime.living.brain else fallbackTacticalBrain
 
-    // v5.0.0 P0/P1：统一话语引擎与统一生命内核（就绪后走 AppGraph 单例，预热期走本地兜底）
+    // v5.0.0 P0/P1：统一话语引擎与统一生命内核（就绪后走 ShadowRuntime 注入容器，预热期走本地兜底）
     private val fallbackDeepDiscourse = com.shadow.allthings.voice.DeepDiscourseEngine(fallbackTacticalBrain)
     val deepDiscourse: com.shadow.allthings.voice.DeepDiscourseEngine
-        get() = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.lifeKernel.discourse }.getOrNull() ?: fallbackDeepDiscourse
+        get() = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+            .runCatching("ShadowViewModel") { appRuntime.lifeKernel.discourse }.getOrNull() ?: fallbackDeepDiscourse
         else fallbackDeepDiscourse
 
     @Volatile
@@ -6770,9 +6774,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     private fun finishActiveKernel(reply: String, ok: Boolean = true) {
         val turn = activeKernelTurn ?: return
         activeKernelTurn = null
-        if (AppGraph.ready) {
+        if (appRuntime.ready) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.lifeKernel.finish(turn, reply, ok)
+                appRuntime.lifeKernel.finish(turn, reply, ok)
             }
         }
     }
@@ -6827,9 +6831,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         loadGoldUiStateIfNeeded()
         val fabric = runCatching { com.shadow.allthings.omni.OmniCapabilityFabric.status() }.getOrNull()
         val assembler = runCatching { com.shadow.allthings.omni.OmniCapabilityFabric.assembler() }.getOrNull()
-            ?: if (AppGraph.ready) runCatching { AppGraph.digitalHuman }.getOrNull() else null
+            ?: if (appRuntime.ready) runCatching { appRuntime.digitalHuman }.getOrNull() else null
         val voice = runCatching { com.shadow.allthings.omni.OmniCapabilityFabric.voice() }.getOrNull()
-            ?: if (AppGraph.ready) runCatching { AppGraph.naturalVoice }.getOrNull() else null
+            ?: if (appRuntime.ready) runCatching { appRuntime.naturalVoice }.getOrNull() else null
         digitalHumanSummary = buildString {
             append(fabric?.summary() ?: "状态读取失败：核心尚未就绪")
             append("\n当前生命相位：").append(digitalPhase.label)
@@ -6846,7 +6850,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun runDigitalOrganDiagnosis() {
         loadGoldUiStateIfNeeded()
         val assembler = runCatching { com.shadow.allthings.omni.OmniCapabilityFabric.assembler() }.getOrNull()
-            ?: if (AppGraph.ready) runCatching { AppGraph.digitalHuman }.getOrNull() else null
+            ?: if (appRuntime.ready) runCatching { appRuntime.digitalHuman }.getOrNull() else null
         if (assembler == null) {
             digitalOrganDiagnosisText = "数字人六器官总装预热中，请稍候再试（未伪造诊断结果）。"
             return
@@ -6920,8 +6924,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val body = text.trim()
         if (body.isBlank()) return
         val ok = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            if (!AppGraph.ready) return@runCatching false
-            AppGraph.voice.speak(body.take(1500), AppGraph.settings)
+            if (!appRuntime.ready) return@runCatching false
+            appRuntime.voice.speak(body.take(1500), appRuntime.settings)
             true
         }.getOrDefault(false)
         if (!ok) showVoiceHint("语音模块未就绪，请稍后再试")
@@ -6941,7 +6945,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun runNaturalVoiceSelfCheck() {
         loadGoldUiStateIfNeeded()
         val voice = runCatching { com.shadow.allthings.omni.OmniCapabilityFabric.voice() }.getOrNull()
-            ?: if (AppGraph.ready) runCatching { AppGraph.naturalVoice }.getOrNull() else null
+            ?: if (appRuntime.ready) runCatching { appRuntime.naturalVoice }.getOrNull() else null
             ?: runCatching { com.shadow.allthings.voice.NaturalVoiceModule() }.getOrNull()
         if (voice == null) {
             naturalVoiceSelfCheckText = "自然语音模块预热中，请稍候再试（未伪造声学结果）。"
@@ -6985,7 +6989,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.omni.IndustryCoverageAudit.run(AppGraph.appContext)
+                    com.shadow.allthings.omni.IndustryCoverageAudit.run(appRuntime.appContext)
                 }
                 industryAuditResult = result.message
                 appendShadow(result.message)
@@ -7005,7 +7009,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         industryCardsLoaded = true
         viewModelScope.launch {
             industryCards = withContext(Dispatchers.IO) {
-                com.shadow.allthings.data.IndustryCardRepository(AppGraph.appContext).all()
+                com.shadow.allthings.data.IndustryCardRepository(appRuntime.appContext).all()
             }
         }
     }
@@ -7017,7 +7021,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         industryCardReceipt = "行业卡 ${card.code} ${card.name} 执行中…"
         viewModelScope.launch {
             try {
-                val out = com.shadow.allthings.script.PythonRuntime.run(AppGraph.appContext, card.script, 6000)
+                val out = com.shadow.allthings.script.PythonRuntime.run(appRuntime.appContext, card.script, 6000)
                 industryCardReceipt = if (out.ok) {
                     "行业卡执行回执 ${card.code} ${card.name}｜${card.title}\n" + out.output.trim().take(600)
                 } else {
@@ -7042,7 +7046,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    com.shadow.allthings.omni.IndustryCardAudit.run(AppGraph.appContext)
+                    com.shadow.allthings.omni.IndustryCardAudit.run(appRuntime.appContext)
                 }
                 industryCardAuditResult = result.message
                 appendShadow(result.message)
@@ -7148,26 +7152,26 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             return true
         }
         if (isKernel) {
-            val snap = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-                .runCatching("ShadowViewModel") { AppGraph.lifeKernel.snapshot() }.getOrElse { it.message ?: "生命内核未就绪" }
+            val snap = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+                .runCatching("ShadowViewModel") { appRuntime.lifeKernel.snapshot() }.getOrElse { it.message ?: "生命内核未就绪" }
             else "生命内核预热中"
-            val causal = if (AppGraph.ready) com.shadow.allthings.diagnostics.ErrorCenter
-                .runCatching("ShadowViewModel") { AppGraph.causalGraph.stats().render() }.getOrNull() else null
+            val causal = if (appRuntime.ready) com.shadow.allthings.diagnostics.ErrorCenter
+                .runCatching("ShadowViewModel") { appRuntime.causalGraph.stats().render() }.getOrNull() else null
             appendShadow(snap + if (causal != null) "\n$causal" else "")
             finishActiveKernel(snap)
             return true
         }
         if (isCausal) {
             val q = t.substringAfter("：", t).substringAfter(":", t).replace("因果图谱", "").replace("因果索引", "").trim()
-            if (!AppGraph.ready) { appendShadow("因果索引预热中，请稍候"); finishActiveKernel("预热中", false); return true }
+            if (!appRuntime.ready) { appendShadow("因果索引预热中，请稍候"); finishActiveKernel("预热中", false); return true }
             val stats = com.shadow.allthings.diagnostics.ErrorCenter
-                .runCatching("ShadowViewModel") { AppGraph.causalGraph.stats().render() }.getOrElse { it.message ?: "因果索引未就绪" }
-            val sub = if (q.isNotBlank()) AppGraph.causalSubgraphFor(q) else null
+                .runCatching("ShadowViewModel") { appRuntime.causalGraph.stats().render() }.getOrElse { it.message ?: "因果索引未就绪" }
+            val sub = if (q.isNotBlank()) appRuntime.causalSubgraphFor(q) else null
             appendShadow(stats + (sub?.let { "\n" + it.render() } ?: if (q.isNotBlank()) "\n未命中「$q」相关子图" else ""))
             finishActiveKernel(stats)
             return true
         }
-        if (!AppGraph.ready) {
+        if (!appRuntime.ready) {
             appendShadow("核心预热中，请稍候再试。")
             finishActiveKernel("预热中", false)
             return true
@@ -7178,7 +7182,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     busyLabel = "LocalCodeSmith 生成并沙箱校验中…"
                     val result = withContext(Dispatchers.IO) {
                         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                            AppGraph.codeSmith.smith(t)
+                            appRuntime.codeSmith.smith(t)
                         }.getOrElse { e ->
                             com.shadow.allthings.codegen.SmithResult(
                                 false, t, null, emptyList(),
@@ -7223,7 +7227,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         }
         // 无权重训练闭环
         val loop = com.shadow.allthings.diagnostics.ErrorCenter
-            .runCatching("ShadowViewModel") { AppGraph.trainingLoop }.getOrNull()
+            .runCatching("ShadowViewModel") { appRuntime.trainingLoop }.getOrNull()
         if (loop == null) {
             appendShadow("训练闭环未就绪。")
             finishActiveKernel("训练闭环未就绪", false)
@@ -7271,17 +7275,17 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         source: String = "ui",
         payload: Map<String, String> = emptyMap()
     ) {
-        if (AppGraph.ready) {
+        if (appRuntime.ready) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.living.soul.record(organ, kind, summary, source = source, payload = payload)
+                appRuntime.living.soul.record(organ, kind, summary, source = source, payload = payload)
             }
         }
     }
 
     fun refreshLivingWorld() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val os = AppGraph.living
+            val os = appRuntime.living
             os.refreshWorld()
             os.body.update("phone", "battery", "$batteryPercent%")
             os.body.update("phone", "thermal", thermalStatus.toString())
@@ -7294,7 +7298,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 val organ = e.organ?.label ?: "灵魂"
                 "· $organ/${e.kind}：${e.summary.take(60)}"
             }.ifBlank { "· 暂无生命事件" }
-            soulPersistNote = if (AppGraph.soulStore.lastSavedAt() > 0L) "已落盘 #${AppGraph.soulStore.lastSavedAt()}" else "等待首次落盘"
+            soulPersistNote = if (appRuntime.soulStore.lastSavedAt() > 0L) "已落盘 #${appRuntime.soulStore.lastSavedAt()}" else "等待首次落盘"
             soulSyncStatus = soulLanSync?.status() ?: "未开启"
         }
         refreshAutobiography()
@@ -7538,9 +7542,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun refreshAutobiography() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val engine = AppGraph.autobiography
+            val engine = appRuntime.autobiography
             val snap = engine.store.snapshot()
             autobiographySummary = "自传：片段 ${snap.episodes.count { !it.forgotten }} / 因果边 ${snap.causalLinks.size}（已确认 ${snap.causalLinks.count { it.status == com.shadow.allthings.life.autobiography.LinkStatus.CONFIRMED }} / 推测 ${snap.causalLinks.count { it.status == com.shadow.allthings.life.autobiography.LinkStatus.HYPOTHESIS }}）/ 章节 ${snap.chapters.size} / 承诺 ${snap.commitments.size}"
             autobiographyChapterText = engine.latestChapter()?.let { ch ->
@@ -7553,13 +7557,13 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun askAutobiography(query: String = autobiographyQuery) {
         val q = query.trim()
         if (q.isBlank()) return
-        if (!AppGraph.ready) {
+        if (!appRuntime.ready) {
             autobiographyAnswerText = "自传引擎尚未就绪。"
             return
         }
         viewModelScope.launch {
             val answer = withContext(Dispatchers.Default) {
-                runCatching { AppGraph.autobiography.ask(q) }.getOrNull()
+                runCatching { appRuntime.autobiography.ask(q) }.getOrNull()
             }
             autobiographyAnswerText = answer?.render() ?: "自传回溯失败：无法读取本地自传存储。"
             recordActionReceipt("因果自传", if (answer != null) "已回溯：${answer.matchedEpisodes.size} 个片段 / ${answer.causalChain.size} 条因果边" else "回溯失败")
@@ -7571,10 +7575,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val t = text.trim()
         if (t.isBlank()) return
         autobiographyFeedback = t
-        if (AppGraph.ready) {
+        if (appRuntime.ready) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                AppGraph.autobiography.markCorrection("用户自传反馈", t, "来自生命舱纠错")
-                AppGraph.autobiography.editSelfModel(narrative = t.take(400))
+                appRuntime.autobiography.markCorrection("用户自传反馈", t, "来自生命舱纠错")
+                appRuntime.autobiography.editSelfModel(narrative = t.take(400))
             }
             refreshAutobiography()
             appendShadow("📝 已写入自传纠错/自我模型：${t.take(60)}")
@@ -7583,11 +7587,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     /** 遗忘最近一条自传片段：仅软标记并移出检索/叙事，不删除原始灵魂事件。 */
     fun forgetLatestAutobiographyEpisode() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val ep = AppGraph.autobiography.episodes().lastOrNull()
+            val ep = appRuntime.autobiography.episodes().lastOrNull()
             if (ep != null) {
-                AppGraph.autobiography.forgetEpisode(ep.id)
+                appRuntime.autobiography.forgetEpisode(ep.id)
                 appendShadow("🧹 已从自传中遗忘片段：${ep.title.take(40)}（原始事件审计保留）")
             } else {
                 appendShadow("· 自传暂无可遗忘片段。")
@@ -7630,11 +7634,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             val briefing = withContext(Dispatchers.Default) {
                 runCatching {
                     val named = councilNamedSeats
-                    if (AppGraph.ready) {
-                        AppGraph.living.conveneCouncil(
+                    if (appRuntime.ready) {
+                        appRuntime.living.conveneCouncil(
                             q,
                             namedSeats = named,
-                            persona = AppGraph.autobiography.selfModel()
+                            persona = appRuntime.autobiography.selfModel()
                         )
                     } else {
                         com.shadow.allthings.living.DoctorCouncilEngine().convene(q, namedSeats = named)
@@ -7736,20 +7740,20 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun saveSoulNow() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val ok = AppGraph.soulStore.save(AppGraph.living.soul.snapshot())
-            soulPersistNote = if (ok) "已落盘 #${AppGraph.soulStore.lastSavedAt()}" else "落盘失败：${AppGraph.soulStore.lastError()}"
-            appendShadow(if (ok) "💾 数字生命灵魂已落盘保存。" else "⚠️ 灵魂落盘失败：${AppGraph.soulStore.lastError()}")
+            val ok = appRuntime.soulStore.save(appRuntime.living.soul.snapshot())
+            soulPersistNote = if (ok) "已落盘 #${appRuntime.soulStore.lastSavedAt()}" else "落盘失败：${appRuntime.soulStore.lastError()}"
+            appendShadow(if (ok) "💾 数字生命灵魂已落盘保存。" else "⚠️ 灵魂落盘失败：${appRuntime.soulStore.lastError()}")
         }
     }
 
     fun runLivingMetabolism() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             busyLabel = "知识代谢中…"
             val report = withContext(Dispatchers.IO) {
-                runCatching { AppGraph.living.metabolizeRecent() }.getOrNull()
+                runCatching { appRuntime.living.metabolizeRecent() }.getOrNull()
             }
             busyLabel = null
             if (report == null) {
@@ -7765,7 +7769,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun toggleSoulSync() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch(Dispatchers.IO) {
             val current = soulLanSync
             if (current != null && current.isRunning()) {
@@ -7777,7 +7781,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 }
                 return@launch
             }
-            val code = AppGraph.settings.soulSyncCode.trim()
+            val code = appRuntime.settings.soulSyncCode.trim()
             if (code.isBlank()) {
                 withContext(Dispatchers.Main.immediate) {
                     soulSyncStatus = "口令为空"
@@ -7786,14 +7790,14 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 return@launch
             }
             val sync = com.shadow.allthings.living.SoulLanSync(
-                node = AppGraph.living.sync,
-                passphraseProvider = { AppGraph.settings.soulSyncCode }
+                node = appRuntime.living.sync,
+                passphraseProvider = { appRuntime.settings.soulSyncCode }
             )
             val result = sync.start()
             if (result.isSuccess) {
                 soulLanSync = sync
-                runCatching { AppGraph.living.attachPeerSync(sync) }
-                runCatching { AppGraph.living.sync.put("soul.name", AppGraph.living.soul.identity.name) }
+                runCatching { appRuntime.living.attachPeerSync(sync) }
+                runCatching { appRuntime.living.sync.put("soul.name", appRuntime.living.soul.identity.name) }
                 withContext(Dispatchers.Main.immediate) {
                     soulSyncStatus = "运行中 · 端口 ${sync.boundPort()} · 口令两端需一致"
                     appendShadow("🌐 ${result.getOrNull()}")
@@ -7870,9 +7874,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     private var debugLastRevision by mutableStateOf(0L)
 
     fun refreshDebugBridge() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            val snap = AppGraph.debugBridge.snapshot()
+            val snap = appRuntime.debugBridge.snapshot()
             debugActive = snap.active
             debugLink = snap.link
             debugKey = if (snap.active) snap.key else ""
@@ -7888,7 +7892,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 debugTicker?.cancel()
                 debugTicker = null
             }
-            val cfg = AppGraph.liveConfig.current()
+            val cfg = appRuntime.liveConfig.current()
             if (cfg.revision != debugLastRevision) {
                 debugLastRevision = cfg.revision
                 if (cfg.revision > 0L) {
@@ -7911,27 +7915,27 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun generateDebugChannel() {
-        if (!AppGraph.ready) {
+        if (!appRuntime.ready) {
             appendShadow("⚠️ 应用尚未完成初始化，无法生成调试通道。")
             return
         }
         viewModelScope.launch {
             val relay = runCatching {
-                val host = AppGraph.settings.debugRelayHost.trim()
-                val port = AppGraph.settings.debugRelayPort
+                val host = appRuntime.settings.debugRelayHost.trim()
+                val port = appRuntime.settings.debugRelayPort
                 if (host.isNotBlank() && port in 1..65535) {
                     com.shadow.allthings.debug.DebugRelayConfig(
-                        host, port, AppGraph.settings.debugRelayPublicUrl
+                        host, port, appRuntime.settings.debugRelayPublicUrl
                     )
                 } else null
             }.getOrNull()
             val publicRelay = if (relay == null) {
-                val base = AppGraph.settings.debugRelayPublicUrl.trim()
+                val base = appRuntime.settings.debugRelayPublicUrl.trim()
                     .ifBlank { com.shadow.allthings.debug.ShadowDebugRelayDefaults.PUBLIC_BASE_URL }
                 com.shadow.allthings.debug.PublicDebugRelayConfig(base)
             } else null
             val started = withContext(Dispatchers.IO) {
-                runCatching { AppGraph.debugBridge.start(relay, publicRelay) }.getOrElse { Result.failure(it) }
+                runCatching { appRuntime.debugBridge.start(relay, publicRelay) }.getOrElse { Result.failure(it) }
             }
             started.onSuccess { card ->
                 debugCardVisible = true
@@ -7957,8 +7961,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun copyDebugCard() {
-        if (!AppGraph.ready) return
-        val card = runCatching { AppGraph.debugBridge.card() }.getOrNull()
+        if (!appRuntime.ready) return
+        val card = runCatching { appRuntime.debugBridge.card() }.getOrNull()
         if (card == null) {
             appendShadow("⚠️ 调试通道已失效，请重新点击【一键生成调试通道与钥匙】。")
             refreshDebugBridge()
@@ -7972,9 +7976,9 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun revokeDebugChannel() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.debugBridge.revoke("用户点击立即吊销并断开")
+            appRuntime.debugBridge.revoke("用户点击立即吊销并断开")
         }
         debugCardVisible = false
         refreshDebugBridge()
@@ -7985,10 +7989,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         com.shadow.allthings.voice.RealtimeHumanDialogEngine().apply {
             askLocalBrain = { resolved, _ ->
                 // 100% 纯本地闭环：只调用本地博士大脑，不接任何外部云端/协议插槽
-                runCatching { AppGraph.brain.reply(resolved).text }.getOrNull()?.takeIf { it.isNotBlank() }
+                runCatching { appRuntime.brain.reply(resolved).text }.getOrNull()?.takeIf { it.isNotBlank() }
             }
             onSpeak = { plan -> speakAsDigital(plan.styledText) }
-            onStopSpeaking = { runCatching { AppGraph.voice.stopSpeaking() } }
+            onStopSpeaking = { runCatching { appRuntime.voice.stopSpeaking() } }
         }
     }
 
@@ -7996,8 +8000,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val app = getApplication<android.app.Application>()
         com.shadow.allthings.voice.AutonomousVoiceCallAgent(
             ui = com.shadow.allthings.voice.AndroidCallUiBridge(app),
-            speak = { text -> runCatching { AppGraph.voice.speak(text, AppGraph.settings) } },
-            stopSpeaking = { runCatching { AppGraph.voice.stopSpeaking() } },
+            speak = { text -> runCatching { appRuntime.voice.speak(text, appRuntime.settings) } },
+            stopSpeaking = { runCatching { appRuntime.voice.stopSpeaking() } },
             onStateChanged = {
                 viewModelScope.launch(Dispatchers.Main.immediate) { callUiTick++ }
             },
@@ -8014,7 +8018,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                     com.shadow.allthings.voice.AgileTacticalBrain.Input(q, source = "call"),
                     busy = false
                 )
-                val localReply = runCatching { AppGraph.brain.reply(callDecision.effectiveText).text }.getOrNull()
+                val localReply = runCatching { appRuntime.brain.reply(callDecision.effectiveText).text }.getOrNull()
                     ?.takeIf { it.isNotBlank() } ?: "我记下了，稍后请机主本人和您确认。"
                 tacticalBrain.styleReply(localReply, callDecision.mode)
             }
@@ -8073,7 +8077,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         val actions = visualCardToActions(card)
         val desc = "手势示教（${card.packageName}）· ${card.steps.size} 步 · 锚定泛化=${card.generalized}"
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-            AppGraph.memory.saveSkill(
+            appRuntime.memory.saveSkill(
                 card.name,
                 desc,
                 card.anchors.take(8),
@@ -8178,10 +8182,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             appendShadow("📄 本地直读完成：${res.title}\n${res.summary}\n正在送入博士大脑…")
             val prompt = com.shadow.allthings.documents.NativeDocumentReader.buildBrainPrompt(res)
             val reply = withContext(Dispatchers.IO) {
-                runCatching { AppGraph.brain.reply(prompt).text }.getOrNull()
+                runCatching { appRuntime.brain.reply(prompt).text }.getOrNull()
             }?.takeIf { it.isNotBlank() } ?: "已读入 ${res.text.length} 字，但博士本地大脑暂时没有生成摘要。"
             appendShadow("🧠 博士文档解读：\n${reply.take(1600)}")
-            if (AppGraph.ready) runCatching { speakAsDigital(reply.take(420)) }
+            if (appRuntime.ready) runCatching { speakAsDigital(reply.take(420)) }
         }
     }
 
@@ -8200,11 +8204,11 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             busyLabel = "博士正在基于文档回答…"
             val prompt = com.shadow.allthings.documents.NativeDocumentReader.buildBrainPrompt(res, question)
             val reply = withContext(Dispatchers.IO) {
-                runCatching { AppGraph.brain.reply(prompt).text }.getOrNull()
+                runCatching { appRuntime.brain.reply(prompt).text }.getOrNull()
             }?.takeIf { it.isNotBlank() } ?: "没能从本地大脑得到回答。"
             busyLabel = null
             appendShadow("🧠 基于《${res.title}》回答：\n${reply.take(1600)}")
-            if (AppGraph.ready) runCatching { speakAsDigital(reply.take(420)) }
+            if (appRuntime.ready) runCatching { speakAsDigital(reply.take(420)) }
         }
     }
 
@@ -8253,7 +8257,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
      * 累计 ≥2 次同结构演示时自动 Diff 归纳参数变量/循环并生成可执行技能卡。
      */
     private fun persistDemoAndSynthesize(draft: com.shadow.allthings.automation.SkillRecorder.Draft): String? {
-        if (!AppGraph.ready || draft.trace.isEmpty()) return null
+        if (!appRuntime.ready || draft.trace.isEmpty()) return null
         val file = File(getApplication<android.app.Application>().filesDir, "skill_demos.json")
         val root = runCatching { org.json.JSONObject(file.readText()) }.getOrElse { org.json.JSONObject() }
         val arr = root.optJSONArray(draft.packageName) ?: org.json.JSONArray()
@@ -8289,7 +8293,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             "PBD 从 ${demos.size} 次演示自动归纳",
             demos
         ) ?: return null
-        AppGraph.memory.saveSkill(
+        appRuntime.memory.saveSkill(
             forged.name, forged.goal, forged.keywords,
             ActionCodec.encode(forged.steps), 0, 0, 0
         )
@@ -8297,7 +8301,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun synthesizeScript(goal: String) {        val target = goal.trim()
-        if (target.isBlank() || !AppGraph.ready) return
+        if (target.isBlank() || !appRuntime.ready) return
         val draft = com.shadow.allthings.script.ScriptSynthesizer.compose(target)
         if (draft == null) {
             appendShadow(
@@ -8325,15 +8329,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
                 busyLabel = null
                 return@launch
             }
-            val run = withContext(Dispatchers.IO) { AppGraph.sandbox.run(draft.code, draft.runtime) }
+            val run = withContext(Dispatchers.IO) { appRuntime.sandbox.run(draft.code, draft.runtime) }
             busyLabel = null
             appendShadow(
                 "🧩 模板合成（${draft.template} · ${draft.runtime}）\n${draft.explanation}\n\n" +
                     draft.code.take(600) + "\n\n—— 执行结果 ——\n" + run.display()
             )
             if (run.ok) {
-                AppGraph.memory.saveTool("模板·${draft.template}", draft.runtime, draft.code, draft.explanation)
-                AppGraph.memory.audit("template", "模板合成脚本", target.take(120))
+                appRuntime.memory.saveTool("模板·${draft.template}", draft.runtime, draft.code, draft.explanation)
+                appRuntime.memory.audit("template", "模板合成脚本", target.take(120))
                 refreshArsenal()
             }
         }
@@ -8356,12 +8360,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         private set
 
     fun applyRemoteTargets(mcpUrl: String, sshTarget: String, token: String) {
-        if (!AppGraph.ready) return
-        AppGraph.settings.remoteMcpUrl = mcpUrl
-        AppGraph.settings.remoteSshTarget = sshTarget
-        if (token.isNotBlank()) AppGraph.settings.remoteMcpToken = token
-        remoteMcpUrl = AppGraph.settings.remoteMcpUrl
-        remoteSshTarget = AppGraph.settings.remoteSshTarget
+        if (!appRuntime.ready) return
+        appRuntime.settings.remoteMcpUrl = mcpUrl
+        appRuntime.settings.remoteSshTarget = sshTarget
+        if (token.isNotBlank()) appRuntime.settings.remoteMcpToken = token
+        remoteMcpUrl = appRuntime.settings.remoteMcpUrl
+        remoteSshTarget = appRuntime.settings.remoteSshTarget
         remoteNote = when {
             remoteMcpUrl.isNotBlank() -> "远程 MCP 下发目标已配置：$remoteMcpUrl"
             remoteSshTarget.isNotBlank() -> "远程 SSH 下发目标已配置：$remoteSshTarget"
@@ -8371,15 +8375,15 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     fun useHumanMotion(value: Boolean) {
         humanMotion = value
-        if (AppGraph.ready) {
-            AppGraph.settings.humanMotion = value
+        if (appRuntime.ready) {
+            appRuntime.settings.humanMotion = value
             AccessibilityBridge.humanMotion = value
         }
     }
 
     fun useImeClipboard(value: Boolean) {
         imeClipboardWatch = value
-        if (AppGraph.ready) AppGraph.settings.imeClipboardWatch = value
+        if (appRuntime.ready) appRuntime.settings.imeClipboardWatch = value
     }
 
     fun refreshMcp() {
@@ -8390,27 +8394,27 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun toggleMcp() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         if (com.shadow.allthings.mcp.McpServer.isRunning) {
             com.shadow.allthings.mcp.McpServer.stop()
             refreshMcp()
             appendShadow("🛰 MCP 服务已停止。")
             return
         }
-        val token = AppGraph.settings.mcpToken.ifBlank {
+        val token = appRuntime.settings.mcpToken.ifBlank {
             java.security.SecureRandom().let { rnd ->
                 ByteArray(18).also { rnd.nextBytes(it) }
                     .joinToString("") { "%02x".format(it) }
-            }.also { AppGraph.settings.mcpToken = it }
+            }.also { appRuntime.settings.mcpToken = it }
         }
-        val port = AppGraph.settings.mcpPort
+        val port = appRuntime.settings.mcpPort
         com.shadow.allthings.mcp.McpServer.start(port, token)
             .onSuccess {
                 // 计费墙随 MCP 一起恢复（配置里开启过才挂）
-                if (AppGraph.settings.x402Enabled) {
+                if (appRuntime.settings.x402Enabled) {
                     com.shadow.allthings.mcp.McpServer.paywall = com.shadow.allthings.mcp.McpServer.Paywall(
-                        price = com.shadow.allthings.mcp.X402.normalizeAmount(AppGraph.settings.x402Price),
-                        wallet = AppGraph.settings.x402Wallet,
+                        price = com.shadow.allthings.mcp.X402.normalizeAmount(appRuntime.settings.x402Price),
+                        wallet = appRuntime.settings.x402Wallet,
                         resource = "mcp://${port}/tools"
                     )
                 }
@@ -8428,8 +8432,8 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         private set
 
     fun useDistillAuto(value: Boolean) {
-        if (!AppGraph.ready) return
-        AppGraph.settings.distillAutoEnabled = value
+        if (!appRuntime.ready) return
+        appRuntime.settings.distillAutoEnabled = value
         com.shadow.allthings.knowledge.AutoDistiller.schedule(getApplication(), value)
         distillAutoOn = value
         distillAutoNote = if (value)
@@ -8438,7 +8442,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun runDistillNow() {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         viewModelScope.launch {
             distillBusy = true
             distillAutoNote = "正在跑一轮自动蒸馏（忽略充电条件）…"
@@ -8590,14 +8594,14 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         )
         multiNote = result.detail
         refreshInstancesOnly()
-        if (result.ok) com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.audit("多开虚拟屏", result.detail) }
+        if (result.ok) com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit("多开虚拟屏", result.detail) }
     }
 
     fun closeAllMultiInstances() {
         com.shadow.allthings.game.MultiDisplayController.releaseAll()
         refreshInstancesOnly()
         multiNote = "已释放全部虚拟屏，显存与解码器归还系统。"
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.audit("多开虚拟屏", multiNote) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit("多开虚拟屏", multiNote) }
     }
 
     fun requestShizuku() {
@@ -8609,7 +8613,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     fun launchMultiPackage(name: String) {
         val result = com.shadow.allthings.game.MultiDisplayController.launchOnDisplay(name, multiPackage)
         multiNote = result.detail
-        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { AppGraph.memory.audit("多开投放", result.detail) }
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.memory.audit("多开投放", result.detail) }
     }
 
     /** 只读镜像模式不再需要重灌；保留兼容入口只刷新视图。 */
@@ -8874,7 +8878,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
             ffmpegBusy = false
             ffmpegOutputPath = result.output?.absolutePath.orEmpty()
             ffmpegResult = (if (result.ok) "✅ " else "❌ ") + result.detail
-            AppGraph.memory.audit("ffmpeg", ffmpegModeLabel(), result.detail.take(180))
+            appRuntime.memory.audit("ffmpeg", ffmpegModeLabel(), result.detail.take(180))
         }
     }
 
@@ -8891,7 +8895,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     private val fallbackRos2Client = com.shadow.allthings.link.RosbridgeClient()
     private val ros2Client: com.shadow.allthings.link.RosbridgeClient
-        get() = if (AppGraph.ready) AppGraph.ros2 ?: fallbackRos2Client else fallbackRos2Client
+        get() = if (appRuntime.ready) appRuntime.ros2 ?: fallbackRos2Client else fallbackRos2Client
     private var ros2Listening = false
 
     fun refreshTailscale() {
@@ -8902,7 +8906,7 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     fun connectRos2(url: String) {
         ros2Url = url
-        if (AppGraph.ready && url.isNotBlank()) AppGraph.settings.ros2Url = url
+        if (appRuntime.ready && url.isNotBlank()) appRuntime.settings.ros2Url = url
         val result = ros2Client.connect(url) { text ->
             viewModelScope.launch {
                 ros2Status = "收到消息：${text.take(200)}"
@@ -8962,12 +8966,12 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     }
 
     fun useX402(enabled: Boolean, price: String, wallet: String) {
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         val normalized = com.shadow.allthings.mcp.X402.normalizeAmount(price)
-        AppGraph.settings.x402Enabled = enabled
-        AppGraph.settings.x402Price = normalized
-        if (wallet.isNotBlank() && wallet.trim() != AppGraph.settings.x402Wallet) AppGraph.settings.x402Wallet = wallet.trim()
-        val effectiveWallet = wallet.trim().ifBlank { AppGraph.settings.x402Wallet }
+        appRuntime.settings.x402Enabled = enabled
+        appRuntime.settings.x402Price = normalized
+        if (wallet.isNotBlank() && wallet.trim() != appRuntime.settings.x402Wallet) appRuntime.settings.x402Wallet = wallet.trim()
+        val effectiveWallet = wallet.trim().ifBlank { appRuntime.settings.x402Wallet }
         x402Price = normalized
         x402Wallet = effectiveWallet
         com.shadow.allthings.mcp.McpServer.paywall = if (enabled) {
@@ -8988,10 +8992,10 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
 
     fun switchPage(target: Page) {
         page = target
-        if (!AppGraph.ready) return
+        if (!appRuntime.ready) return
         if (target == Page.KNOWLEDGE) reloadKb()
         if (target == Page.ARSENAL) refreshArsenal()
-        if (target == Page.LINK) devices = AppGraph.devices.all()
+        if (target == Page.LINK) devices = appRuntime.devices.all()
     }
 
     /**

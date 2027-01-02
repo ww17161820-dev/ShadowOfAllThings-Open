@@ -70,10 +70,10 @@ class PerformanceRewriteGuardTest {
         )
         val append = between(vm, "private fun appendShadow(text: String) {", "fun executeScript")
         assertTrue("appendShadow 必须走异步持久化", append.contains("chatPersist.launch"))
-        assertTrue("落库动作必须保留", append.contains("AppGraph.chats.append(ChatMessage.ROLE_SHADOW, text)"))
+        assertTrue("落库动作必须保留", append.contains("appRuntime.chats.append(ChatMessage.ROLE_SHADOW, text)"))
         // 同步写库的裸调用不能出现在协程块之外
         val beforeLaunch = append.substringBefore("chatPersist.launch")
-        assertFalse("appendShadow 在派发之前不允许同步写库", beforeLaunch.contains("AppGraph.chats.append"))
+        assertFalse("appendShadow 在派发之前不允许同步写库", beforeLaunch.contains("appRuntime.chats.append"))
     }
 
     @Test

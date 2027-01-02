@@ -50,7 +50,7 @@ def main() -> int:
     if not re.search(r"fun onConsciousnessTap\(\)\s*=\s*toggleListening\(\)", vm):
         issues.append("onConsciousnessTap 未复用真实语音入口 toggleListening")
     toggle = block(vm, "fun toggleListening()", "fun speakLast()")
-    for token in ("VoiceStreamBridge.beginTurn()", "AppGraph.asr.startListening()", "voiceListening = nativeOk || systemOk"):
+    for token in ("VoiceStreamBridge.beginTurn()", "appRuntime.asr.startListening()", "voiceListening = nativeOk || systemOk"):
         if token not in toggle:
             issues.append(f"语音指令入口缺少真启动：{token}")
     accept = block(vm, "fun acceptVoiceText(", "fun toggleListening()")

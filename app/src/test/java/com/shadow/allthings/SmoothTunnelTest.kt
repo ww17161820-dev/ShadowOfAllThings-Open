@@ -60,8 +60,8 @@ class SmoothTunnelTest {
 
     @Test
     fun ui_startup_race_no_longer_logs_uninitialized_errors() {
-        assertTrue(src("ui/ShadowViewModel.kt").contains("fun refreshVitals() {\n        if (!AppGraph.ready) return"))
-        assertTrue(src("ui/ShadowViewModel.kt").contains("if (AppGraph.ready) resourceNote = AppGraph.guard.currentPolicy().note"))
+        assertTrue(src("ui/ShadowViewModel.kt").contains("fun refreshVitals() {\n        if (!appRuntime.ready) return"))
+        assertTrue(src("ui/ShadowViewModel.kt").contains("if (appRuntime.ready) resourceNote = appRuntime.guard.currentPolicy().note"))
         // 极简首页不再在页面层直接读 AppGraph.world，冷启动守卫集中在 ViewModel
         assertFalse(src("ui/pages/SubjectScreen.kt").contains("AppGraph.world.graphSnapshot"))
     }

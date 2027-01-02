@@ -1,0 +1,74 @@
+package com.shadow.allthings
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * 批次 F3：依赖注入收口守卫。
+ *
+ * 目标：UI 层（ShadowViewModel）彻底切断对 `AppGraph` 静态单例的编译期依赖，
+ * 改为构造注入 `ShadowRuntime`；后续逐域把 `ShadowRuntime` 的转发替换为 Hilt 直接构建，
+ * 直到 `AppGraph` 整体退场。本测试卡住"不得回流"的底线。
+ */
+class ShadowRuntimeGuardTest {
+
+    private fun repoRoot(): File {
+        var d = File("").absoluteFile
+        while (!File(d, "settings.gradle.kts").isFile && d.parentFile != null) d = d.parentFile!!
+        return d
+    }
+
+    private fun read(rel: String): String = File(repoRoot(), rel).readText(Charsets.UTF_8)
+
+    private fun runtime(): String = read("app/src/main/java/com/shadow/allthings/core/ShadowRuntime.kt")
+
+    private fun vm(): String = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+
+    @Test
+    fun `ShadowRuntime 必须是 Hilt 单例构造注入容器`() {
+        val rt = runtime()
+        assertTrue("必须是 @Singleton", rt.contains("@Singleton"))
+        assertTrue("必须走构造注入", rt.contains("@Inject constructor("))
+        assertTrue("必须由 Hilt 提供 ApplicationContext", rt.contains("@ApplicationContext val appContext: Context"))
+        assertFalse("容器自身不得声明可变字段（禁止 new 状态）", Regex("^\\s+var\\s", RegexOption.MULTILINE).containsMatchIn(rt))
+        assertFalse("容器不得持有 lateinit 状态", rt.contains("lateinit var"))
+    }
+
+    @Test
+    fun `ShadowViewModel 必须通过构造注入拿到 ShadowRuntime 且不再引用 AppGraph`() {
+        val src = vm()
+        assertTrue("构造参数必须注入 ShadowRuntime", src.contains("private val appRuntime: ShadowRuntime"))
+        assertTrue("必须 import ShadowRuntime", src.contains("import com.shadow.allthings.core.ShadowRuntime"))
+        assertFalse("ViewModel 不得再直接引用 AppGraph 静态单例", src.contains("AppGraph"))
+        assertTrue("必须保留 ready 守卫（冷启动未就绪时不访问 lateinit 依赖）", src.contains("appRuntime.ready"))
+        assertTrue("写入本机权重必须走容器事件方法", src.contains("appRuntime.setLocalGgufOverride("))
+    }
+
+    @Test
+    fun `ShadowDiModule 不再向全应用暴露 AppGraph 单例`() {
+        val di = read("app/src/main/java/com/shadow/allthings/core/ShadowDiModule.kt")
+        assertFalse("不得再提供 AppGraph 单例", di.contains("provideAppGraph"))
+        assertFalse("不得再 import AppGraph", di.contains("AppGraph ="))
+    }
+
+    @Test
+    fun `五个页面只读 UiState 不得直连注入容器或静态单例`() {
+        val pages = listOf("Subject", "Knowledge", "Link", "Arsenal", "Browser")
+        for (p in pages) {
+            val src = read("app/src/main/java/com/shadow/allthings/ui/pages/${p}Screen.kt")
+            assertFalse("$p 页面不得直连 ShadowRuntime", src.contains("ShadowRuntime"))
+            assertFalse("$p 页面不得直连 AppGraph", src.contains("AppGraph"))
+        }
+    }
+
+    @Test
+    fun `容器转发面只做单点转发且规模受控`() {
+        val rt = runtime()
+        val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()
+        assertTrue("转发成员应覆盖 ViewModel 现有依赖（实测 $forwarders）", forwarders >= 50)
+        assertTrue("注入上下文必须来自 Hilt 而非 AppGraph", rt.contains("@ApplicationContext val appContext"))
+        assertFalse("不得在容器内直接构造仓库", rt.contains("Repository("))
+    }
+}

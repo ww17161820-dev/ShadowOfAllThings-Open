@@ -59,7 +59,7 @@ class PermissionRequestSafetyTest {
     @Test
     fun anatomyPermissionButton_alwaysHandsPermissionsToActivity() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
-        val vm = ShadowViewModel(app)
+        val vm = ShadowViewModel(app, com.shadow.allthings.core.ShadowRuntime(app))
         var received: Array<String>? = null
         vm.requestPermissionBatch = { received = it }
         val count = vm.requestAllRuntimePermissionsOnce()
