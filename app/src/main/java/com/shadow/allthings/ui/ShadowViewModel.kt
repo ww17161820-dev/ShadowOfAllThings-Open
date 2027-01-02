@@ -157,6 +157,23 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 数字生命五件套 · 脑子/对话/眼睛/手脚/身体 ----------
     private val digitalLife = DigitalLifeController()
+
+    /**
+     * 批次 E：按 feature 边界拆 ViewModel 第一步——连接页（Link）专属状态控制器。
+     * 连接页 14 项读取状态与全部引擎交互（探活 / 扫描 / HA / Tailscale / ROS2）迁出本类，
+     * ViewModel 只保留 LinkActions 契约转发、跨页 hub 口径与数字生命回调。
+     */
+    private val linkController: com.shadow.allthings.ui.controllers.LinkPageController by lazy {
+        com.shadow.allthings.ui.controllers.LinkPageController(
+            scope = viewModelScope,
+            runtime = { appRuntime },
+            onShadow = { appendShadow(it) },
+            onBusy = { busyLabel = it },
+            onDigitalLife = { ok, detail, verified ->
+                if (digitalLife.finishIfActive(ok, detail, verified) != null) syncDigitalLife()
+            }
+        )
+    }
     private val verifiedActionLoop = VerifiedActionLoop()
     private var digitalSpeakSeq = 0
     var digitalTask by mutableStateOf<DigitalTask?>(null)
@@ -1605,26 +1622,7 @@ class ShadowViewModel @Inject constructor(
      * 设备发现、协议探活、HA/ROS2/Tailscale 全部汇总，页面只读它。
      */
     val linkUiState: LinkUiState by derivedStateOf {
-        val h = hub
-        LinkUiState(
-            devices = devices,
-            scanning = scanning,
-            manualAddress = manualAddress,
-            linkProbes = linkProbes,
-            haUrl = haUrl,
-            haToken = haToken,
-            haEntities = haEntities,
-            haStatus = haStatus,
-            haBusy = haBusy,
-            mdnsBusy = mdnsBusy,
-            tailscaleAvailable = tailscaleAvailable,
-            tailscaleNote = tailscaleNote,
-            ros2Url = ros2Url,
-            ros2Status = ros2Status,
-            a11yGranted = h.a11yGranted,
-            taskBusy = h.task.busy,
-            skillTotal = h.skillTotal
-        )
+        linkController.uiState(hub)
     }
 
     /** 批次 F4：连接页动作契约实现——把页面指令转成既有指令链。 */
@@ -1634,7 +1632,7 @@ class ShadowViewModel @Inject constructor(
 
     /** 事件上行：手动地址输入变更（页面不再直接写状态）。 */
     override fun onManualAddressChange(value: String) {
-        manualAddress = value
+        linkController.onManualAddressChange(value)
     }
 
     // 武器库
@@ -1676,13 +1674,6 @@ class ShadowViewModel @Inject constructor(
     var toolResults by mutableStateOf<Map<Long, String>>(emptyMap())
         private set
     var arsenalTab by mutableStateOf(0)
-
-    // 连接
-    var devices by mutableStateOf<List<DeviceEntry>>(emptyList())
-        private set
-    var scanning by mutableStateOf(false)
-        private set
-    var manualAddress by mutableStateOf("")
 
     // 设置
     var voiceEnabled by mutableStateOf(true)
@@ -1928,20 +1919,6 @@ class ShadowViewModel @Inject constructor(
         private set
     private var gameJob: kotlinx.coroutines.Job? = null
 
-    // ---------- Home Assistant ----------
-    var haUrl by mutableStateOf("")
-        private set
-    var haToken by mutableStateOf("")
-        private set
-    var haEntities by mutableStateOf<List<HaEntity>>(emptyList())
-        private set
-    var haStatus by mutableStateOf("未连接")
-        private set
-    var haBusy by mutableStateOf(false)
-        private set
-    var mdnsBusy by mutableStateOf(false)
-        private set
-
     // ---------- 离线语音 ----------
     var asrReady by mutableStateOf(true)
         private set
@@ -1998,7 +1975,7 @@ class ShadowViewModel @Inject constructor(
             totalDisciplines = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
                 com.shadow.allthings.lab.UniversalDisciplineEngine.disciplines.size
             }.getOrDefault(118)
-            devices = appRuntime.devices.all()
+            linkController.loadInitial()
             network = appRuntime.network.state.value
             a11yReady = AccessibilityBridge.isReady()
             wasA11yReady = a11yReady
@@ -2010,8 +1987,7 @@ class ShadowViewModel @Inject constructor(
             swarmEnabled = appRuntime.settings.swarmEnabled
             autoLearn = appRuntime.settings.autoSkillLearn
             speechRate = appRuntime.settings.speechRate
-            haUrl = appRuntime.settings.haBaseUrl
-            haToken = appRuntime.settings.haToken
+            linkController.loadHaFromSettings()
             preferOfflineModel = appRuntime.settings.preferOfflineModel
             remoteMcpUrl = appRuntime.settings.remoteMcpUrl
             remoteSshTarget = appRuntime.settings.remoteSshTarget
@@ -2022,7 +1998,6 @@ class ShadowViewModel @Inject constructor(
             voiceEngineStatus = appRuntime.asr.status()
             loadAvatar()
             distillAutoOn = appRuntime.settings.distillAutoEnabled
-            ros2Url = appRuntime.settings.ros2Url
             x402Price = appRuntime.settings.x402Price
             x402Wallet = appRuntime.settings.x402Wallet
             com.shadow.allthings.vision.OcrEngine.setLexicon(
@@ -2118,15 +2093,10 @@ class ShadowViewModel @Inject constructor(
             }
 
             appRuntime.haSocket.onStatus = { _, message ->
-                viewModelScope.launch { haStatus = message }
+                viewModelScope.launch { linkController.onHaStatus(message) }
             }
             appRuntime.haSocket.onEntityState = { entity ->
-                viewModelScope.launch {
-                    haEntities = haEntities.map {
-                        if (it.entityId == entity.entityId) entity.copy(name = it.name) else it
-                    }
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.sensing.EnvOmniHub.observeHa(listOf(entity)) }
-                }
+                viewModelScope.launch { linkController.onEntityState(entity) }
             }
 
             viewModelScope.launch {
@@ -2195,7 +2165,7 @@ class ShadowViewModel @Inject constructor(
         appRuntime.network.refresh()
         if (appRuntime.ready) resourceNote = appRuntime.guard.currentPolicy().note
         ghostPipOn = com.shadow.allthings.vision.GhostPipService.isRunning
-        if (devices.isEmpty()) devices = appRuntime.devices.all()
+        linkController.reloadDevicesIfEmpty()
         // 从系统授权页切回来：立刻刷新所有「绿灯」并衔接被权限打断的任务
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { refreshCtBridge() }
         val pending = pendingResume
@@ -4284,90 +4254,17 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 连接 ----------
 
-    /** 逐协议真探活结果：key = 协议 id，value = 真实连接结果（不是聚合绿灯）。 */
-    var linkProbes by mutableStateOf<Map<String, com.shadow.allthings.link.ProbeResult>>(emptyMap())
-        private set
-
     /** 对单个协议做真实 TCP/协议握手，禁止用「网络在线」冒充连通。 */
     override fun probeProtocol(protocolId: String, host: String, portText: String) {
-        if (!appRuntime.ready) return
-        val target = host.trim()
-        if (target.isBlank()) {
-            appendShadow("先在适配器里填目标 IP（例如 192.168.1.9），再点真探活。")
-            return
-        }
-        val defaultPort = when (protocolId) {
-            "ssh" -> 22
-            "mqtt" -> 1883
-            "rosbridge" -> 9090
-            "adb" -> 5555
-            "modbus" -> 502
-            "matter" -> 5540
-            else -> 5985
-        }
-        val port = portText.trim().toIntOrNull() ?: defaultPort
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                com.shadow.allthings.link.SocketProbe.probe(protocolId, target, port)
-            }
-            linkProbes = linkProbes + (protocolId to result)
-            appRuntime.memory.audit(
-                "probe", "真探活 $protocolId $target:$port",
-                (if (result.ok) "通" else "不通") + " · ${result.detail}"
-            )
-            appendShadow(
-                (if (result.ok) "🟢" else "🔴") + " $protocolId $target:$port：${result.detail}" +
-                    "（${result.latencyMs}ms）"
-            )
-        }
+        linkController.probeProtocol(protocolId, host, portText)
     }
 
     override fun scanLan() {
-        if (!appRuntime.ready) {
-            if (digitalLife.finishIfActive(false, "应用尚未就绪，无法扫描局域网") != null) syncDigitalLife()
-            return
-        }
-        if (scanning) {
-            if (digitalLife.finishIfActive(false, "局域网扫描正在进行中，请稍候") != null) syncDigitalLife()
-            return
-        }
-        scanning = true
-        com.shadow.allthings.core.GlobalUiActions.publishAdapterActive(true)
-        viewModelScope.launch {
-            val found = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.link.scanLan() }.getOrDefault(emptyList()) }
-            devices = appRuntime.devices.all()
-            scanning = false
-            com.shadow.allthings.core.GlobalUiActions.publishAdapterActive(false)
-            val ok = found.isNotEmpty()
-            val detail = if (ok) "局域网扫描完成：发现 ${found.size} 台设备" else "局域网扫描完成：未发现可回读设备"
-            if (digitalLife.finishIfActive(ok, detail, verified = true) != null) syncDigitalLife()
-            appendShadow(
-                if (found.isEmpty()) "局域网扫描完成：没发现可回读的设备。确认与目标在同一网段，或直接给我 IP。"
-                else "局域网扫描完成，发现 ${found.size} 台：\n" +
-                    found.joinToString("\n") { "· ${it.name} — ${it.address}（${it.state}）" }
-            )
-        }
+        linkController.scanLan()
     }
 
     override fun probe(address: String) {
-        val target = address.trim()
-        if (target.isBlank() || !appRuntime.ready) {
-            val reason = if (target.isBlank()) "未找到要探测的设备地址" else "应用尚未就绪，无法探测设备"
-            if (digitalLife.finishIfActive(false, reason) != null) syncDigitalLife()
-            return
-        }
-        viewModelScope.launch {
-            busyLabel = "连通性回读…"
-            val found = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.link.probe(target) }.getOrNull() }
-            busyLabel = null
-            devices = appRuntime.devices.all()
-            val detail = if (found == null) "$target 未回读到有效状态" else "已回读设备 ${found.name}"
-            if (digitalLife.finishIfActive(found != null, detail, verified = found != null) != null) syncDigitalLife()
-            appendShadow(
-                if (found == null) "❌ $target 未回读到有效状态（已记录，不假装连通）"
-                else "✅ ${found.name}\n地址：${found.address}\n类型：${found.kind}\n状态：${found.state}"
-            )
-        }
+        linkController.probe(address)
     }
 
     // ---------- 武器库 ----------
@@ -5837,94 +5734,27 @@ class ShadowViewModel @Inject constructor(
     // ---------- Home Assistant ----------
 
     override fun saveHa(url: String, token: String) {
-        if (!appRuntime.ready) return
-        appRuntime.settings.haBaseUrl = HomeAssistantClient.normalize(url)
-        if (token.isNotBlank()) appRuntime.settings.haToken = token
-        haUrl = appRuntime.settings.haBaseUrl
-        haToken = appRuntime.settings.haToken
-        connectHa()
+        linkController.saveHa(url, token)
     }
 
     fun connectHa() {
-        if (!appRuntime.ready) return
-        if (!appRuntime.ha.configured()) {
-            haStatus = "先填地址和长期访问令牌"
-            return
-        }
-        viewModelScope.launch {
-            haBusy = true
-            haStatus = "连接中…"
-            val ping = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.ha.ping() }.getOrNull() }
-            if (ping == null) {
-                haBusy = false
-                haStatus = "连接失败：地址不通或令牌无效"
-                return@launch
-            }
-            val states = withContext(Dispatchers.IO) { appRuntime.ha.states() }
-            haEntities = states
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.sensing.EnvOmniHub.observeHa(states) }
-            haStatus = "$ping · 实体 ${states.size} 个"
-            appRuntime.haSocket.start()
-            haBusy = false
-        }
+        linkController.connectHa()
     }
 
     override fun disconnectHa() {
-        if (!appRuntime.ready) return
-        appRuntime.haSocket.stop()
-        haEntities = emptyList()
-        haStatus = "已断开"
+        linkController.disconnectHa()
     }
 
     override fun toggleHa(entity: HaEntity) {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            haStatus = "下发控制：${entity.name}…"
-            val error = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.ha.toggle(entity) }.getOrNull() }
-            if (error != null) {
-                haStatus = "控制失败：$error"
-                return@launch
-            }
-            haStatus = "已执行：${entity.name} · ${entity.actionLabel()}"
-            val states = withContext(Dispatchers.IO) { com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { appRuntime.ha.states() }.getOrNull() }
-            if (!states.isNullOrEmpty()) {
-                haEntities = states
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { com.shadow.allthings.sensing.EnvOmniHub.observeHa(states) }
-            }
-        }
+        linkController.toggleHa(entity)
     }
 
     override fun runHaScene(entity: HaEntity) {
-        if (!appRuntime.ready) return
-        viewModelScope.launch {
-            val error = withContext(Dispatchers.IO) {
-                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
-                    appRuntime.ha.callService(entity.domain, "turn_on", entity.entityId)
-                }.getOrNull()
-            }
-            haStatus = if (error == null) "已执行：${entity.name}" else "执行失败：$error"
-        }
+        linkController.runHaScene(entity)
     }
 
     override fun discoverHa() {
-        if (!appRuntime.ready || mdnsBusy) return
-        mdnsBusy = true
-        haStatus = "mDNS 发现中（约 9 秒）…"
-        appRuntime.mdns.discover(
-            onFound = { found ->
-                viewModelScope.launch {
-                    haUrl = found.url
-                    appRuntime.settings.haBaseUrl = found.url
-                    haStatus = "发现「${found.name}」→ ${found.url}"
-                }
-            },
-            onDone = { message ->
-                viewModelScope.launch {
-                    mdnsBusy = false
-                    haStatus = message
-                }
-            }
-        )
+        linkController.discoverHa()
     }
 
     // ---------- v2.3.1 技能模板 JSON 导入导出（运行期自进化，免重打包） ----------
@@ -8960,63 +8790,24 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 硬件直连：Tailscale / ROS2 ----------
 
-    var tailscaleAvailable by mutableStateOf(false)
-        private set
-    var tailscaleNote by mutableStateOf("")
-        private set
-    var ros2Url by mutableStateOf("")
-        private set
-    var ros2Status by mutableStateOf("未连接")
-        private set
-
-    private val fallbackRos2Client = com.shadow.allthings.link.RosbridgeClient()
-    private val ros2Client: com.shadow.allthings.link.RosbridgeClient
-        get() = if (appRuntime.ready) appRuntime.ros2 ?: fallbackRos2Client else fallbackRos2Client
-    private var ros2Listening = false
-
     override fun refreshTailscale() {
-        val state = com.shadow.allthings.link.TailscaleProbe.probe()
-        tailscaleAvailable = state.available
-        tailscaleNote = state.note
+        linkController.refreshTailscale()
     }
 
     override fun connectRos2(url: String) {
-        ros2Url = url
-        if (appRuntime.ready && url.isNotBlank()) appRuntime.settings.ros2Url = url
-        val result = ros2Client.connect(url) { text ->
-            viewModelScope.launch {
-                ros2Status = "收到消息：${text.take(200)}"
-            }
-        }
-        ros2Status = result.getOrElse { it.message ?: "连接失败" }
-        if (ros2Listening) {
-            // 重连后恢复之前的订阅
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") { ros2Client.subscribe("/shadow/heartbeat", "std_msgs/String") }
-        }
-        appendShadow("🤖 ROS2：$ros2Status")
+        linkController.connectRos2(url)
     }
 
     override fun subscribeRos2(topic: String, type: String) {
-        ros2Client.subscribe(topic, type)
-            .onSuccess { ros2Status = it; appendShadow("🤖 $it") }
-            .onFailure { ros2Status = "订阅失败：${it.message}"; appendShadow("❌ $ros2Status") }
+        linkController.subscribeRos2(topic, type)
     }
 
     override fun publishRos2(topic: String, json: String) {
-        val message = com.shadow.allthings.link.RosbridgeClient.parseMessage(json)
-        if (message == null) {
-            ros2Status = "JSON 解析失败：请填合法对象，例如 {\"data\":\"hi\"}"
-            appendShadow("❌ ROS2：$ros2Status")
-            return
-        }
-        ros2Client.publish(topic, message)
-            .onSuccess { ros2Status = it; appendShadow("🤖 $it") }
-            .onFailure { ros2Status = "下发失败：${it.message}"; appendShadow("❌ $ros2Status") }
+        linkController.publishRos2(topic, json)
     }
 
     override fun disconnectRos2() {
-        ros2Client.disconnect()
-        ros2Status = "未连接"
+        linkController.disconnectRos2()
     }
 
     // ---------- x402 / AP2 计费协商 ----------
@@ -9071,7 +8862,7 @@ class ShadowViewModel @Inject constructor(
         if (!appRuntime.ready) return
         if (target == Page.KNOWLEDGE) reloadKb()
         if (target == Page.ARSENAL) refreshArsenal()
-        if (target == Page.LINK) devices = appRuntime.devices.all()
+        if (target == Page.LINK) linkController.loadDevices()
     }
 
     /**

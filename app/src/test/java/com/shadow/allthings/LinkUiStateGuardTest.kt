@@ -44,12 +44,7 @@ class LinkUiStateGuardTest {
         val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
         assertTrue("ViewModel 必须实现 feature 动作契约", vm.contains("AndroidViewModel(app), BrowserActions, LinkActions"))
         assertTrue("必须暴露 linkUiState", vm.contains("val linkUiState: LinkUiState by derivedStateOf"))
-        val block = vm.substringAfter("val linkUiState: LinkUiState by derivedStateOf").take(900)
-        assertTrue("必须汇总设备", block.contains("devices = devices"))
-        assertTrue("必须汇总协议探活", block.contains("linkProbes = linkProbes"))
-        assertTrue("必须从 hub 派生授权口径", block.contains("a11yGranted = h.a11yGranted"))
-        assertTrue("必须从 hub 派生任务态", block.contains("taskBusy = h.task.busy"))
-        assertTrue("必须从 hub 派生技能总数", block.contains("skillTotal = h.skillTotal"))
+        assertTrue("UiState 必须由连接页控制器投影", vm.contains("linkController.uiState(hub)"))
         for (fn in listOf(
             "override fun onManualAddressChange(", "override fun probe(", "override fun scanLan()",
             "override fun onResume()", "override fun probeProtocol(", "override fun fillDebugInput(",
@@ -60,6 +55,50 @@ class LinkUiStateGuardTest {
         )) {
             assertTrue("动作必须由 ViewModel 实现：缺少 $fn", vm.contains(fn))
         }
+    }
+
+    @Test
+    fun `Link 页状态与引擎交互已按 feature 边界拆入独立控制器`() {
+        val vm = read("app/src/main/java/com/shadow/allthings/ui/ShadowViewModel.kt")
+        val ctrl = read("app/src/main/java/com/shadow/allthings/ui/controllers/LinkPageController.kt")
+        // 控制器持有该页全部读取状态并产出唯一不可变 UiState
+        assertTrue("控制器必须产出 LinkUiState", ctrl.contains("fun uiState(hub: GlobalUiStateHub.State): LinkUiState"))
+        for (field in listOf(
+            "devices = devices", "scanning = scanning", "manualAddress = manualAddress",
+            "linkProbes = linkProbes", "haUrl = haUrl", "haToken = haToken", "haEntities = haEntities",
+            "haStatus = haStatus", "haBusy = haBusy", "mdnsBusy = mdnsBusy",
+            "tailscaleAvailable = tailscaleAvailable", "tailscaleNote = tailscaleNote",
+            "ros2Url = ros2Url", "ros2Status = ros2Status",
+            "a11yGranted = hub.a11yGranted", "taskBusy = hub.task.busy", "skillTotal = hub.skillTotal"
+        )) {
+            assertTrue("控制器投影缺少 $field", ctrl.contains(field))
+        }
+        for (state in listOf(
+            "var devices by mutableStateOf", "var scanning by mutableStateOf",
+            "var manualAddress by mutableStateOf", "var linkProbes by mutableStateOf",
+            "private var haStatus by mutableStateOf", "private var haEntities by mutableStateOf",
+            "private var ros2Status by mutableStateOf", "private var tailscaleNote by mutableStateOf"
+        )) {
+            assertTrue("连接页状态必须由控制器持有：$state", ctrl.contains(state))
+        }
+        // 控制器承担全部引擎交互
+        for (op in listOf(
+            "runtime().link.scanLan()", "runtime().link.probe(", "SocketProbe.probe(",
+            "rt.ha.ping()", "rt.ha.states()", "rt.ha.toggle(entity)", "rt.ha.callService(",
+            "rt.mdns.discover(", "TailscaleProbe.probe()", "ros2Client.connect(", "RosbridgeClient.parseMessage("
+        )) {
+            assertTrue("引擎交互必须迁入控制器：$op", ctrl.contains(op))
+        }
+        // ViewModel 不再持有连接页读取状态
+        for (leftover in listOf(
+            "var devices by mutableStateOf", "var scanning by mutableStateOf",
+            "var linkProbes by mutableStateOf", "var haStatus by mutableStateOf",
+            "var haEntities by mutableStateOf", "var tailscaleAvailable by mutableStateOf",
+            "var ros2Status by mutableStateOf", "fallbackRos2Client"
+        )) {
+            assertFalse("ViewModel 不得再保留连接页状态：$leftover", vm.contains(leftover))
+        }
+        assertTrue("ViewModel 必须通过按页控制器转发", vm.contains("LinkPageController("))
     }
 
     @Test
