@@ -229,14 +229,19 @@ jobs:
           set -uo pipefail
           echo "=== 采样返回码 ==="
           cat /tmp/perf-out/perf-rc.txt || true
+          echo "=== 关键指标 ==="
+          for f in /tmp/perf-out/*.log; do
+            echo "--- $f"
+            grep -E "timeToInitialDisplayMs|frameDurationCpuMs|memoryRssAnonMaxKb|Baseline Profile|^OK \(|FAILURES|Tests run:" "$f" 2>/dev/null | head -60 || true
+          done
           OK=0
-          for pair in "BaselineProfileGenerator:Baseline Profile" "StartupBenchmark:StartupTimingMetric" "InteractionBenchmark:FrameTimingMetric"; do
+          for pair in "BaselineProfileGenerator:Baseline Profile" "StartupBenchmark:timeToInitialDisplayMs" "InteractionBenchmark:frameDurationCpuMs|memoryRssAnonMaxKb"; do
             CLS="${pair%%:*}"; KEY="${pair#*:}"
-            if grep -q "$KEY" "/tmp/perf-out/$CLS.log" 2>/dev/null && grep -q "rc=0" <<< "$(grep "^$CLS " /tmp/perf-out/perf-rc.txt || true)"; then
+            if grep -Eq "$KEY" "/tmp/perf-out/$CLS.log" 2>/dev/null && grep -q "rc=0" <<< "$(grep "^$CLS " /tmp/perf-out/perf-rc.txt || true)"; then
               echo "PASS $CLS"; OK=$((OK+1))
             else
               echo "FAIL/EMPTY $CLS"; tail -20 "/tmp/perf-out/$CLS.log" 2>/dev/null || true
             fi
           done
           echo "采样通过类数=$OK / 3"
-          [ "$OK" -gt 0 ] || { echo "三类采样均未产出结果"; exit 1; }
+          [ "$OK" -eq 3 ] || { echo "三类采样未全部产出可解析指标"; exit 1; }

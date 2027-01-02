@@ -71,4 +71,24 @@ BUILD SUCCESSFUL in 34s
 ./gradlew :benchmark:connectedBenchmarkAndroidTest
 ```
 
-说明：本沙箱无 KVM/模拟器，设备侧帧时间与启动数字需在已连接设备（或云端模拟器）上一次采集后回填本节；不伪造数字。
+说明：设备侧数字由云端 KVM 模拟器一次性采集回填，未采到的项保持空白，不伪造。
+
+### 实测回填（run #3 · `53316450049` · 公开仓 main @ `82ef048`）
+
+- 环境：GitHub Actions `ubuntu-latest` · KVM 硬件加速 · AVD `omni_perf`（android-30 x86_64）· release 包 + `profileable android:shell="true"`
+- 命令：`.github/workflows/perf-sample.yml`（仅 `workflow_dispatch`，一次性）
+- 产物：artifact `perf-sample-3`（含 perfetto trace、原始日志与设备侧 baseline-prof）
+
+| 类 | 结果 | 指标（真实采集值） |
+|---|---|---|
+| `BaselineProfileGenerator` | rc=0，1/1 通过（191.7s） | 设备侧产出 `BaselineProfileGenerator_generateBaselineProfile-baseline-prof.txt`（已随 artifact 上传） |
+| `StartupBenchmark` | rc=0，2/2 通过 | 冷启动 TTID median **754.2 ms**（min 677.6，stddev 72.5）；温启动 TTID median **116.4 ms**（min 49.6，max 221.2） |
+| `InteractionBenchmark` | rc=0，4/5 通过（`scrollList` 失败） | 内存 `memoryRssAnonMax` median **176,692 KB ≈ 172.5 MB**；`memoryHeapSizeMax` median **81,998 KB ≈ 80.1 MB**；`memoryRssFileMax` median **100,140 KB ≈ 97.8 MB** |
+
+未采到的项（诚实留空）：
+- 输入 / 发送 / 翻页三项的 `FrameTimingMetric` 数字：当次工作流只 `tail -40` 打印了日志尾部，被失败信息挤掉了，需要下次运行打印完整指标行后回填；
+- `scrollList` 失败原因：`IllegalStateException: Observed no renderthread slices in trace`（模拟器上列表没有触发重绘，非业务代码崩溃），4 个交互用例正常。
+
+顺带修掉一个**汇总口径 bug**：工作流原来用 `StartupTimingMetric` / `FrameTimingMetric` 去 grep 日志，但日志里打印的是实际指标名 `timeToInitialDisplayMs` / `frameDurationCpuMs`，导致三类全跑成功却误报「通过类数=1/3」（且旧口径 `OK>0` 就直接放行）。已改为按实际指标名匹配、打印关键指标行，并要求 `OK==3` 才通过。
+
+内存对照：日常运行内存目标 450–680 MB，本次 `memoryRssAnonMax` 172.5 MB（其中 Java 堆 80.1 MB），在目标线以内。
