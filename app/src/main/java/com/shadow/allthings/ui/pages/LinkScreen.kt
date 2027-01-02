@@ -69,6 +69,7 @@ fun LinkScreen(
     vm: ShadowViewModel,
     requireAuth: (String, String, (Boolean) -> Unit) -> Unit
 ) {
+    val ui = vm.linkUiState
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -81,19 +82,8 @@ fun LinkScreen(
         // 第 35 卡：设备连接清单（已连接设备映射为可交互的平面节点行）
         item {
             // 2.1.1 P0-1：只绑定真实设备/协议节点；没有设备时显示空态提示，绝不塞写死的假节点
-            val twinTargets = buildList {
-                vm.devices.take(12).forEach { d ->
-                    val label = d.name.ifBlank { d.address }.take(22)
-                    if (label.isNotBlank()) add(label to d.address)
-                }
-                vm.haUrl.takeIf { it.isNotBlank() }?.let {
-                    add("HA " + it.removePrefix("http://").removePrefix("https://").take(18) to it)
-                }
-                vm.ros2Url.takeIf { it.isNotBlank() }?.let {
-                    add("ROS2 " + it.take(18) to it)
-                }
-            }
-            val twinNodes = twinTargets.map { it.first }
+            val twinTargets = ui.twinTargets
+            val twinNodes = ui.twinNodes
             com.shadow.allthings.ui.components.MinimalStructureCard(
                 mode = com.shadow.allthings.spatial.Spatial3DMode.TWIN_SPACE,
                 title = "全设备神经 · 设备连接清单",
@@ -118,18 +108,18 @@ fun LinkScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (vm.hub.a11yGranted) "看屏已授权" else "看屏未授权",
-                    color = if (vm.hub.a11yGranted) ShadowGreen else ShadowAmber,
+                    if (ui.hub.a11yGranted) "看屏已授权" else "看屏未授权",
+                    color = if (ui.hub.a11yGranted) ShadowGreen else ShadowAmber,
                     fontSize = 9.5.sp
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (vm.hub.task.busy) "任务运行中" else "影子待命",
+                    if (ui.hub.task.busy) "任务运行中" else "影子待命",
                     color = ShadowMuted, fontSize = 9.5.sp
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "设备 ${vm.devices.size} · 技能 ${vm.hub.skillTotal}",
+                    "设备 ${ui.devices.size} · 技能 ${ui.hub.skillTotal}",
                     color = ShadowMuted, fontSize = 9.5.sp
                 )
             }
@@ -139,14 +129,14 @@ fun LinkScreen(
             GlassCard(accent = ShadowCyan) {
                 Column {
                     Text(
-                        "声呐拓扑雷达 · ${vm.devices.size} 个节点",
+                        "声呐拓扑雷达 · ${ui.devices.size} 个节点",
                         color = ShadowCyan, fontSize = 13.sp, fontWeight = FontWeight.Medium
                     )
                     Spacer(Modifier.height(6.dp))
-                    SonarRadar(vm.devices)
+                    SonarRadar(ui.devices)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (vm.devices.isEmpty()) "还没有节点：点「扫描局域网」把网段里的设备拉上来"
+                        if (ui.devices.isEmpty()) "还没有节点：点「扫描局域网」把网段里的设备拉上来"
                         else "光点=已发现设备，半径越大距离越远（按地址哈希分布，非真实测距）",
                         color = ShadowMuted, fontSize = 10.sp, lineHeight = 15.sp
                     )
@@ -162,9 +152,9 @@ fun LinkScreen(
 
         item { HomeAssistantCard(vm) }
 
-        if (vm.haEntities.isNotEmpty()) {
-            item { Text("HA 实体（${vm.haEntities.size}）", color = ShadowMuted, fontSize = 11.sp) }
-            items(vm.haEntities.take(120), key = { it.entityId }) { entity ->
+        if (ui.haEntities.isNotEmpty()) {
+            item { Text("HA 实体（${ui.haEntities.size}）", color = ShadowMuted, fontSize = 11.sp) }
+            items(ui.haEntities.take(120), key = { it.entityId }) { entity ->
                 GlassCard(accent = if (entity.active) ShadowGreen else ShadowMuted) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -204,8 +194,8 @@ fun LinkScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
-                    value = vm.manualAddress,
-                    onValueChange = { vm.manualAddress = it },
+                    value = ui.manualAddress,
+                    onValueChange = { vm.onManualAddressChange(it) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     placeholder = { Text("手动地址：192.168.1.10:8123", fontSize = 12.sp) },
@@ -219,20 +209,20 @@ fun LinkScreen(
                     )
                 )
                 ActionPill("探测", ShadowGreen) {
-                    vm.probe(vm.manualAddress)
+                    vm.probe(ui.manualAddress)
                 }
             }
         }
 
         item {
-            Text("已发现设备（${vm.devices.size}）", color = ShadowMuted, fontSize = 11.sp)
+            Text("已发现设备（${ui.devices.size}）", color = ShadowMuted, fontSize = 11.sp)
         }
 
-        if (vm.devices.isEmpty()) {
+        if (ui.devices.isEmpty()) {
             item { EmptyState("还没有设备。先扫描局域网，或手动填一个地址。") }
         }
 
-        items(vm.devices, key = { it.id }) { device ->
+        items(ui.devices, key = { it.id }) { device ->
             // 设备战术舱：切角边框描边 + 平面底色纯色，卡片内按钮与行为保持不变
             ArmorPanel(accent = ShadowCyan) {
                 Column {
@@ -370,6 +360,7 @@ private fun SonarRadar(devices: List<com.shadow.allthings.data.DeviceEntry>) {
 
 @Composable
 private fun UniversalAdapterCard(vm: ShadowViewModel) {
+    val ui = vm.linkUiState
     val clipboard = LocalClipboardManager.current
     GlassCard {
         Column {
@@ -389,7 +380,7 @@ private fun UniversalAdapterCard(vm: ShadowViewModel) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionPill(
-                    if (vm.scanning) "扫描中…" else "扫描局域网",
+                    if (ui.scanning) "扫描中…" else "扫描局域网",
                     ShadowCyan
                 ) { vm.scanLan() }
                 ActionPill("重读设备库", ShadowViolet) { vm.onResume() }
@@ -441,7 +432,7 @@ private fun UniversalAdapterCard(vm: ShadowViewModel) {
             )
             com.shadow.allthings.link.RemoteCommandTemplates.all.forEach { template ->
                 Spacer(Modifier.height(6.dp))
-                val probe = vm.linkProbes[template.id]
+                val probe = ui.linkProbes[template.id]
                 val lampColor = when {
                     probe == null -> ShadowMuted
                     probe.ok -> ShadowGreen
@@ -543,7 +534,8 @@ private fun PhysicalLinkCard(vm: ShadowViewModel) {
 
 @Composable
 private fun HardwareDirectCard(vm: ShadowViewModel) {
-    var ros2UrlInput by rememberSaveable(vm.ros2Url) { mutableStateOf(vm.ros2Url) }
+    val ui = vm.linkUiState
+    var ros2UrlInput by rememberSaveable(ui.ros2Url) { mutableStateOf(ui.ros2Url) }
     var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
     var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
     GlassCard(accent = ShadowAmber) {
@@ -554,8 +546,8 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
             )
             Spacer(Modifier.height(5.dp))
             Text(
-                vm.tailscaleNote.ifBlank { "点击下方探测 Tailscale 通道（100.64.0.0/10）" },
-                color = if (vm.tailscaleAvailable) ShadowGreen else ShadowMuted,
+                ui.tailscaleNote.ifBlank { "点击下方探测 Tailscale 通道（100.64.0.0/10）" },
+                color = if (ui.tailscaleAvailable) ShadowGreen else ShadowMuted,
                 fontSize = 10.5.sp, lineHeight = 16.sp
             )
             Spacer(Modifier.height(6.dp))
@@ -589,7 +581,7 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
                 ActionPill("断开", ShadowMuted) { vm.disconnectRos2() }
             }
             Spacer(Modifier.height(4.dp))
-            Text(vm.ros2Status, color = ShadowMuted, fontSize = 10.5.sp)
+            Text(ui.ros2Status, color = ShadowMuted, fontSize = 10.5.sp)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = ros2Topic,
@@ -635,8 +627,9 @@ private fun HardwareDirectCard(vm: ShadowViewModel) {
 
 @Composable
 private fun HomeAssistantCard(vm: ShadowViewModel) {
-    var haUrlInput by rememberSaveable(vm.haUrl) { mutableStateOf(vm.haUrl) }
-    var haTokenInput by rememberSaveable(vm.haToken) { mutableStateOf(vm.haToken) }
+    val ui = vm.linkUiState
+    var haUrlInput by rememberSaveable(ui.haUrl) { mutableStateOf(ui.haUrl) }
+    var haTokenInput by rememberSaveable(ui.haToken) { mutableStateOf(ui.haToken) }
     GlassCard(accent = ShadowViolet) {
         Column {
             Text(
@@ -686,15 +679,15 @@ private fun HomeAssistantCard(vm: ShadowViewModel) {
                 ActionPill("保存并连接", ShadowGreen) {
                     vm.saveHa(haUrlInput, haTokenInput)
                 }
-                ActionPill(if (vm.mdnsBusy) "发现中…" else "mDNS 发现", ShadowCyan) {
+                ActionPill(if (ui.mdnsBusy) "发现中…" else "mDNS 发现", ShadowCyan) {
                     vm.discoverHa()
                 }
                 ActionPill("断开", ShadowMuted) { vm.disconnectHa() }
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                vm.haStatus,
-                color = if (vm.haBusy) ShadowAmber else ShadowMuted,
+                ui.haStatus,
+                color = if (ui.haBusy) ShadowAmber else ShadowMuted,
                 fontSize = 10.5.sp
             )
         }

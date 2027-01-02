@@ -85,6 +85,7 @@ private const val PREF = "shadow_browser"
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun BrowserScreen(vm: ShadowViewModel) {
+    val ui = vm.browserUiState
     val ctx = LocalContext.current
     var progress by remember { mutableIntStateOf(0) }
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -212,18 +213,18 @@ fun BrowserScreen(vm: ShadowViewModel) {
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
             Text(
-                if (vm.hub.a11yGranted) "看屏已授权" else "看屏未授权",
-                color = if (vm.hub.a11yGranted) ShadowGreen else ShadowAmber,
+                if (ui.a11yGranted) "看屏已授权" else "看屏未授权",
+                color = if (ui.a11yGranted) ShadowGreen else ShadowAmber,
                 fontSize = 9.5.sp
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (vm.hub.task.busy) "任务运行中：${vm.hub.task.label.take(16)}" else "影子待命",
+                if (ui.taskBusy) "任务运行中：${ui.taskLabel.take(16)}" else "影子待命",
                 color = ShadowMuted, fontSize = 9.5.sp
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "全库 ${vm.hub.knowledgeTotal} 条",
+                "全库 ${ui.knowledgeTotal} 条",
                 color = ShadowMuted, fontSize = 9.5.sp
             )
         }
@@ -469,7 +470,7 @@ fun BrowserScreen(vm: ShadowViewModel) {
                 )
             }
 
-            if (!vm.network.online) {
+            if (!ui.networkOnline) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -27,7 +27,10 @@ import com.shadow.allthings.core.AppGraph
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.ChatMessage
+import com.shadow.allthings.ui.state.ArsenalUiState
+import com.shadow.allthings.ui.state.BrowserUiState
 import com.shadow.allthings.ui.state.KnowledgeUiState
+import com.shadow.allthings.ui.state.LinkUiState
 import com.shadow.allthings.ui.state.SubjectUiState
 import com.shadow.allthings.data.DexEntry
 import com.shadow.allthings.data.DexStats
@@ -1537,6 +1540,35 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
     /** 事件上行：关闭蒸馏弹窗（蒸馏进行中不允许关闭）。 */
     fun closeDistill() {
         if (!distillBusy) showDistill = false
+    }
+
+    /**
+     * 批次 E：Link 页单一不可变 UiState（状态下流）。
+     * 设备发现、协议探活、HA/ROS2/Tailscale 全部汇总，页面只读它。
+     */
+    val linkUiState: LinkUiState by derivedStateOf {
+        LinkUiState(
+            devices = devices,
+            scanning = scanning,
+            manualAddress = manualAddress,
+            linkProbes = linkProbes,
+            haUrl = haUrl,
+            haToken = haToken,
+            haEntities = haEntities,
+            haStatus = haStatus,
+            haBusy = haBusy,
+            mdnsBusy = mdnsBusy,
+            tailscaleAvailable = tailscaleAvailable,
+            tailscaleNote = tailscaleNote,
+            ros2Url = ros2Url,
+            ros2Status = ros2Status,
+            hub = hub
+        )
+    }
+
+    /** 事件上行：手动地址输入变更（页面不再直接写状态）。 */
+    fun onManualAddressChange(value: String) {
+        manualAddress = value
     }
 
     // 武器库
@@ -8960,6 +8992,165 @@ class ShadowViewModel @Inject constructor(app: Application) : AndroidViewModel(a
         if (target == Page.KNOWLEDGE) reloadKb()
         if (target == Page.ARSENAL) refreshArsenal()
         if (target == Page.LINK) devices = AppGraph.devices.all()
+    }
+
+    /**
+     * 批次 E：Arsenal 页单一不可变 UiState（状态下流）。
+     * 12 个页签的读取状态全部汇总，页面只读它；输入与切换走下面的公开事件方法。
+     */
+    val arsenalUiState: ArsenalUiState by derivedStateOf {
+        ArsenalUiState(
+            arsenalTab = arsenalTab,
+            skills = skills,
+            mistakes = mistakes,
+            tools = tools,
+            workflows = workflows,
+            audits = audits,
+            industryAuditResult = industryAuditResult,
+            industryAuditRunning = industryAuditRunning,
+            industryCards = industryCards,
+            industryCardReceipt = industryCardReceipt,
+            industryCardRunning = industryCardRunning,
+            industryCardAuditResult = industryCardAuditResult,
+            industryCardAuditRunning = industryCardAuditRunning,
+            recordingDemo = recordingDemo,
+            recordedSteps = recordedSteps,
+            toolResults = toolResults,
+            toolArg = toolArg,
+            toolOutput = toolOutput,
+            shadowTools = shadowTools,
+            privilege = privilege,
+            dexQuery = dexQuery,
+            dexResults = dexResults,
+            dexDomains = dexDomains,
+            dexDomain = dexDomain,
+            dexProgress = dexProgress,
+            dexMs = dexMs,
+            dexDetail = dexDetail,
+            dexStats = dexStats,
+            careerQuery = careerQuery,
+            careerResults = careerResults,
+            careerKind = careerKind,
+            careerKinds = careerKinds,
+            careerIndustries = careerIndustries,
+            careerSuggestion = careerSuggestion,
+            careerMs = careerMs,
+            careerBusy = careerBusy,
+            hatKind = hatKind,
+            hatTarget = hatTarget,
+            hatAction = hatAction,
+            hatScopeNote = hatScopeNote,
+            hatMinutesText = hatMinutesText,
+            hatDrill = hatDrill,
+            hatConsent = hatConsent,
+            hatOutcomes = hatOutcomes,
+            hatBusy = hatBusy,
+            hatGateHint = hatGateHint,
+            gameMaxRounds = gameMaxRounds,
+            gamePlanText = gamePlanText,
+            gameGoalScene = gameGoalScene,
+            gameRunning = gameRunning,
+            gameScene = gameScene,
+            gameRound = gameRound,
+            gameLog = gameLog,
+            visionReady = visionReady,
+            visionBusy = visionBusy,
+            visionError = visionError,
+            visionBitmap = visionBitmap,
+            visionFrame = visionFrame,
+            visionQuery = visionQuery,
+            templates = templates,
+            templateHits = templateHits,
+            templateStatus = templateStatus,
+            templateMatchName = templateMatchName,
+            hub = hub
+        )
+    }
+
+    /** 事件上行：切换军械库页签。 */
+    fun selectArsenalTab(index: Int) {
+        arsenalTab = index
+    }
+
+    /** 事件上行：打开全网库条目正文。 */
+    fun showDexDetail(entry: DexEntry) {
+        dexDetail = entry
+    }
+
+    /** 事件上行：关闭全网库条目正文。 */
+    fun clearDexDetail() {
+        dexDetail = null
+    }
+
+    /** 事件上行：设置挂机最大轮数（开始挂机前调用）。 */
+    fun onGameMaxRoundsChange(value: Int) {
+        gameMaxRounds = value
+    }
+
+    /** 事件上行：场景计划文本变更 / 恢复示例。 */
+    fun onGamePlanTextChange(value: String) {
+        gamePlanText = value
+    }
+
+    /** 事件上行：到达即停场景变更。 */
+    fun onGameGoalSceneChange(value: String) {
+        gameGoalScene = value
+    }
+
+    /** 事件上行：视觉按文字点击的检索词变更。 */
+    fun onVisionQueryChange(value: String) {
+        visionQuery = value
+    }
+
+    /** 事件上行：工具箱参数变更。 */
+    fun onToolArgChange(value: String) {
+        toolArg = value
+    }
+
+    /** 事件上行：五客身份选择。 */
+    fun selectHatKind(kind: com.shadow.allthings.security.HatKind) {
+        hatKind = kind
+    }
+
+    /** 事件上行：五客授权目标变更。 */
+    fun onHatTargetChange(value: String) {
+        hatTarget = value
+    }
+
+    /** 事件上行：五客动作/样本变更。 */
+    fun onHatActionChange(value: String) {
+        hatAction = value
+    }
+
+    /** 事件上行：五客授权范围说明变更。 */
+    fun onHatScopeNoteChange(value: String) {
+        hatScopeNote = value
+    }
+
+    /** 事件上行：五客授权有效期变更。 */
+    fun onHatMinutesTextChange(value: String) {
+        hatMinutesText = value
+    }
+
+    /** 事件上行：五客演练模式开关。 */
+    fun onHatDrillChange(value: Boolean) {
+        hatDrill = value
+    }
+
+    /** 事件上行：五客书面授权开关。 */
+    fun onHatConsentChange(value: Boolean) {
+        hatConsent = value
+    }
+
+    /**
+     * 批次 E：Browser 页单一不可变 UiState（状态下流）。
+     * WebView/标签页等视图瞬时状态留在 Compose 层，全局口径与网络状态统一从这里读。
+     */
+    val browserUiState: BrowserUiState by derivedStateOf {
+        BrowserUiState(
+            hub = hub,
+            networkOnline = network.online
+        )
     }
 }
 

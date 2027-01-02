@@ -101,7 +101,7 @@ class CrossPageUiStateFlowTest {
 
         val link = read(pages.getValue("link"))
         assertFalse("数字孪生禁止写死假设备", link.contains("桌面端 HID"))
-        assertTrue("数字孪生必须绑定真实设备", link.contains("vm.devices.take(12)"))
+        assertTrue("数字孪生必须绑定真实设备", link.contains("val twinTargets = ui.twinTargets"))
 
         val hub = read("app/src/main/java/com/shadow/allthings/core/GlobalUiStateHub.kt")
         assertTrue(hub.contains("val memoryMode: String"))

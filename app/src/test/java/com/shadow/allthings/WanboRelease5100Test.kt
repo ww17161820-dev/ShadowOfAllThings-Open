@@ -698,7 +698,9 @@ class WanboRelease5100Test {
         val link = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt").readText()
         assertFalse("数字孪生空间不得硬编码假设备节点", link.contains("桌面端 HID"))
         assertFalse("数字孪生空间不得硬编码假设备节点", link.contains("MQTT 网关"))
-        assertTrue("数字孪生空间必须绑定 vm.devices 真实设备", link.contains("vm.devices.take(12)"))
+        assertTrue("数字孪生空间必须绑定真实设备", link.contains("val twinTargets = ui.twinTargets"))
+        val linkState = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/state/LinkUiState.kt").readText()
+        assertTrue("数字孪生目标必须由真实设备派生", linkState.contains("devices.take(12)"))
     }
 
     private fun repoRoot(): File {

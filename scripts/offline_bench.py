@@ -22,6 +22,42 @@ ROOT = Path(__file__).resolve().parents[1]
 TASKS = ROOT / "docs/bench/offline_tasks.json"
 REPORT = ROOT / "docs/reports/bench-offline-capability.md"
 
+# 批次 F2：源码按模块分布（app / core:* / feature:*），任务清单里的路径沿用
+# app/src/main/java/com/shadow/allthings/... 逻辑路径，找不到时自动跨模块查找。
+MAIN_PREFIX = "app/src/main/java/com/shadow/allthings/"
+TEST_PREFIX = "app/src/test/java/com/shadow/allthings/"
+
+
+def _module_roots(kind: str):
+    roots = []
+    for group in ("core", "feature"):
+        g = ROOT / group
+        if not g.is_dir():
+            continue
+        for m in sorted(g.iterdir()):
+            for sub in ("src/main/java", "src/main/kotlin") if kind == "main" else ("src/test/java", "src/test/kotlin"):
+                d = m / sub / "com/shadow/allthings"
+                if d.is_dir():
+                    roots.append(d)
+    return roots
+
+
+def resolve_task_file(rel: str):
+    direct = ROOT / rel
+    if direct.exists():
+        return direct
+    prefix, kind = (MAIN_PREFIX, "main") if rel.startswith(MAIN_PREFIX) else (
+        (TEST_PREFIX, "test") if rel.startswith(TEST_PREFIX) else (None, None)
+    )
+    if not prefix:
+        return None
+    sub = rel[len(prefix):]
+    for r in _module_roots(kind):
+        p = r / sub
+        if p.exists():
+            return p
+    return None
+
 
 def main() -> int:
     spec = json.loads(TASKS.read_text(encoding="utf-8"))
@@ -43,13 +79,13 @@ def main() -> int:
     rows = []
     achieved = 0
     for t in tasks:
-        path = ROOT / t["path"]
-        impl = path.exists() and t["anchor"] in path.read_text(encoding="utf-8", errors="replace")
+        path = resolve_task_file(t["path"])
+        impl = path is not None and t["anchor"] in path.read_text(encoding="utf-8", errors="replace")
         gate_ok = gate_results.get(t["gate"], (1, 0, ""))[0] == 0
         test_ok = True
         if t.get("test"):
-            tp = ROOT / t["test"]
-            test_ok = tp.exists() and "@Test" in tp.read_text(encoding="utf-8")
+            tp = resolve_task_file(t["test"])
+            test_ok = tp is not None and "@Test" in tp.read_text(encoding="utf-8")
         ok = impl and gate_ok and test_ok
         achieved += 1 if ok else 0
         rows.append((t["id"], t["category"], t["name"], impl, gate_ok, test_ok, ok))

@@ -107,8 +107,8 @@ class PerformanceRewriteGuardTest {
     @Test
     fun `其它页面列表同样补齐稳定 key`() {
         val link = src("ui/pages/LinkScreen.kt")
-        assertTrue("HA 实体列表必须带 key", link.contains("items(vm.haEntities.take(120), key = { it.entityId })"))
-        assertTrue("设备列表必须带 key", link.contains("items(vm.devices, key = { it.id })"))
+        assertTrue("HA 实体列表必须带 key", link.contains("items(ui.haEntities.take(120), key = { it.entityId })"))
+        assertTrue("设备列表必须带 key", link.contains("items(ui.devices, key = { it.id })"))
     }
 
     // ===== 批次 B：页面组件拆分 =====
