@@ -198,7 +198,7 @@ class PerformanceRewriteGuardTest {
         val root = src("ui/RootScreen.kt")
         listOf(
             "Page.SUBJECT -> SubjectScreen(vm)",
-            "Page.BROWSER -> BrowserScreen(vm)",
+            "Page.BROWSER -> BrowserRoute(vm)",
             "Page.LINK -> LinkScreen(vm)",
             "Page.KNOWLEDGE -> KnowledgeScreen(vm)",
             "Page.ARSENAL -> ArsenalScreen(vm)",

@@ -167,6 +167,26 @@ class ModuleArchitectureGuardTest {
     }
 
     @Test
+    fun `feature browser 是独立单页模块且只依赖 core`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :feature:browser", settings.contains("include(\":feature:browser\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :feature:browser", app.contains("implementation(project(\":feature:browser\"))"))
+        val fb = read("feature/browser/build.gradle.kts")
+        assertTrue("feature 模块必须走 shadow.android.library", fb.contains("id(\"shadow.android.library\")"))
+        assertFalse("feature 模块不得依赖 app", fb.contains("project(\":app\")"))
+        assertFalse("feature 模块不得依赖其它 feature", fb.contains("project(\":feature:"))
+        assertTrue("feature 模块必须依赖设计系统", fb.contains("project(\":core:designsystem\")"))
+        val root = repoRoot()
+        val fd = "feature/browser/src/main/java/com/shadow/feature/browser"
+        for (f in listOf("BrowserScreen.kt", "BrowserUiState.kt", "BrowserActions.kt")) {
+            assertTrue("$f 必须物理位于 :feature:browser", File(root, "$fd/$f").isFile)
+        }
+        assertFalse("BrowserScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt").exists())
+        assertFalse("BrowserUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/BrowserUiState.kt").exists())
+    }
+
+    @Test
     fun `模块依赖方向校验脚本已接入总门禁`() {
         val script = read("scripts/check_module_graph.py")
         assertTrue("校验脚本必须冻结 core 不得反向依赖 app/feature", script.contains("不得反向依赖"))

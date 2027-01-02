@@ -23,3 +23,6 @@ include(":core:designsystem")
 include(":core:model")
 include(":core:common")
 include(":core:data")
+
+// 批次 F4：feature 层单页面模块（单向依赖 core，禁依赖 app/其它 feature）
+include(":feature:browser")

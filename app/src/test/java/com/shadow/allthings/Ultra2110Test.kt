@@ -77,7 +77,12 @@ class Ultra2110Test {
             "ui/pages/KnowledgeScreen.kt" to "nebulaNodes",
             "ui/pages/ArsenalScreen.kt" to "wheelNodes"
         ).forEach { (rel, token) ->
-            val text = src(rel)
+            // 批次 F4：BrowserScreen 已迁入 :feature:browser
+            val text = if (rel.contains("BrowserScreen")) {
+                java.io.File("../feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").readText()
+            } else {
+                src(rel)
+            }
             assertTrue("$rel 未绑定真实业务数据", text.contains(token))
             assertTrue("$rel 未绑定真实点击回调", text.contains("onNodeTap"))
         }

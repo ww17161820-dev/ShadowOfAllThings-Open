@@ -45,7 +45,7 @@ object PageOpenSourceParity {
             ),
             anchors = listOf("地址栏与搜索", "多标签页", "书签", "历史记录", "下载管理", "UA 桌面/手机", "逐跳安全校验"),
             carriers = listOf(
-                "ui/pages/BrowserScreen.kt", "security/LanOnlyPolicy.kt",
+                "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt", "security/LanOnlyPolicy.kt",
                 "research/WebResearchOrchestrator.kt", "data/RetryPolicy.kt", "data/SkillWebFetcher.kt"
             )
         ),

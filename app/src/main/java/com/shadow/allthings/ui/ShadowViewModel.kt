@@ -28,7 +28,8 @@ import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.ChatMessage
 import com.shadow.allthings.ui.state.ArsenalUiState
-import com.shadow.allthings.ui.state.BrowserUiState
+import com.shadow.feature.browser.BrowserActions
+import com.shadow.feature.browser.BrowserUiState
 import com.shadow.allthings.ui.state.KnowledgeUiState
 import com.shadow.allthings.ui.state.LinkUiState
 import com.shadow.allthings.ui.state.SubjectUiState
@@ -110,7 +111,7 @@ private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMP
 class ShadowViewModel @Inject constructor(
     app: Application,
     private val appRuntime: ShadowRuntime
-) : AndroidViewModel(app) {
+) : AndroidViewModel(app), BrowserActions {
 
     /** 批次 F3：备份控制器改为 Hilt 注入的 @Singleton 类，不再静态读全局单例。 */
     @Inject
@@ -1655,7 +1656,7 @@ class ShadowViewModel @Inject constructor(
     fun capabilityOn(id: String): Boolean =
         com.shadow.allthings.core.CapabilityGuard.isOn(id)
 
-    fun note(text: String) {
+    override fun note(text: String) {
         appendShadow(text)
     }
 
@@ -2854,7 +2855,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 浏览器「一键入库」：严格走 StoragePolicy 门禁与查重，并自动提纯结构化反哺职业卡索引。 */
-    fun ingestWebPage(url: String, title: String, text: String) {
+    override fun ingestWebPage(url: String, title: String, text: String) {
         val content = text.trim()
         if (content.length < 40) {
             note("正文不足 40 字，未入库")
@@ -9160,8 +9161,12 @@ class ShadowViewModel @Inject constructor(
      * WebView/标签页等视图瞬时状态留在 Compose 层，全局口径与网络状态统一从这里读。
      */
     val browserUiState: BrowserUiState by derivedStateOf {
+        val h = hub
         BrowserUiState(
-            hub = hub,
+            a11yGranted = h.a11yGranted,
+            taskBusy = h.task.busy,
+            taskLabel = h.task.label,
+            knowledgeTotal = h.knowledgeTotal,
             networkOnline = network.online
         )
     }

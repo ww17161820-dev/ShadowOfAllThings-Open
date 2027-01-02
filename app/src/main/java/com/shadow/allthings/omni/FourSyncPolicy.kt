@@ -202,7 +202,11 @@ object FourSyncPolicy {
             // ---------- 1) UI 真实入口与动作闭环 ----------
             val appPkg = File(sourceRoot, "com/shadow/allthings")
             val pagesDir = File(appPkg, "ui/pages")
-            val missingPages = REQUIRED_PAGES.filterNot { File(pagesDir, it).isFile }
+            // 批次 F4：页面可位于 app/ui/pages 或已迁出的 feature 模块（当前 BrowserScreen）
+            val missingPages = REQUIRED_PAGES.filterNot { name ->
+                File(pagesDir, name).isFile ||
+                    File(root, "feature/browser/src/main/java/com/shadow/feature/browser/$name").isFile
+            }
             val panelText = read(File(appPkg, "ui/components/FunctionCenterPanel.kt"))
             val vmText = read(File(appPkg, "ui/ShadowViewModel.kt"))
             val subjectText = read(File(appPkg, "ui/pages/SubjectScreen.kt"))

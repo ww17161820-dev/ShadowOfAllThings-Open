@@ -413,7 +413,9 @@ class WanboRelease5100Test {
         assertEquals(14, disciplines.map { it.category }.distinct().size)
         assertEquals(125, disciplines.sumOf { it.formulas.size })
         val pagesDir = File(root, "app/src/main/java/com/shadow/allthings/ui/pages")
-        assertEquals(5, pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" })
+        // 批次 F4：BrowserScreen 已迁入 :feature:browser，app 侧保留其余四页
+        assertEquals(4, pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" })
+        assertTrue(File(root, "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").isFile)
         val apex = File(root, "app/src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText()
         assertTrue(apex.contains("OmniOrganism.snapshot(") || apex.contains("ApexMechaState"))
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
@@ -585,8 +587,10 @@ class WanboRelease5100Test {
         assertTrue(subject.contains("onOpenDigital") && subject.contains("universeCategory = \"digital\""))
         assertTrue(apex.contains("金标自检") && apex.contains("onOpenDigital()"))
         assertTrue(deck.contains("OmniCapabilityFabric.status()") && deck.contains("十万金标入口"))
-        val uiFiles = File(main, "ui").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertEquals(5, File(main, "ui/pages").listFiles()?.count { it.isFile && it.extension == "kt" })
+        val uiFiles = File(main, "ui").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() +
+            File(root, "feature/browser/src/main/java/com/shadow/feature/browser").walkTopDown()
+                .filter { it.isFile && it.extension == "kt" }.toList()
+        assertEquals(4, File(main, "ui/pages").listFiles()?.count { it.isFile && it.extension == "kt" })
         for (f in uiFiles) {
             val text = f.readText()
             assertFalse("UI 存在空 onClick：${f.name}", Regex("onClick\\s*=\\s*\\{\\s*\\}").containsMatchIn(text))

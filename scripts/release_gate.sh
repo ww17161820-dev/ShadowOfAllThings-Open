@@ -113,8 +113,10 @@ python3 - <<'PY'
 import pathlib, re
 main = pathlib.Path('app/src/main/java/com/shadow/allthings')
 pages = ['SubjectScreen.kt', 'BrowserScreen.kt', 'LinkScreen.kt', 'KnowledgeScreen.kt', 'ArsenalScreen.kt']
+feature_browser = pathlib.Path('feature/browser/src/main/java/com/shadow/feature/browser')
 for p in pages:
-    assert (main / 'ui/pages' / p).is_file(), f'缺少页面 {p}'
+    # 批次 F4：BrowserScreen 已迁入 :feature:browser，其余四页仍在 app/ui/pages
+    assert (main / 'ui/pages' / p).is_file() or (feature_browser / p).is_file(), f'缺少页面 {p}'
 panel = (main / 'ui/components/FunctionCenterPanel.kt').read_text(encoding='utf-8')
 vm = (main / 'ui/ShadowViewModel.kt').read_text(encoding='utf-8')
 subject = (main / 'ui/pages/SubjectScreen.kt').read_text(encoding='utf-8')
@@ -306,7 +308,8 @@ assert f'versionCode = {version_code}' in gradle and f'versionName = "{version_n
     f'版本源不一致：gradle 中应含 {version_code}/{version_name}'
 assert 'tasks.register("omniEternalGate")' in gradle and 'dependsOn("omniEternalGate")' in gradle
 pages = list(pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages').glob('*.kt'))
-assert len(pages) == 5, f'页面数量变化: {len(pages)}'
+assert (pathlib.Path('feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt')).is_file(), '缺少 :feature:browser 浏览器页'
+assert len(pages) == 4, f'页面数量变化: app 目录应为 4（BrowserScreen 已迁入 :feature:browser），实际 {len(pages)}'
 print('OK 数据零减少：镜像 1,282,859,008B（e59aa813）；593,775 知识 / 420,000 百科（派生总数 1,013,775）/ 9,581 技能 / 14,640 职业卡；'
       '14 门类 118 学科记录（零删减）按 2022 目录 117 一级学科 / 36 博专 / 31 硕专 逐条映射并补录 5 条；'
       'GB/T 4754—2017 20 门类 97 大类 + ISIC Rev.5 22/87（258/463）+ Rev.4 21/88 历史交叉全覆盖；'

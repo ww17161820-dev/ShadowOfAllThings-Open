@@ -119,13 +119,9 @@ class FourStageQuest(
             return cleaned.takeIf { it.length > 20 }.orEmpty()
         }
 
-        fun heuristicCondense(text: String): String {
-            val sentences = text.split('。', '！', '？', '\n', '.')
-                .map { it.trim() }
-                .filter { it.length > 8 }
-            if (sentences.isEmpty()) return text.take(600)
-            return sentences.take(4).joinToString("。") + "。"
-        }
+        /** 批次 F4：纯文本压缩规则下沉 :core:common（与 :feature:browser 共用同一实现）。 */
+        fun heuristicCondense(text: String): String =
+            com.shadow.allthings.core.TextCondense.heuristicCondense(text)
 
         fun httpGet(url: String, timeoutMs: Int = 8000): String? = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("FourStageQuest") {
             // 2.0.5：统一接入 LanOnlyPolicy.openValidated —— 逐跳校验 + 落点 DNS 二次核验 +

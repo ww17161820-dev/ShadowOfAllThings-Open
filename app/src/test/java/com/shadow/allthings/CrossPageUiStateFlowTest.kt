@@ -85,11 +85,21 @@ class CrossPageUiStateFlowTest {
             "home" to "app/src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt",
             "arsenal" to "app/src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt",
             "knowledge" to "app/src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt",
-            "browser" to "app/src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt",
+            "browser" to "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt",
             "link" to "app/src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt"
         )
         pages.forEach { (id, path) ->
-            assertTrue("页面 $id 必须接入唯一状态条", read(path).contains("CrossPageStatusStrip(vm, \"$id\")"))
+            if (id == "browser") {
+                // 批次 F4：浏览器页在 feature 模块只声明状态条插槽，由 app 路由壳注入唯一状态条
+                assertTrue("页面 $id 必须预留唯一状态条插槽", read(path).contains("statusStrip()"))
+                assertTrue(
+                    "浏览器路由壳必须接入唯一状态条",
+                    read("app/src/main/java/com/shadow/allthings/ui/BrowserRoute.kt")
+                        .contains("CrossPageStatusStrip(vm, \"browser\")")
+                )
+            } else {
+                assertTrue("页面 $id 必须接入唯一状态条", read(path).contains("CrossPageStatusStrip(vm, \"$id\")"))
+            }
         }
         val capDeck = read("app/src/main/java/com/shadow/allthings/ui/components/CapabilityDeck.kt")
         assertFalse("能力面板禁止一次性 remember 静态快照", capDeck.contains("remember { runCatching { OmniCapabilityFabric.status() }"))

@@ -237,8 +237,10 @@ class Ultra2100Test {
         assertTrue(spatial.contains("WORLD_MODEL"))
         assertTrue(locate("src/main/java/com/shadow/allthings/world/UiWorldModel.kt").readText().contains("graphSnapshot"))
 
-        val browser = locate("src/main/java/com/shadow/allthings/ui/pages/BrowserScreen.kt").readText()
-        assertTrue(browser.contains("Spatial3DMode.INTEL_WALL"))
+        // 批次 F4：浏览器页迁入 :feature:browser，情报墙改由模块内极简平面清单承载真实标签页落点
+        val browser = locate("feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").readText()
+        assertTrue(browser.contains("wallNodes"))
+        assertTrue(browser.contains("onNodeTap"))
 
         val link = locate("src/main/java/com/shadow/allthings/ui/pages/LinkScreen.kt").readText()
         assertTrue(link.contains("Spatial3DMode.TWIN_SPACE"))
