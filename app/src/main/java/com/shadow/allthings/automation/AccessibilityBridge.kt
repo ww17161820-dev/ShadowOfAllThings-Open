@@ -620,12 +620,22 @@ object AccessibilityBridge {
                 service.tap(step.x.toFloat(), step.y.toFloat())
             }
             ActionType.SWIPE -> {
-                val parts = step.value.split(",").mapNotNull { it.trim().toIntOrNull() }
-                val dx = parts.getOrNull(0) ?: 0
-                val dy = parts.getOrNull(1) ?: -600
+                val metrics = service.resources.displayMetrics
+                val seg = if (com.shadow.allthings.automation.RelativeSwipe.isRelative(step)) {
+                    com.shadow.allthings.automation.RelativeSwipe.fromStep(
+                        step, metrics.widthPixels, metrics.heightPixels
+                    )
+                } else {
+                    val parts = step.value.split(",").mapNotNull { it.trim().toIntOrNull() }
+                    val dx = parts.getOrNull(0) ?: 0
+                    val dy = parts.getOrNull(1) ?: -600
+                    com.shadow.allthings.automation.RelativeSwipe.Segment(
+                        step.x.toFloat(), step.y.toFloat(),
+                        (step.x + dx).toFloat(), (step.y + dy).toFloat()
+                    )
+                }
                 val path = com.shadow.allthings.vision.HumanTouch.swipePath(
-                    step.x.toFloat(), step.y.toFloat(),
-                    (step.x + dx).toFloat(), (step.y + dy).toFloat()
+                    seg.x1, seg.y1, seg.x2, seg.y2
                 )
                 val duration = if (step.durationMs > 0) step.durationMs else 320
                 if (humanMotion) {

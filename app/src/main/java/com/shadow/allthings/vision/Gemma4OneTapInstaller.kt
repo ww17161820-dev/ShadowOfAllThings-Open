@@ -89,19 +89,38 @@ object Gemma4OneTapInstaller {
         }.onFailure { onProgress("装配失败：${it.message}") }
     }
 
-    private fun download(url: String, target: File, expectedSha: String, onProgress: (String) -> Unit) {
-        if (target.exists()) target.delete()
+    /**
+     * 断点续传下载（对标 PocketPal AI `DownloadEngine.attempt(offset)`）：
+     * 3.4 GB 多模态权重在移动网络中断后不重头再来，服务端支持 Range(206) 时从已落盘偏移继续，
+     * 最终仍对完整文件做 SHA-256 硬校验，杜绝半包/错包装配。
+     */
+    internal fun download(url: String, target: File, expectedSha: String, onProgress: (String) -> Unit) {
+        val offset = if (target.isFile) target.length() else 0L
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
-            readTimeout = 60_000
+            readTimeout = 120_000
             instanceFollowRedirects = true
             requestMethod = "GET"
+            if (offset > 0L) setRequestProperty("Range", "bytes=$offset-")
+        }
+        val code = conn.responseCode
+        val append = code == HttpURLConnection.HTTP_PARTIAL && offset > 0L
+        if (code !in 200..299) {
+            conn.disconnect()
+            throw IllegalStateException("${target.name} 下载失败 HTTP $code")
         }
         val md = MessageDigest.getInstance("SHA-256")
-        var total = 0L
-        var lastReport = 0L
+        var total = if (append) {
+            target.inputStream().use { digestStream(it, md) }
+            onProgress("${target.name} 断点续传：已复用 ${offset / (1024 * 1024)} MB")
+            offset
+        } else {
+            if (target.exists()) target.delete()
+            0L
+        }
+        var lastReport = total - (total % (64L * 1024 * 1024))
         conn.inputStream.use { input ->
-            FileOutputStream(target).use { out ->
+            FileOutputStream(target, append).use { out ->
                 val buf = ByteArray(256 * 1024)
                 while (true) {
                     val n = input.read(buf)
@@ -122,6 +141,18 @@ object Gemma4OneTapInstaller {
             target.delete()
             throw IllegalStateException("${target.name} 下载哈希不匹配，已拒绝装配")
         }
+    }
+
+    private fun digestStream(input: java.io.InputStream, md: MessageDigest): Long {
+        val buf = ByteArray(256 * 1024)
+        var count = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) break
+            md.update(buf, 0, n)
+            count += n
+        }
+        return count
     }
 
     private fun sha256(file: File): String {

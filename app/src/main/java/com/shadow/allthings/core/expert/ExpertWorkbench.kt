@@ -81,7 +81,7 @@ object ExpertWorkbench {
 
     /**
      * 兜底真实回执：脚本/引擎拿不到回执时，改走只读镜像真检索
-     * （588,438 知识 + 420,000 百科 + 9,581 技能，FTS5/bigram 实查），
+     * （593,775 四方官方知识 + 420,000 百科 + 9,581 技能，FTS5/bigram 实查），
      * 返回 null 表示镜像也没命中。绝不把“没跑”说成“跑成了”。
      */
     private fun localReceipt(context: Context, topic: String, query: String): String? {

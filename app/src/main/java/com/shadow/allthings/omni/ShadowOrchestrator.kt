@@ -241,7 +241,7 @@ class LexiconIntentResolver : IntentResolver {
     private val rules = listOf(
         Rule(
             IntentDomain.GAME,
-            listOf("游戏", "开火", "摇杆", "视角", "王者", "原神", "吃鸡", "打怪", "副本", "连招", "上分", "暂停游戏"),
+            listOf("游戏", "开火", "摇杆", "视角", "打怪", "副本", "连招", "上分", "对局", "暂停游戏"),
             "大型 3D 游戏内多指操控",
             listOf("game.multi_touch", "game.reflex_stream")
         ),

@@ -89,7 +89,7 @@ data class Gold100kReport(
         append("结果：").append(passed).append("/").append(total).append(" 通过，")
             .append(failed).append(" 失败｜耗时 ").append(durationMs).append("ms｜种子 ").append(seed).append("\n")
         append("口径：").append(reviewStatus).append("\n")
-        append("数据镜像：").append(if (mirrorVerified) "1,282,318,336 字节完整校验通过" else "当前运行路径未解析到系统镜像文件（计数按冻结口径校验）").append("\n")
+        append("数据镜像：").append(if (mirrorVerified) "1,282,859,008 字节完整校验通过" else "当前运行路径未解析到系统镜像文件（计数按冻结口径校验）").append("\n")
         for (c in cohorts) {
             append("· ").append(c.name).append("：").append(c.passed).append("/").append(c.total)
             append("（").append(c.durationMs).append("ms）")
@@ -1205,10 +1205,10 @@ object OmniGold100kEngine {
         val categoryName = listOf(
             "35 卡 / 89 工具 / 10 验收链",
             "14 门类 118 学科与 125+ 公式",
-            "588,438 知识 / 420,000 百科 / 9,581 技能 / 14,640 职业卡常量",
+            "593,775 知识 / 420,000 百科 / 9,581 技能 / 14,640 职业卡常量",
             "gold_manifest 四库计数",
             "三层证据级与职业卡四层 / 百科标签分布",
-            "1,282,318,336 字节系统镜像",
+            "1,282,859,008 字节系统镜像",
             "5 页、30-70 机甲全息、版本与新器官接线、四同步铁律、0 模型源码扫描",
             "注册表 ID 唯一性",
             "WorldMesh 铁律令牌与引擎常量",

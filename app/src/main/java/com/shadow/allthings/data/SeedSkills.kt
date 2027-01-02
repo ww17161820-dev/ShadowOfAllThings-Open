@@ -23,8 +23,9 @@ object SeedSkills {
     private fun wait(ms: Long) = ActionStep(ActionType.WAIT, durationMs = ms)
     private fun tapText(text: String) = ActionStep(ActionType.TAP_TEXT, target = text)
     private fun input(text: String) = ActionStep(ActionType.INPUT_TEXT, value = text)
-    private fun swipeDown() = ActionStep(ActionType.SWIPE, x = 540, y = 1600, value = "540,600")
-    private fun swipeUp() = ActionStep(ActionType.SWIPE, x = 540, y = 700, value = "540,1700")
+    // 相对方向手势：真机执行时由 RelativeSwipe 按屏幕尺寸动态解析，零硬编码坐标
+    private fun swipeDown() = ActionStep(ActionType.SWIPE, value = "0,1")
+    private fun swipeUp() = ActionStep(ActionType.SWIPE, value = "0,-1")
 
     private val cards: List<Card> = listOf(
         Card(
@@ -214,10 +215,10 @@ object SeedSkills {
             )
         }
         add(Card("左滑一屏", "把当前页面往左滑", listOf("左滑"), listOf(
-            ActionStep(ActionType.SWIPE, x = 900, y = 1200, value = "-700,0"), wait(400)
+            ActionStep(ActionType.SWIPE, value = "-1,0"), wait(400)
         )))
         add(Card("右滑一屏", "把当前页面往右滑", listOf("右滑"), listOf(
-            ActionStep(ActionType.SWIPE, x = 180, y = 1200, value = "700,0"), wait(400)
+            ActionStep(ActionType.SWIPE, value = "1,0"), wait(400)
         )))
         add(Card("点击文字", "在当前画面按文字点击", listOf("点击", "点文字"), listOf(
             tapText("{{text=确定}}"), wait(500)

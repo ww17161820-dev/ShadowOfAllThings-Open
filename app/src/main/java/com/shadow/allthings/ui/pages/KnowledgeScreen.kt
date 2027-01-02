@@ -138,7 +138,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
             }
         }
 
-        // 统一全库计数口径：七库 588,438 / 百科 420,000 全部来自唯一权威源
+        // 统一全库计数口径：四方官方 593,775 知识（含原七库 588,438 + 新增 5,337）/ 百科 420,000，派生总数 1,013,775，全部来自唯一权威源
         val hubLoading = vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
             vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING
         Text(

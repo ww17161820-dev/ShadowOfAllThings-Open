@@ -67,7 +67,14 @@ object ActionCodec {
             ActionType.TAP_VISION_TEXT -> "看图点击「$target」"
             ActionType.TAP_TEMPLATE -> "找图点击「$target」"
             ActionType.VISION_READ -> "读屏${if (s.expect.isBlank()) "" else "（等「${pretty(s.expect)}」）"}"
-            ActionType.SWIPE -> "滑动(${s.x},${s.y})"
+            ActionType.SWIPE -> if (RelativeSwipe.isRelative(s)) {
+                when {
+                    s.value.startsWith("-1") -> "相对左滑一屏"
+                    s.value.startsWith("1") -> "相对右滑一屏"
+                    s.value.startsWith("0,-") -> "相对上滑一屏"
+                    else -> "相对下滑一屏"
+                }
+            } else "滑动(${s.x},${s.y})"
             ActionType.SCROLL_FORWARD -> "列表下滑"
             ActionType.BACK -> "返回"
             ActionType.HOME -> "回桌面"

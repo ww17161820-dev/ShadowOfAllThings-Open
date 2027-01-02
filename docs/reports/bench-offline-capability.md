@@ -22,11 +22,11 @@
 
 | 门禁 | 结果 | 耗时 | 末行输出 |
 |---|---|---:|---|
-| `check_conscious_agent.py` | PASS | 20ms | 门禁通过：顶部 30% 图纸是同一主体，下指令/开口/动手同源，无贴图假台词假动作 |
-| `check_live_wiring.py` | PASS | 886ms | === 门禁通过：全部内核有生产调用点，全部开源能力有落地文件 === |
-| `check_operation_window.py` | PASS | 20ms | 门禁通过：小窗是整屏实时镜像，点哪里真机就点哪里；无隐藏虚拟屏、无假画面、无装饰动画 |
-| `check_page_parity.py` | PASS | 31ms | 门禁通过：五页功能名词唯一真源、逐页开源对标齐全、呈现层近黑平面无 3D/渐变/装饰动画 |
-| `check_visual_fallback.py` | PASS | 17ms | 门禁通过：节点失明有真实画面兜底，无假画面、无假成功、无云端依赖 |
+| `check_conscious_agent.py` | PASS | 22ms | 门禁通过：顶部 30% 图纸是同一主体，下指令/开口/动手同源，无贴图假台词假动作 |
+| `check_live_wiring.py` | PASS | 861ms | === 门禁通过：全部内核有生产调用点，全部开源能力有落地文件 === |
+| `check_operation_window.py` | PASS | 21ms | 门禁通过：小窗是整屏实时镜像，点哪里真机就点哪里；无隐藏虚拟屏、无假画面、无装饰动画 |
+| `check_page_parity.py` | PASS | 33ms | 门禁通过：五页功能名词唯一真源、逐页开源对标齐全、呈现层近黑平面无 3D/渐变/装饰动画 |
+| `check_visual_fallback.py` | PASS | 18ms | 门禁通过：节点失明有真实画面兜底，无假画面、无假成功、无云端依赖 |
 
 ## 逐项
 

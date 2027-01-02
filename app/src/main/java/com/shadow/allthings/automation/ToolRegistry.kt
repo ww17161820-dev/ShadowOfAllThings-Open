@@ -204,9 +204,10 @@ object ToolRegistry {
                 val y = parts.getOrNull(1)?.toIntOrNull() ?: 1200
                 ActionStep(ActionType.TAP_POINT, x = x, y = y)
             }
-            "swipe-up" -> ActionStep(ActionType.SWIPE, x = 540, y = 1500, value = "0,-900")
-            "swipe-left" -> ActionStep(ActionType.SWIPE, x = 900, y = 1000, value = "-700,0")
-            "swipe-right" -> ActionStep(ActionType.SWIPE, x = 200, y = 1000, value = "700,0")
+            // 全部改为屏幕相对方向，由 RelativeSwipe 在执行时按真机尺寸解析
+            "swipe-up" -> ActionStep(ActionType.SWIPE, value = "0,-1")
+            "swipe-left" -> ActionStep(ActionType.SWIPE, value = "-1,0")
+            "swipe-right" -> ActionStep(ActionType.SWIPE, value = "1,0")
             "input" -> ActionStep(ActionType.INPUT_TEXT, value = arg)
             "open-app" -> ActionStep(ActionType.OPEN_APP, target = arg)
             "tap-text" -> ActionStep(ActionType.TAP_TEXT, target = arg)
