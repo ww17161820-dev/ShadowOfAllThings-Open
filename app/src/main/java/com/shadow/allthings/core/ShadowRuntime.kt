@@ -221,6 +221,8 @@ class ShadowRuntime @Inject constructor(
         get() = AppGraph.tournament
     val memoryEvolution: com.shadow.allthings.memory.MemoryEvolutionCenter
         get() = AppGraph.memoryEvolution
+    val worldReady: Boolean
+        get() = AppGraph.worldReady
     val livingReady: Boolean
         get() = AppGraph.livingReady
     val voiceReady: Boolean

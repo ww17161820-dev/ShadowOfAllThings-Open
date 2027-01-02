@@ -18,7 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.shadow.allthings.assistant.OmniAssistantHub
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.core.ShadowApp
 import com.shadow.allthings.speech.NativeChineseAsrEngine
 import com.shadow.allthings.speech.NativeChineseTtsEngine
@@ -33,6 +33,9 @@ import java.util.Locale
  * 无 Google 服务的国行 vivo 同样开箱即用，绝不静默失败。
  */
 class HandsFreeService : Service() {
+
+    /** 免提服务不依赖静态单例：首次使用时从 Hilt 入口取注入运行时。 */
+    private val runtime by lazy { runtimeFrom(this) }
 
     private val handler = Handler(Looper.getMainLooper())
     private var asr: NativeChineseAsrEngine? = null
@@ -102,7 +105,7 @@ class HandsFreeService : Service() {
         asr = NativeChineseAsrEngine(this).also { engine ->
             engine.onBargeIn = {
                 runCatching { tts?.stop() }
-                runCatching { AppGraph.voice.stopSpeaking() }
+                runCatching { runtime.voice.stopSpeaking() }
                 runCatching { systemRecognizer?.cancel() }
             }
             engine.onPartial = { text ->
@@ -239,7 +242,7 @@ class HandsFreeService : Service() {
                 tts?.speak(answer)
             }
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("HandsFreeService") {
-                AppGraph.memory.audit("免提对话", "「${text.take(30)}」→ ${answer.take(40)}")
+                runtime.memory.audit("免提对话", "「${text.take(30)}」→ ${answer.take(40)}")
             }
         }, "hands-free-brain").start()
     }
@@ -258,7 +261,7 @@ class HandsFreeService : Service() {
     private fun fail(message: String) {
         Log.w(TAG, message)
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("HandsFreeService") {
-            AppGraph.memory.audit("免提监听", message)
+            runtime.memory.audit("免提监听", message)
         }
         onState?.invoke(false, message)
         stopSelf()

@@ -175,11 +175,10 @@ class ShadowAccessibilityService : AccessibilityService() {
                     com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowAccessibilityService") {
                         // v5.2.1：ready 只代表核心三步成功，world 可能因单步失败仍是 lateinit；
                         // 直接访问（含 ?.）都会抛 UninitializedPropertyAccessException，必须双重判定。
-                        if (!com.shadow.allthings.core.AppGraph.ready ||
-                            !com.shadow.allthings.core.AppGraph.worldReady
-                        ) return@runCatching
+                        val runtime = com.shadow.allthings.core.runtimeFrom(this@ShadowAccessibilityService)
+                        if (!runtime.ready || !runtime.worldReady) return@runCatching
                         val snapshot = AccessibilityBridge.snapshot() ?: return@runCatching
-                        val world = com.shadow.allthings.core.AppGraph.world
+                        val world = runtime.world
                         world.ingest(snapshot)
                         val prevPkg = lastWorldPkg
                         val prevFp = lastWorldFp

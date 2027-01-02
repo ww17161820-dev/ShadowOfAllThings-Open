@@ -30,6 +30,7 @@ object AutomationEventBridge {
         if (started) return
         started = true
         val app = context.applicationContext
+        val runtime = com.shadow.allthings.core.runtimeFrom(app)
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutomationEventBridge") {
             app.registerReceiver(object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -58,15 +59,15 @@ object AutomationEventBridge {
         }
         // 网络事件：复用既有 NetworkSentinel，避免重复注册连通性广播
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutomationEventBridge") {
-            com.shadow.allthings.core.AppGraph.scope.launch {
-                com.shadow.allthings.core.AppGraph.network.state.collect { state ->
+            runtime.scope.launch {
+                runtime.network.state.collect { state ->
                     AutomationEventBus.emitNetwork(state.online)
                 }
             }
         }
         // 事件路由：任何事件进来都匹配一次工作流条件
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutomationEventBridge") {
-            com.shadow.allthings.core.AppGraph.scope.launch {
+            runtime.scope.launch {
                 AutomationEventBus.events.collect { event ->
                     // 定时事件只在「确实配置了 time=」的工作流上分发，普通 tick 不打扰
                     if (event.kind == AutomationEventBus.Kind.TIME_TICK) {

@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.core.ShadowApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,9 +51,10 @@ object ProactiveWatcher {
     }
 
     private fun tick(context: Context) {
-        if (!AppGraph.ready) return
+        val runtime = runtimeFrom(context)
+        if (!runtime.ready) return
         val now = System.currentTimeMillis()
-        val snapshot = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ProactiveWatcher") { AppGraph.guard.snapshot() }.getOrNull() ?: return
+        val snapshot = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ProactiveWatcher") { runtime.guard.snapshot() }.getOrNull() ?: return
         val p = prefs(context)
         if (lowBatteryNudge(snapshot.batteryPercent, snapshot.charging, p.getLong(KEY_LOW_AT, 0), now)) {
             p.edit().putLong(KEY_LOW_AT, now).apply()

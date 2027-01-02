@@ -167,6 +167,26 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `后台服务与广播入口统一经 Hilt 入口取运行时`() {
+        val files = listOf(
+            "workflow/AutomationWorker.kt",
+            "workflow/AutomationEventBridge.kt",
+            "workflow/ShadowForegroundService.kt",
+            "ime/ShadowImeService.kt",
+            "voice/HandsFreeService.kt",
+            "autonomy/AutonomousLifeWorker.kt",
+            "memory/MemoryNewsWorker.kt",
+            "care/ProactiveWatcher.kt",
+            "automation/ShadowAccessibilityService.kt"
+        )
+        for (rel in files) {
+            val src = read("app/src/main/java/com/shadow/allthings/$rel")
+            assertFalse("$rel 不得再直连 AppGraph", src.contains("AppGraph"))
+            assertTrue("$rel 必须经 Hilt 入口取运行时", src.contains("runtimeFrom("))
+        }
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()

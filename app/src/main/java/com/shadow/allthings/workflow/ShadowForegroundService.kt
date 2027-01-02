@@ -6,7 +6,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +20,9 @@ class ShadowForegroundService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** 后台服务不依赖静态单例：首次使用时从 Hilt 入口取注入运行时。 */
+    private val runtime by lazy { runtimeFrom(this) }
+
     override fun onCreate() {
         super.onCreate()
         startForegroundCompat("定时与离线队列已接管")
@@ -32,7 +35,7 @@ class ShadowForegroundService : Service() {
                 val id = intent?.getLongExtra(EXTRA_WORKFLOW_ID, -1L) ?: -1L
                 if (id > 0) {
                     scope.launch {
-                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowForegroundService") { AppGraph.engine.runWorkflow(id) }
+                        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowForegroundService") { runtime.engine.runWorkflow(id) }
                             .onFailure { Log.w(TAG, "工作流执行失败 $id", it) }
                         stopSelf(startId)
                     }
@@ -40,7 +43,7 @@ class ShadowForegroundService : Service() {
             }
             ACTION_DRAIN_QUEUE -> {
                 scope.launch {
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowForegroundService") { AppGraph.engine.drainQueue() }
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowForegroundService") { runtime.engine.drainQueue() }
                         .onFailure { Log.w(TAG, "队列重放失败", it) }
                     stopSelf(startId)
                 }
@@ -50,7 +53,7 @@ class ShadowForegroundService : Service() {
                 val raw = intent?.getStringExtra(EXTRA_STEPS).orEmpty()
                 scope.launch {
                     val steps = com.shadow.allthings.automation.ActionCodec.decode(raw)
-                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowForegroundService") { AppGraph.engine.runSteps(name, steps) }
+                    com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowForegroundService") { runtime.engine.runSteps(name, steps) }
                         .onFailure { Log.w(TAG, "临时工作流失败", it) }
                     stopSelf(startId)
                 }

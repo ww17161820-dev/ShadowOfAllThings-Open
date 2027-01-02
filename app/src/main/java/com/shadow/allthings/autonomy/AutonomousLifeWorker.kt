@@ -7,7 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.core.GlobalUiStateHub
 import com.shadow.allthings.digital.AutonomyLevel
 import com.shadow.allthings.living.WorldOrgan
@@ -23,9 +23,10 @@ class AutonomousLifeWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        if (!AppGraph.ready) return Result.success()
+        val runtime = runtimeFrom(applicationContext)
+        if (!runtime.ready) return Result.success()
         val commitments = runCatching {
-            AppGraph.autobiography.store.snapshot().commitments
+            runtime.autobiography.store.snapshot().commitments
                 .filter { it.status == com.shadow.allthings.life.autobiography.CommitmentStatus.OPEN }
         }.getOrDefault(emptyList())
         val engine = AutonomousLoopEngine(
@@ -62,7 +63,7 @@ class AutonomousLifeWorker(
                         val summary = "回顾未闭环承诺 ${commitments.size} 项：" +
                             commitments.take(3).joinToString("；") { it.title.take(30) }
                         runCatching {
-                            AppGraph.living.soul.record(
+                            runtime.living.soul.record(
                                 organ = WorldOrgan.BRAIN,
                                 kind = "autonomous_loop",
                                 summary = summary,

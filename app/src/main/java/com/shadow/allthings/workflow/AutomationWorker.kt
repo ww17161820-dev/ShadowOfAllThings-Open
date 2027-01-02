@@ -7,7 +7,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 
 /**
  * WorkManager 可靠调度器（2.0.1）：闹钟/广播可能被系统杀掉，WorkManager 负责补齐，
@@ -18,12 +18,13 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         val id = inputData.getLong(KEY_WORKFLOW_ID, -1L)
         if (id <= 0L) return Result.failure()
-        AppGraph.safeInit(applicationContext)
-        if (!AppGraph.ready) {
+        val runtime = runtimeFrom(applicationContext)
+        runtime.ensureInit(applicationContext)
+        if (!runtime.ready) {
             return if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
         val outcome = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutomationWorker") {
-            AppGraph.engine.runWorkflow(id)
+            runtime.engine.runWorkflow(id)
         }.getOrElse {
             return if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -72,9 +73,10 @@ object AutomationEventRouter {
     }.map { it.id }
 
     fun route(context: Context, event: com.shadow.allthings.bus.AutomationEventBus.Event) {
-        if (!AppGraph.ready) return
+        val runtime = runtimeFrom(context)
+        if (!runtime.ready) return
         val workflows = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutomationEventRouter") {
-            AppGraph.workflows.all()
+            runtime.workflows.all()
         }.getOrDefault(emptyList())
         val hits = match(event, workflows)
         enqueueAll(context, event, hits)
@@ -82,9 +84,10 @@ object AutomationEventRouter {
 
     /** 定时事件专用：只有显式写了 time=HH:mm 的工作流才参与，避免普通 tick 惊动全库。 */
     fun routeTime(context: Context, event: com.shadow.allthings.bus.AutomationEventBus.Event) {
-        if (!AppGraph.ready) return
+        val runtime = runtimeFrom(context)
+        if (!runtime.ready) return
         val workflows = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AutomationEventRouter") {
-            AppGraph.workflows.all()
+            runtime.workflows.all()
         }.getOrDefault(emptyList())
         val hits = workflows.asSequence()
             .filter { it.enabled && it.trigger.contains("time=", ignoreCase = true) }

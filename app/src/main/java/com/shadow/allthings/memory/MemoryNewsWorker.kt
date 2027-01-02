@@ -7,7 +7,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
@@ -21,7 +21,8 @@ class MemoryNewsSweepWorker(
 ) : Worker(context, params) {
 
     override fun doWork(): Result {
-        val db = runCatching { AppGraph.db }.getOrNull() ?: return Result.success()
+        val runtime = runtimeFrom(applicationContext)
+        val db = runCatching { runtime.db }.getOrNull() ?: return Result.success()
         val now = System.currentTimeMillis()
         val purged = runCatching {
             val dao = MemoryEvolutionDao(db)

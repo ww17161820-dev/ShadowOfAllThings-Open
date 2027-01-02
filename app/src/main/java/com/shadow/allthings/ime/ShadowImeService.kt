@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.shadow.allthings.automation.ActionCodec
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.runtimeFrom
 import com.shadow.allthings.core.HeavyWork
 import com.shadow.allthings.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +38,9 @@ import kotlinx.coroutines.withContext
 class ShadowImeService : InputMethodService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** 输入法进程独立于界面：首次使用时从 Hilt 入口取注入运行时。 */
+    private val runtime by lazy { runtimeFrom(this) }
     private lateinit var input: EditText
     private lateinit var status: TextView
     private lateinit var clipButton: Button
@@ -175,13 +178,13 @@ class ShadowImeService : InputMethodService() {
     // ------------------------------------------------------ 剪贴板哨兵
 
     private val clipEnabled: Boolean
-        get() = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { AppGraph.settings.imeClipboardWatch }.getOrDefault(false)
+        get() = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { runtime.settings.imeClipboardWatch }.getOrDefault(false)
 
     private fun refreshClipState() {
         clipButton.text = if (clipEnabled) "剪贴板：开" else "剪贴板：关"
         clipButton.setOnClickListener {
             val next = !clipEnabled
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { AppGraph.settings.imeClipboardWatch = next }
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { runtime.settings.imeClipboardWatch = next }
             refreshClipState()
             Toast.makeText(this, if (next) "剪贴板哨兵已开：复制即触发" else "剪贴板哨兵已关",
                 Toast.LENGTH_SHORT).show()
@@ -229,7 +232,7 @@ class ShadowImeService : InputMethodService() {
     private fun submit(raw: String) {
         val text = raw.trim()
         if (text.isBlank()) return
-        if (!AppGraph.ready) {
+        if (!runtime.ready) {
             status.text = "影子尚未装配完成，稍候再试"
             return
         }
@@ -251,7 +254,7 @@ class ShadowImeService : InputMethodService() {
     private suspend fun execute(text: String): Pair<String, Boolean> {
         // 1) 技能卡精确/关键词命中：0.05 秒级瞬发
         val card = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") {
-            AppGraph.memory.skills().firstOrNull { skill ->
+            runtime.memory.skills().firstOrNull { skill ->
                 skill.name.equals(text, true) ||
                     skill.keywords.any { it.isNotBlank() && text.contains(it, true) }
             }
@@ -259,7 +262,7 @@ class ShadowImeService : InputMethodService() {
         if (card != null) {
             val steps = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { ActionCodec.decode(card.steps) }.getOrDefault(emptyList())
             if (steps.isNotEmpty()) {
-                val outcome = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { AppGraph.chain.execute(text, steps) }.getOrNull()
+                val outcome = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { runtime.chain.execute(text, steps) }.getOrNull()
                 if (outcome != null && outcome.ok) {
                     return "✅ 已执行「${card.name}」（${outcome.elapsedMs}ms）" to true
                 }
@@ -267,18 +270,18 @@ class ShadowImeService : InputMethodService() {
             }
         }
         // 2) 技能库检索 → 锻造一条真实动作链
-        val hit = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { AppGraph.dex.search(text, null, 1).firstOrNull() }.getOrNull()
+        val hit = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { runtime.dex.search(text, null, 1).firstOrNull() }.getOrNull()
         if (hit != null) {
             val forged = com.shadow.allthings.data.SkillForge.forge(hit)
             if (forged != null) {
-                val outcome = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { AppGraph.chain.execute(text, forged.steps) }.getOrNull()
+                val outcome = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { runtime.chain.execute(text, forged.steps) }.getOrNull()
                 if (outcome != null && outcome.ok) {
                     return "✅ 技能库命中「${hit.name}」并已执行" to true
                 }
             }
         }
         // 3) 主脑兜底（意图机 + 七大知识库 + 对话百科），只回话不动手
-        val reply = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { AppGraph.brain.reply(text) }.getOrNull()
+        val reply = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowImeService") { runtime.brain.reply(text) }.getOrNull()
         return (reply?.text?.take(90) ?: "没听懂，也不硬猜") to false
     }
 }
