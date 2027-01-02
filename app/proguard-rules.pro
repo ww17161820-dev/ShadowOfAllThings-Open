@@ -38,6 +38,18 @@
 -keep class com.shadow.allthings.workflow.AlarmReceiver { *; }
 -keep class com.shadow.allthings.workflow.BootReceiver { *; }
 
+# Hilt / Dagger 生成类：组件、模块、注入器由注解处理器生成，R8 不得裁剪或重命名
+-keep class dagger.hilt.** { *; }
+-keep class javax.inject.** { *; }
+-keep class * extends dagger.hilt.internal.GeneratedComponent { *; }
+-keepclassmembers class * extends dagger.hilt.internal.GeneratedComponent { *; }
+-keepnames @dagger.hilt.android.lifecycle.HiltViewModel class * extends androidx.lifecycle.ViewModel
+-keepclassmembers @dagger.hilt.android.lifecycle.HiltViewModel class * {
+    @javax.inject.Inject <init>(...);
+}
+-keep class * extends dagger.hilt.android.internal.managers.ComponentSupplier { *; }
+-keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
+
 # SQLCipher：JNI 回调与数据库实现全部动态加载
 -keep class net.zetetic.database.** { *; }
 -dontwarn net.zetetic.database.**

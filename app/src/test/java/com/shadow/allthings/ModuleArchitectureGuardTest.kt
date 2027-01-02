@@ -83,6 +83,9 @@ class ModuleArchitectureGuardTest {
         assertTrue("ShadowViewModel 必须构造注入 @Inject constructor", vm.contains("@Inject constructor(") && vm.contains("appRuntime: ShadowRuntime"))
         val activity = read("app/src/main/java/com/shadow/allthings/ui/MainActivity.kt")
         assertTrue("MainActivity 必须标注 @AndroidEntryPoint", activity.contains("@AndroidEntryPoint"))
+        val proguard = read("app/proguard-rules.pro")
+        assertTrue("混淆规则必须保留 Hilt 生成类", proguard.contains("-keep class dagger.hilt.**"))
+        assertTrue("混淆规则必须保留 Hilt ViewModel 无参/注入构造", proguard.contains("@dagger.hilt.android.lifecycle.HiltViewModel"))
     }
 
     @Test
