@@ -1425,11 +1425,12 @@ object OmniGold100kEngine {
                 it.contains("versionCode = $expectedCode") && it.contains("versionName = \"$expectedName\"")
             }
             val pagesDir = File(srcRoot, "com/shadow/allthings/ui/pages")
-            // 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，app 侧保留其余三页
+            // 批次 F4：BrowserScreen / LinkScreen / KnowledgeScreen 已迁入 :feature:*，app 侧保留其余两页
             val pagesOk = pagesDir.isDirectory &&
-                (pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" } == 3) &&
+                (pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" } == 2) &&
                 File(root, "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").isFile &&
-                File(root, "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt").isFile
+                File(root, "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt").isFile &&
+                File(root, "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt").isFile
             val wiringOk = listOf(
                 "core/ShadowRuntime.kt" to listOf("digitalHuman", "naturalVoice", "OmniCapabilityFabric.attach"),
                 "omni/OmniOrganism.kt" to listOf("digitalOrgans", "naturalVoiceReady"),

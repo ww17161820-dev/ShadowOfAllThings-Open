@@ -76,7 +76,7 @@ object PageOpenSourceParity {
             ),
             anchors = listOf("离线只读馆藏", "分类目录", "书架陈列", "全文检索 FTS5", "书签与笔记", "检索即点即用", "导出"),
             carriers = listOf(
-                "ui/pages/KnowledgeScreen.kt", "data/SystemMirror.kt",
+                "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt", "data/SystemMirror.kt",
                 "research/WebResearchOrchestrator.kt", "core/AuthorityAnchorIndex.kt"
             )
         ),

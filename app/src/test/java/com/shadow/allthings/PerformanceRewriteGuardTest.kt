@@ -144,14 +144,15 @@ class PerformanceRewriteGuardTest {
 
     @Test
     fun `KnowledgeScreen 搜索行与详情弹窗已独立重组`() {
-        val page = src("ui/pages/KnowledgeScreen.kt")
+        // 批次 F4：KnowledgeScreen 已迁入 :feature:knowledge，组件改为消费 UiState + Actions 契约
+        val page = feature("knowledge", "KnowledgeScreen.kt")
         listOf("KnowledgeShelfHeader", "KnowledgeLabStrip", "KnowledgeSearchRow", "KnowledgeEntryDialog").forEach { name ->
-            assertTrue("KnowledgeScreen 缺少组件 $name", page.contains("@Composable\nprivate fun $name(vm: ShadowViewModel"))
+            assertTrue("KnowledgeScreen 缺少组件 $name", page.contains("@Composable\nprivate fun $name(state: KnowledgeUiState, actions: KnowledgeActions"))
         }
-        val main = between(page, "fun KnowledgeScreen(vm: ShadowViewModel) {", "@Composable\nprivate fun DisciplineQuickDialog")
-        assertTrue("主函数必须调用搜索行组件", main.contains("KnowledgeSearchRow(vm) { evolutionOpen = true }"))
-        assertTrue("主函数必须调用详情弹窗组件", main.contains("KnowledgeEntryDialog(vm)"))
-        assertFalse("主函数不得直接读 kbQuery（否则打字会重组整页）", main.contains("value = vm.kbQuery"))
+        val main = between(page, "fun KnowledgeScreen(", "@Composable\nprivate fun DistillDialog")
+        assertTrue("主函数必须调用搜索行组件", main.contains("KnowledgeSearchRow(ui, actions) { evolutionOpen = true }"))
+        assertTrue("主函数必须调用详情弹窗组件", main.contains("KnowledgeEntryDialog(ui, actions)"))
+        assertFalse("主函数不得直接读 kbQuery（否则打字会重组整页）", main.contains("value = ui.kbQuery"))
     }
 
     // ===== 批次 D：R8 / 资源压缩 / Baseline Profile / 性能门禁 =====
@@ -205,7 +206,7 @@ class PerformanceRewriteGuardTest {
             "Page.SUBJECT -> SubjectScreen(vm)",
             "Page.BROWSER -> BrowserRoute(vm)",
             "Page.LINK -> LinkRoute(vm)",
-            "Page.KNOWLEDGE -> KnowledgeScreen(vm)",
+            "Page.KNOWLEDGE -> KnowledgeRoute(vm)",
             "Page.ARSENAL -> ArsenalScreen(vm)",
         ).forEach { branch ->
             assertTrue("根页面必须按当前页分派，不得同时组合所有页面：缺少 $branch", root.contains(branch))

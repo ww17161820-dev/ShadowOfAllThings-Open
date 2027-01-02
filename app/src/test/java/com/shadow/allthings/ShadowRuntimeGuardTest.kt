@@ -63,6 +63,7 @@ class ShadowRuntimeGuardTest {
                 // 批次 F4：浏览器 / 连接页已迁入 :feature:*
                 "Browser" -> read("feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
                 "Link" -> read("feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt")
+                "Knowledge" -> read("feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt")
                 else -> read("app/src/main/java/com/shadow/allthings/ui/pages/${p}Screen.kt")
             }
             assertFalse("$p 页面不得直连 ShadowRuntime", src.contains("ShadowRuntime"))

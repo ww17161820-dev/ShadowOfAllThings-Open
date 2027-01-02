@@ -246,7 +246,8 @@ class Ultra2100Test {
         val link = locate("src/main/java/com/shadow/allthings/ui/LinkRoute.kt").readText()
         assertTrue(link.contains("Spatial3DMode.TWIN_SPACE"))
 
-        val knowledge = locate("src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt").readText()
+        // 批次 F4：KnowledgeScreen 已迁入 :feature:knowledge，星云/分子卡由 app 侧 KnowledgeRoute 注入
+        val knowledge = locate("src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").readText()
         assertTrue(knowledge.contains("Spatial3DMode.NEBULA"))
 
         val arsenal = locate("src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt").readText()

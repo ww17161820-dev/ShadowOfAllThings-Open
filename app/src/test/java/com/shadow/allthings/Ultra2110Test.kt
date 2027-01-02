@@ -77,22 +77,29 @@ class Ultra2110Test {
             "ui/pages/KnowledgeScreen.kt" to "nebulaNodes",
             "ui/pages/ArsenalScreen.kt" to "wheelNodes"
         ).forEach { (rel, token) ->
-            // 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，连接页第 35 卡由 app 路由壳注入
+            // 批次 F4：BrowserScreen / LinkScreen / KnowledgeScreen 已迁入 :feature:*，结构卡由 app 路由壳注入
             val text = when {
                 rel.contains("BrowserScreen") ->
                     java.io.File("../feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").readText()
                 rel.contains("LinkScreen") ->
                     java.io.File("../app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt").readText()
+                rel.contains("KnowledgeScreen") ->
+                    java.io.File("../feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt").readText()
                 else -> src(rel)
             }
+            val tapText = when {
+                rel.contains("KnowledgeScreen") ->
+                    java.io.File("../app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").readText()
+                else -> text
+            }
             assertTrue("$rel 未绑定真实业务数据", text.contains(token))
-            assertTrue("$rel 未绑定真实点击回调", text.contains("onNodeTap"))
+            assertTrue("$rel 未绑定真实点击回调", tapText.contains("onNodeTap"))
         }
         val arsenal = src("ui/pages/ArsenalScreen.kt")
         assertTrue(arsenal.contains("gameBearing"))
         assertTrue(arsenal.contains("gameSmoothTurn"))
-        val knowledge = src("ui/pages/KnowledgeScreen.kt")
-        assertTrue("知识页需同时支持 MOLECULE 模式", knowledge.contains("MOLECULE"))
+        val knowledgeRoute = java.io.File("../app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").readText()
+        assertTrue("知识页需同时支持 MOLECULE 模式", knowledgeRoute.contains("Spatial3DMode.MOLECULE"))
         val renderer = src("spatial/Spatial3DRenderer.kt")
         assertTrue(renderer.contains("hitTestAt"))
     }

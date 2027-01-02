@@ -169,6 +169,8 @@ dependencies {
     implementation(project(":feature:browser"))
     // 批次 F4：连接特性模块（页面 + 自有 UiState/Actions 契约）
     implementation(project(":feature:link"))
+    // 批次 F4：知识库特性模块（页面 + 自有 UiState/Actions 契约）
+    implementation(project(":feature:knowledge"))
     // 批次 F3：Hilt 依赖注入（构造注入替代全局 AppGraph 单例的过渡期）
     implementation("com.google.dagger:hilt-android:2.56.2")
     ksp("com.google.dagger:hilt-android-compiler:2.56.2")
@@ -284,7 +286,7 @@ tasks.register("omniEternalGate") {
         val mainSrc = file("src/main/java/com/shadow/allthings")
         val pages = listOf("SubjectScreen.kt", "BrowserScreen.kt", "LinkScreen.kt", "KnowledgeScreen.kt", "ArsenalScreen.kt")
         // 批次 F4：浏览器/连接页已迁入 :feature:*，其余三页仍在 app/ui/pages
-        val featurePageDirs = listOf("browser", "link").map {
+        val featurePageDirs = listOf("browser", "link", "knowledge").map {
             rootProject.file("feature/$it/src/main/java/com/shadow/feature/$it")
         }
         for (p in pages) {

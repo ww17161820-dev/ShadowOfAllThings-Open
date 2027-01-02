@@ -32,7 +32,7 @@ import com.shadow.allthings.ui.components.ApexHomeHeader
 import com.shadow.allthings.ui.components.FunctionCenterPanel
 import com.shadow.allthings.ui.pages.ArsenalScreen
 import com.shadow.allthings.ui.BrowserRoute
-import com.shadow.allthings.ui.pages.KnowledgeScreen
+import com.shadow.allthings.ui.KnowledgeRoute
 import com.shadow.allthings.ui.LinkRoute
 import com.shadow.allthings.ui.pages.SubjectScreen
 import com.shadow.allthings.ui.theme.ShadowTheme
@@ -235,7 +235,7 @@ class ComposeUiClickSyncTest {
                     Page.SUBJECT -> SubjectScreen(vm)
                     Page.BROWSER -> BrowserRoute(vm)
                     Page.LINK -> LinkRoute(vm) { _, _, _ -> }
-                    Page.KNOWLEDGE -> KnowledgeScreen(vm)
+                    Page.KNOWLEDGE -> KnowledgeRoute(vm)
                     Page.ARSENAL -> ArsenalScreen(vm)
                 }
             }

@@ -30,7 +30,9 @@ import com.shadow.allthings.data.ChatMessage
 import com.shadow.allthings.ui.state.ArsenalUiState
 import com.shadow.feature.browser.BrowserActions
 import com.shadow.feature.browser.BrowserUiState
-import com.shadow.allthings.ui.state.KnowledgeUiState
+import com.shadow.feature.knowledge.KnowledgeActions
+import com.shadow.feature.knowledge.KnowledgeUiState
+import com.shadow.feature.knowledge.QuickLab
 import com.shadow.feature.link.LinkActions
 import com.shadow.feature.link.LinkUiState
 import com.shadow.allthings.ui.state.SubjectUiState
@@ -112,7 +114,7 @@ private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMP
 class ShadowViewModel @Inject constructor(
     app: Application,
     private val appRuntime: ShadowRuntime
-) : AndroidViewModel(app), BrowserActions, LinkActions {
+) : AndroidViewModel(app), BrowserActions, LinkActions, KnowledgeActions {
 
     /** 批次 F3：备份控制器改为 Hilt 注入的 @Singleton 类，不再静态读全局单例。 */
     @Inject
@@ -1507,6 +1509,8 @@ class ShadowViewModel @Inject constructor(
      * 检索/筛选/详情/蒸馏/全库口径全部汇总，页面只读它。
      */
     val knowledgeUiState: KnowledgeUiState by derivedStateOf {
+        val h = hub
+        val labOn = capabilityOn(com.shadow.allthings.lab.OmniDisciplineLab.CARD_ID)
         KnowledgeUiState(
             library = library,
             stage = stage,
@@ -1522,32 +1526,44 @@ class ShadowViewModel @Inject constructor(
             distillBusy = distillBusy,
             distillLines = distillLines,
             distillOpen = showDistill,
-            hub = hub
+            hubLoading = h.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
+                h.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING,
+            hubError = h.error,
+            sevenLibraryCount = h.sevenLibraryCount,
+            encyclopediaCount = h.encyclopediaCount,
+            knowledgeTotal = h.knowledgeTotal,
+            labEnabled = labOn,
+            labs = if (labOn) {
+                com.shadow.allthings.lab.OmniDisciplineLab.enginesFor(library)
+                    .map { QuickLab(it.id, it.index, it.name) }
+            } else {
+                emptyList()
+            }
         )
     }
 
     /** 事件上行：检索词变更（页面不再直接写状态）。 */
-    fun onKbQueryChange(value: String) {
+    override fun onKbQueryChange(value: String) {
         kbQuery = value
     }
 
     /** 事件上行：打开条目详情。 */
-    fun selectEntry(entry: KnowledgeEntry) {
+    override fun selectEntry(entry: KnowledgeEntry) {
         selectedEntry = entry
     }
 
     /** 事件上行：关闭条目详情。 */
-    fun clearSelectedEntry() {
+    override fun clearSelectedEntry() {
         selectedEntry = null
     }
 
     /** 事件上行：蒸馏主题变更。 */
-    fun onDistillTopicChange(value: String) {
+    override fun onDistillTopicChange(value: String) {
         distillTopic = value
     }
 
     /** 事件上行：关闭蒸馏弹窗（蒸馏进行中不允许关闭）。 */
-    fun closeDistill() {
+    override fun closeDistill() {
         if (!distillBusy) showDistill = false
     }
 
@@ -3996,7 +4012,7 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 知识库 ----------
 
-    fun selectLibrary(lib: KnowledgeLibrary) {
+    override fun selectLibrary(lib: KnowledgeLibrary) {
         library = lib
         stage = null
         subTag = null
@@ -4007,12 +4023,12 @@ class ShadowViewModel @Inject constructor(
         loadLibraryPack(lib)
     }
 
-    fun selectStage(value: KnowledgeStage?) {
+    override fun selectStage(value: KnowledgeStage?) {
         stage = value
         reloadKb()
     }
 
-    fun selectSubTag(value: String?) {
+    override fun selectSubTag(value: String?) {
         subTag = value
         reloadKb()
     }
@@ -4026,7 +4042,7 @@ class ShadowViewModel @Inject constructor(
         reloadKb()
     }
 
-    fun searchKb() {
+    override fun searchKb() {
         reloadKb()
     }
 
@@ -4185,12 +4201,12 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 知识自动蒸馏闭环 ----------
 
-    fun openDistill() {
+    override fun openDistill() {
         showDistill = true
         if (distillTopic.isBlank() && kbQuery.isNotBlank()) distillTopic = kbQuery
     }
 
-    fun runKnowledgeDistill() {
+    override fun runKnowledgeDistill() {
         val raw = distillTopic.trim()
         if (raw.isBlank() || distillBusy || !appRuntime.ready) return
         val topics = raw.split('，', ',', '、', ' ', '\n')
@@ -6939,7 +6955,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 通用语音朗读：阅读器「语音听书」与体检播报共用。 */
-    fun speakText(text: String) {
+    override fun speakText(text: String) {
         val body = text.trim()
         if (body.isBlank()) return
         val ok = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {

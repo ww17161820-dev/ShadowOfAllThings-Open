@@ -203,7 +203,7 @@ object FourSyncPolicy {
             val appPkg = File(sourceRoot, "com/shadow/allthings")
             val pagesDir = File(appPkg, "ui/pages")
             // 批次 F4：页面可位于 app/ui/pages 或已迁出的 feature 模块（当前 browser / link）
-            val featurePageDirs = listOf("browser", "link").map {
+            val featurePageDirs = listOf("browser", "link", "knowledge").map {
                 File(root, "feature/$it/src/main/java/com/shadow/feature/$it")
             }
             val missingPages = REQUIRED_PAGES.filterNot { name ->

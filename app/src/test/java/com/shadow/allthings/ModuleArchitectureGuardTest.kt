@@ -210,6 +210,27 @@ class ModuleArchitectureGuardTest {
     }
 
     @Test
+    fun `feature knowledge 是独立单页模块且只依赖 core`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :feature:knowledge", settings.contains("include(\":feature:knowledge\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :feature:knowledge", app.contains("implementation(project(\":feature:knowledge\"))"))
+        val fk = read("feature/knowledge/build.gradle.kts")
+        assertTrue("feature 模块必须走 shadow.android.library", fk.contains("id(\"shadow.android.library\")"))
+        assertFalse("feature 模块不得依赖 app", fk.contains("project(\":app\")"))
+        assertFalse("feature 模块不得依赖其它 feature", fk.contains("project(\":feature:"))
+        assertTrue("feature 模块必须依赖设计系统", fk.contains("project(\":core:designsystem\")"))
+        val root = repoRoot()
+        val fd = "feature/knowledge/src/main/java/com/shadow/feature/knowledge"
+        for (f in listOf("KnowledgeScreen.kt", "KnowledgeUiState.kt", "KnowledgeActions.kt")) {
+            assertTrue("$f 必须物理位于 :feature:knowledge", File(root, "$fd/$f").isFile)
+        }
+        assertFalse("KnowledgeScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt").exists())
+        assertFalse("KnowledgeUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/KnowledgeUiState.kt").exists())
+        assertTrue("app 侧必须提供路由壳", File(root, "app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").isFile)
+    }
+
+    @Test
     fun `模块依赖方向校验脚本已接入总门禁`() {
         val script = read("scripts/check_module_graph.py")
         assertTrue("校验脚本必须冻结 core 不得反向依赖 app/feature", script.contains("不得反向依赖"))

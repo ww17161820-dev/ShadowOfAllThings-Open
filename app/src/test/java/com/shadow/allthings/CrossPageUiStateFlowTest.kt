@@ -84,14 +84,15 @@ class CrossPageUiStateFlowTest {
         val pages = mapOf(
             "home" to "app/src/main/java/com/shadow/allthings/ui/pages/SubjectScreen.kt",
             "arsenal" to "app/src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt",
-            "knowledge" to "app/src/main/java/com/shadow/allthings/ui/pages/KnowledgeScreen.kt",
+            "knowledge" to "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt",
             "browser" to "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt",
             "link" to "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt"
         )
         // 批次 F4：已迁入 :feature:* 的页面只声明状态条插槽，由 app 路由壳注入唯一状态条
         val featureRoutes = mapOf(
             "browser" to "app/src/main/java/com/shadow/allthings/ui/BrowserRoute.kt",
-            "link" to "app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt"
+            "link" to "app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt",
+            "knowledge" to "app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt"
         )
         pages.forEach { (id, path) ->
             if (id in featureRoutes) {
