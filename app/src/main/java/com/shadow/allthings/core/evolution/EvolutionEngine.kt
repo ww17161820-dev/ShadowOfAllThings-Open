@@ -1,7 +1,6 @@
 package com.shadow.allthings.core.evolution
 
 import android.content.Context
-import com.shadow.allthings.core.AppGraph
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -262,11 +261,11 @@ object EvolutionEngine {
     // ─────────────────────────────────────────────────────────────────────────
 
     /** 可达性前置检查：独立能力卡 + 私有模式禁网（复用应用既有安全语义）。 */
-    private fun netBlocked(): String? {
+    private fun netBlocked(runtime: com.shadow.allthings.core.ShadowRuntime?): String? {
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("web_evolution", defaultOn = true)) {
             return "自进化能力卡已关闭（web_evolution），进化暂停（固化能力不受影响）"
         }
-        if (runCatching { AppGraph.settings.privateMode }.getOrDefault(false)) {
+        if (runCatching { runtime?.settings?.privateMode == true }.getOrDefault(false)) {
             return "私有模式已开启，禁止联网，进化暂停（固化能力不受影响）"
         }
         return null
@@ -289,7 +288,7 @@ object EvolutionEngine {
                 0, 0
             )
         }
-        return evolveWithStore(st, topic, limit, fetcher)
+        return evolveWithStore(st, topic, limit, fetcher, com.shadow.allthings.core.runtimeFrom(context))
     }
 
     /** 进化主流程（存储可注入，JVM 可测）：联网实查 → diff → 吸收 → 快照。 */
@@ -297,11 +296,12 @@ object EvolutionEngine {
         st: EvolutionStore,
         topic: String,
         limit: Int = 6,
-        fetcher: Fetcher = realFetcher
+        fetcher: Fetcher = realFetcher,
+        runtime: com.shadow.allthings.core.ShadowRuntime? = null
     ): EvolutionReport {
         val started = System.currentTimeMillis()
         val t = topic.trim().ifBlank { "科技新发现" }
-        val blocked = netBlocked()
+        val blocked = netBlocked(runtime)
         if (blocked != null) {
             val r = EvolutionReport(t, 0, 0, 0, listOf(blocked), System.currentTimeMillis() - started, st.count())
             st.snapshot(JSONObject().put("topic", t).put("absorbed", 0).put("blocked", blocked))
@@ -359,7 +359,7 @@ object EvolutionEngine {
     ): List<EvolutionReport> {
         val st = runCatching { store(context) }.getOrNull() ?: return emptyList()
         val first = unknowns.map { it.trim() }.filter { it.length >= 4 }.take(1)
-        return first.map { evolveWithStore(st, it, limit = 4, fetcher = fetcher) }
+        return first.map { evolveWithStore(st, it, limit = 4, fetcher = fetcher, runtime = com.shadow.allthings.core.runtimeFrom(context)) }
     }
 
     /** 进化层检索：与只读镜像互补（镜像兜底，进化层优先返回新知识）。 */

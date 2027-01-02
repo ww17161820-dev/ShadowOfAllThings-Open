@@ -16,6 +16,16 @@ object AccessibilityBridge {
     private val serviceRef = AtomicReference<ShadowAccessibilityService?>(null)
     private val appLabelCache = HashMap<String, String>()
 
+    /**
+     * 批次 F3：界面结构记忆查找器由装配层注入（就绪判定 + 取实例都在装配层完成），
+     * 无障碍桥不再直读静态单例，也不必关心装配是否 ready。
+     */
+    @Volatile
+    var uiMemoryProvider: (() -> com.shadow.allthings.memory.UiStructureMemory?)? = null
+
+    private fun uiMemory(): com.shadow.allthings.memory.UiStructureMemory? =
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { uiMemoryProvider?.invoke() }.getOrNull()
+
     fun attach(service: ShadowAccessibilityService) {
         serviceRef.set(service)
     }
@@ -36,7 +46,7 @@ object AccessibilityBridge {
         val snap = serviceRef.get()?.captureSnapshot() ?: return null
         lastNodeCount = snap.elements.size
         if (com.shadow.allthings.core.CapabilityGuard.isOn("ui_memory")) {
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { com.shadow.allthings.core.AppGraph.uiMemory?.remember(snap) }
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { uiMemory()?.remember(snap) }
         }
         return snap
     }
@@ -225,12 +235,8 @@ object AccessibilityBridge {
         val width = metrics.widthPixels.coerceAtLeast(1)
         val height = metrics.heightPixels.coerceAtLeast(1)
         val pkg = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { service.currentPackageName() }.getOrDefault("")
-        // v5.2.1：无障碍服务可能先于 AppGraph 装配被拉起，lateinit 直接访问会崩；这里双重判定
-        val uiMemory = if (com.shadow.allthings.core.AppGraph.ready && com.shadow.allthings.core.AppGraph.uiMemoryReady) {
-            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                com.shadow.allthings.core.AppGraph.uiMemory
-            }.getOrNull()
-        } else null
+        // v5.2.1：无障碍服务可能先于装配被拉起；就绪判定已收口在注入的 provider 内部
+        val uiMemory = uiMemory()
 
         // 先查永久沉淀的导航路径；能直接复现就不必重新试探
         val cached = if (com.shadow.allthings.core.CapabilityGuard.isOn("ui_memory")) {
@@ -428,9 +434,7 @@ object AccessibilityBridge {
             if (com.shadow.allthings.core.CapabilityGuard.isOn("ui_memory") && step.target.isNotBlank()) {
                 val pkg = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { service.currentPackageName() }.getOrDefault("")
                 val quick = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                    if (com.shadow.allthings.core.AppGraph.ready) {
-                        com.shadow.allthings.core.AppGraph.uiMemory?.quickLocate(pkg, step.target)
-                    } else null
+                    uiMemory()?.quickLocate(pkg, step.target)
                 }.getOrNull()
                 if (quick != null) {
                     val okQuick = if (humanMotion) {
@@ -447,9 +451,7 @@ object AccessibilityBridge {
                                 (beforeFp.isNotEmpty() && afterFpQuick != beforeFp)
                             )
                         val cost = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
-                            if (com.shadow.allthings.core.AppGraph.ready) {
-                                com.shadow.allthings.core.AppGraph.uiMemory?.lastLocateMs ?: 0.0
-                            } else 0.0
+                            uiMemory()?.lastLocateMs ?: 0.0
                         }.getOrDefault(0.0)
                         return ActionResult(
                             true,

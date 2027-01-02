@@ -43,7 +43,8 @@ class LocalBrain(
     private val chats: ChatRepository,
     private val runtimeStatus: () -> String = { "" },
     private val chatbook: ChatbookRepository? = null,
-    private val memoryFlow: com.shadow.allthings.memory.MemoryFlow? = null
+    private val memoryFlow: com.shadow.allthings.memory.MemoryFlow? = null,
+    private val runtime: com.shadow.allthings.core.ShadowRuntime? = null
 ) : Brain {
 
     private val nlu = NluEngine()
@@ -59,9 +60,9 @@ class LocalBrain(
         val learned = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("LocalBrain") { memoryFlow?.observe(raw).orEmpty() }.getOrDefault(emptyList())
         // 跨应用记忆图谱：把新学到的实体持久化写入加密库，供跨 App 检索与关联
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("LocalBrain") {
-            if (com.shadow.allthings.core.AppGraph.ready) {
+            if (runtime != null && runtime.ready) {
                 learned.forEach { draft ->
-                    com.shadow.allthings.core.AppGraph.crossAppMemory.remember(
+                    runtime.crossAppMemory.remember(
                         "mem-${draft.kind.name}-${draft.subject.take(40)}",
                         "记忆流", draft.kind.label, draft.value.take(80)
                     )

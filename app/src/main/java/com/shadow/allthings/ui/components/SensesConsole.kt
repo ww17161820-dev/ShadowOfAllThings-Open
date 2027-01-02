@@ -100,7 +100,7 @@ fun SensesConsole() {
                 busy = true
                 scope.launch {
                     perception = withContext(Dispatchers.IO) {
-                        runCatching { PerceptionHub.observe(deepVision = true).report() }
+                        runCatching { PerceptionHub.observe(deepVision = true, runtime = rt).report() }
                             .getOrElse { "感知失败：${it.javaClass.simpleName} ${it.message.orEmpty()}" }
                     }
                     busy = false

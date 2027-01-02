@@ -2,7 +2,7 @@ package com.shadow.allthings.perception
 
 import com.shadow.allthings.automation.AccessibilityBridge
 import com.shadow.allthings.automation.UiElement
-import com.shadow.allthings.core.AppGraph
+import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.core.CapabilityGuard
 import com.shadow.allthings.vision.OcrEngine
 import com.shadow.allthings.vision.ScreenCaptureService
@@ -36,7 +36,7 @@ object PerceptionHub {
         }
     }
 
-    suspend fun observe(deepVision: Boolean = true): Snapshot {
+    suspend fun observe(deepVision: Boolean = true, runtime: ShadowRuntime? = null): Snapshot {
         val started = System.currentTimeMillis()
         val snapshot = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("PerceptionHub") {
             AccessibilityBridge.snapshot()
@@ -47,7 +47,7 @@ object PerceptionHub {
         // 第二级只在第一级为空时才查（结构记忆是「同包名最近一次真实观测」）
         val memory = if (a11y.isEmpty() && pkg.isNotBlank()) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("PerceptionHub") {
-                AppGraph.uiMemory?.latest(pkg)?.elements.orEmpty()
+                runtime?.uiMemory?.latest(pkg)?.elements.orEmpty()
             }.getOrDefault(emptyList())
         } else {
             emptyList()
@@ -67,12 +67,12 @@ object PerceptionHub {
                 }.getOrDefault(emptyList())
             }
             // 第四级：模板库逐个图标匹配（最多 4 个，避免单帧过重）
-            if (ocrBlocks.isEmpty() && frame != null && AppGraph.ready) {
+            if (ocrBlocks.isEmpty() && frame != null && runtime != null && runtime.ready) {
                 templateNodes = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("PerceptionHub") {
-                    val templates = AppGraph.templates.list().take(4)
+                    val templates = runtime.templates.list().take(4)
                     val hits = ArrayList<PerceptionNode>(templates.size)
                     for (t in templates) {
-                        val bitmap = AppGraph.templates.bitmap(t.name) ?: continue
+                        val bitmap = runtime.templates.bitmap(t.name) ?: continue
                         val hit = TemplateMatcher.matchMultiScale(frame, bitmap, threshold = 0.76, maxHits = 1).firstOrNull()
                             ?: continue
                         hits.add(

@@ -717,6 +717,10 @@ object AppGraph {
         appContext = context.applicationContext
         // 批次 F3：硬件桥工具门面注入运行时（懒构造的 USB/BLE/MQTT/HID 桥回写 runtime）
         com.shadow.allthings.link.HardwareToolBridge.attach(runtime)
+        // 批次 F3：无障碍桥的界面结构记忆查找改为注入查找器（就绪判定在装配层收口）
+        com.shadow.allthings.automation.AccessibilityBridge.uiMemoryProvider = {
+            if (ready && uiMemoryReady) uiMemory else null
+        }
         CapabilityGuard.attach(appContext)
         // 批次 F4：core:data 版本号信号（SystemMirror 标记校验用），必须在任何数据层调用前注入
         com.shadow.allthings.data.DataEnv.versionCode = com.shadow.allthings.BuildConfig.VERSION_CODE
@@ -804,7 +808,7 @@ object AppGraph {
                 val a11y = if (AccessibilityBridge.isReady()) "无障碍已开启" else "无障碍未开启"
                 "$a11y；网络 ${network.state.value.label}（${network.state.value.transport}）；" +
                     "待办任务 ${tasks.pendingCount()} 条"
-            }, chatbook, memoryFlow)
+            }, chatbook, memoryFlow, runtime)
             // 本机零网络原生推理：权重已封在 APK 内时直接按 fd 零拷贝 mmap，不再向私有目录预拷 0.8GB，
             // 避免 2.84GB 双份占用；仅当包内没有权重时才回落旧的文件落地路径。
             val nativeBrain by lazy {

@@ -18,7 +18,7 @@ object CapabilityGuard {
     }
 
     fun on(id: String, defaultOn: Boolean = true): Boolean {
-        val ctx = appContext ?: AppGraph.appContextOrNull() ?: return defaultOn
+        val ctx = appContext ?: return defaultOn
         return com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityGuard") {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getBoolean("capability_$id", defaultOn)
@@ -26,7 +26,7 @@ object CapabilityGuard {
     }
 
     fun set(id: String, on: Boolean) {
-        val ctx = appContext ?: AppGraph.appContextOrNull() ?: return
+        val ctx = appContext ?: return
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("CapabilityGuard") {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean("capability_$id", on).apply()

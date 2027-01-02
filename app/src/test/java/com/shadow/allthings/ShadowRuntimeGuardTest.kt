@@ -214,6 +214,31 @@ class ShadowRuntimeGuardTest {
     }
 
     @Test
+    fun `能力总闸无障碍桥本地脑感知与进化引擎不再直连 AppGraph`() {
+        val files = listOf(
+            "core/CapabilityGuard.kt",
+            "automation/AccessibilityBridge.kt",
+            "dialog/LocalBrain.kt",
+            "perception/PerceptionHub.kt",
+            "core/evolution/EvolutionEngine.kt"
+        )
+        for (rel in files) {
+            val src = read("app/src/main/java/com/shadow/allthings/$rel")
+            assertFalse("$rel 不得再直连 AppGraph", src.contains("AppGraph"))
+        }
+        val bridge = read("app/src/main/java/com/shadow/allthings/automation/AccessibilityBridge.kt")
+        assertTrue("无障碍桥必须由装配层注入结构记忆查找器", bridge.contains("var uiMemoryProvider"))
+        val hub = read("app/src/main/java/com/shadow/allthings/perception/PerceptionHub.kt")
+        assertTrue("感知中枢必须接收注入运行时", hub.contains("suspend fun observe(deepVision: Boolean = true, runtime: ShadowRuntime? = null)"))
+        val brain = read("app/src/main/java/com/shadow/allthings/dialog/LocalBrain.kt")
+        assertTrue("本地主脑必须注入运行时", brain.contains("private val runtime: com.shadow.allthings.core.ShadowRuntime? = null"))
+        val evo = read("app/src/main/java/com/shadow/allthings/core/evolution/EvolutionEngine.kt")
+        assertTrue("进化引擎私有模式判定必须走注入运行时", evo.contains("private fun netBlocked(runtime: com.shadow.allthings.core.ShadowRuntime?)"))
+        val senses = read("app/src/main/java/com/shadow/allthings/ui/components/SensesConsole.kt")
+        assertTrue("感知控制台必须把运行时传给探针", senses.contains("PerceptionHub.observe(deepVision = true, runtime = rt)"))
+    }
+
+    @Test
     fun `容器转发面只做单点转发且规模受控`() {
         val rt = runtime()
         val forwarders = Regex("get\\(\\) = AppGraph\\.").findAll(rt).count()
