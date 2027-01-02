@@ -1,6 +1,7 @@
 package com.shadow.allthings.core
 
 import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -38,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+@HiltAndroidApp
 class ShadowApp : Application(), androidx.work.Configuration.Provider {
 
     /**

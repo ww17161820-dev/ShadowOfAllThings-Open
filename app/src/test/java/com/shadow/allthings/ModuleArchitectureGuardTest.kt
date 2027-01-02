@@ -59,4 +59,22 @@ class ModuleArchitectureGuardTest {
             File(root, "app/src/main/java/com/shadow/allthings/ui/components/Common.kt").exists()
         )
     }
+
+    @Test
+    fun `Hilt 依赖注入已接入且 AppGraph 只留单一出口`() {
+        val root = repoRoot()
+        val app = read("app/build.gradle.kts")
+        assertTrue("必须应用 Hilt 插件", app.contains("id(\"com.google.dagger.hilt.android\")"))
+        assertTrue("必须应用 KSP 插件", app.contains("id(\"com.google.devtools.ksp\")"))
+        assertTrue("必须引入 hilt-android", app.contains("implementation(\"com.google.dagger:hilt-android:"))
+        assertTrue("必须用 KSP 跑 hilt 编译器", app.contains("ksp(\"com.google.dagger:hilt-android-compiler:"))
+        val shadowApp = read("app/src/main/java/com/shadow/allthings/core/ShadowApp.kt")
+        assertTrue("ShadowApp 必须标注 @HiltAndroidApp", shadowApp.contains("@HiltAndroidApp"))
+        val di = read("app/src/main/java/com/shadow/allthings/core/ShadowDiModule.kt")
+        assertTrue("必须有 SingletonComponent 注入模块", di.contains("@InstallIn(SingletonComponent::class)"))
+        assertTrue("AppGraph 必须以单出口形式提供", di.contains("fun provideAppGraph(): AppGraph"))
+        // 新模块不得再直接 new AppGraph 字段：只允许通过注入或既有过渡桥访问
+        val coreModule = read("core/designsystem/build.gradle.kts")
+        assertFalse("core:designsystem 不得引入 Hilt（表现层保持纯函数式）", coreModule.contains("hilt"))
+    }
 }

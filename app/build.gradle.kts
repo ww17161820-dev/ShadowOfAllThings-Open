@@ -2,6 +2,9 @@ plugins {
     // 批次 F1：统一走 build-logic 约定插件（compileSdk 35 / minSdk 26 / JVM17 / Compose）
     id("shadow.android.application")
     id("com.chaquo.python")
+    // 批次 F3：KSP 注解处理 + Hilt 依赖注入
+    id("com.google.devtools.ksp")
+    id("com.google.dagger.hilt.android")
 }
 
 android {
@@ -156,6 +159,9 @@ chaquopy {
 dependencies {
     // 批次 F2：设计系统（主题 + 基础组件）下沉到 core:designsystem，app 单向依赖
     implementation(project(":core:designsystem"))
+    // 批次 F3：Hilt 依赖注入（构造注入替代全局 AppGraph 单例的过渡期）
+    implementation("com.google.dagger:hilt-android:2.56.2")
+    ksp("com.google.dagger:hilt-android-compiler:2.56.2")
     val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
