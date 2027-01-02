@@ -27,7 +27,8 @@ import com.shadow.allthings.core.ShadowRuntime
 import com.shadow.allthings.data.ActionStep
 import com.shadow.allthings.data.ActionType
 import com.shadow.allthings.data.ChatMessage
-import com.shadow.allthings.ui.state.ArsenalUiState
+import com.shadow.feature.arsenal.ArsenalActions
+import com.shadow.feature.arsenal.ArsenalUiState
 import com.shadow.feature.browser.BrowserActions
 import com.shadow.feature.browser.BrowserUiState
 import com.shadow.feature.knowledge.KnowledgeActions
@@ -115,7 +116,7 @@ private val DEFAULT_GAME_PLAN = com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMP
 class ShadowViewModel @Inject constructor(
     app: Application,
     private val appRuntime: ShadowRuntime
-) : AndroidViewModel(app), BrowserActions, LinkActions, KnowledgeActions, SubjectActions {
+) : AndroidViewModel(app), BrowserActions, LinkActions, KnowledgeActions, SubjectActions, ArsenalActions {
 
     /** 批次 F3：备份控制器改为 Hilt 注入的 @Singleton 类，不再静态读全局单例。 */
     @Inject
@@ -2972,7 +2973,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 全网技能库按需联网补给：GitHub / ClawSkills → 加密用户库 → 参与检索。 */
-    fun webSearchSkills(query: String) {
+    override fun webSearchSkills(query: String) {
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("web_skills")) {
             note("全网技能库能力卡已关闭（CapabilityGuard: web_skills）")
             return
@@ -4746,7 +4747,7 @@ class ShadowViewModel @Inject constructor(
      * 五客统一铁律：明确授权范围 → 安全闸门 → 执行 → 独立结果校验 → 完整审计。
      * [adminConfirmed] 由界面经 SecureGate 指纹 / 密码确认后传入。
      */
-    fun runHat(adminConfirmed: Boolean) {
+    override fun runHat(adminConfirmed: Boolean) {
         if (!appRuntime.ready || hatBusy) return
         val request = buildHatRequest()
         val now = System.currentTimeMillis()
@@ -4827,7 +4828,7 @@ class ShadowViewModel @Inject constructor(
     var careerBusy by mutableStateOf(false)
         private set
 
-    fun refreshCareers() {
+    override fun refreshCareers() {
         if (!appRuntime.ready) return
         careerBusy = true
         viewModelScope.launch {
@@ -4853,12 +4854,12 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun onCareerQuery(text: String) {
+    override fun onCareerQuery(text: String) {
         careerQuery = text
         refreshCareers()
     }
 
-    fun pickCareerKind(kind: String?) {
+    override fun pickCareerKind(kind: String?) {
         careerKind = if (careerKind == kind) null else kind
         refreshCareers()
     }
@@ -4932,12 +4933,12 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun onDexQuery(text: String) {
+    override fun onDexQuery(text: String) {
         dexQuery = text
         refreshDex()
     }
 
-    fun pickDexDomain(domain: String?) {
+    override fun pickDexDomain(domain: String?) {
         dexDomain = domain
         refreshDex()
     }
@@ -4987,7 +4988,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 批量锻造当前检索结果（去重、限量），真锻造不出的条目不会掺进来。 */
-    fun forgeDexBatch() {
+    override fun forgeDexBatch() {
         if (!appRuntime.ready) return
         val forged = com.shadow.allthings.data.SkillForge.forgeAll(dexResults, 80)
         if (forged.isEmpty()) {
@@ -5002,7 +5003,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 当前领域母版：读屏 + 领域检索。 */
-    fun forgeDexDomainPack() {
+    override fun forgeDexDomainPack() {
         val domain = dexDomain ?: run {
             appendShadow("先在领域条里选一个领域，再锻造该领域的母版卡。")
             return
@@ -5042,7 +5043,7 @@ class ShadowViewModel @Inject constructor(
         privilege = PrivilegeChannel.refresh()
     }
 
-    fun togglePrivilege(enabled: Boolean) {
+    override fun togglePrivilege(enabled: Boolean) {
         PrivilegeChannel.setEnabled(getApplication(), enabled)
         if (enabled) PrivilegeChannel.requestShizukuPermission()
         refreshPrivilege()
@@ -5087,7 +5088,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** C9：先跑通再沉淀，运行失败/被闸门拦截的工具绝不落库。 */
-    fun runAndSaveTool(name: String, runtime: String, code: String, description: String) {
+    override fun runAndSaveTool(name: String, runtime: String, code: String, description: String) {
         if (name.isBlank() || code.isBlank()) return
         if (!gatewayGate(com.shadow.allthings.runtime.ExecutionGateway.Source.LOCAL, "tool", code, runtime)) return
         viewModelScope.launch {
@@ -5134,13 +5135,13 @@ class ShadowViewModel @Inject constructor(
         appendShadow("已把职业卡「${card.name}」带入对话，直接发送即可继续提问。")
     }
 
-    fun deleteTool(id: Long) {
+    override fun deleteTool(id: Long) {
         appRuntime.memory.deleteTool(id)
         refreshArsenal()
     }
 
-    fun createWorkflow(time: String, goal: String, daily: Boolean, condition: String = "", onceAt: Long? = null) {
-        createWorkflowInternal(time, goal, daily, condition, onceAt)
+    override fun createWorkflow(time: String, goal: String, daily: Boolean, condition: String) {
+        createWorkflowInternal(time, goal, daily, condition, null)
     }
 
     private fun createWorkflowInternal(
@@ -5214,7 +5215,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun deleteSkill(id: Long) {
+    override fun deleteSkill(id: Long) {
         appRuntime.memory.deleteSkill(id)
         refreshArsenal()
     }
@@ -5375,7 +5376,7 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 真视觉 ----------
 
-    fun authorizeVision() {
+    override fun authorizeVision() {
         if (VisionHub.isCaptureReady()) {
             captureVision()
             return
@@ -5405,7 +5406,7 @@ class ShadowViewModel @Inject constructor(
         refreshPermissionStatus()
     }
 
-    fun captureVision() {
+    override fun captureVision() {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             visionBusy = true
@@ -5421,7 +5422,15 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun tapVisionText(textOverride: String? = null) {
+    override fun tapVisionText() {
+        tapVisionTextInternal(null)
+    }
+
+    override fun tapVisionText(text: String) {
+        tapVisionTextInternal(text)
+    }
+
+    private fun tapVisionTextInternal(textOverride: String?) {
         val query = (textOverride ?: visionQuery).trim()
         if (query.isBlank()) {
             visionError = "先输入要点击的画面文字"
@@ -5442,7 +5451,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun stopVision() {
+    override fun stopVision() {
         com.shadow.allthings.vision.ScreenCaptureService.stop(getApplication())
         VisionHub.reset()
         visionReady = false
@@ -5959,7 +5968,7 @@ class ShadowViewModel @Inject constructor(
         templates = appRuntime.templates.list()
     }
 
-    fun importTemplate(uri: Uri) {
+    override fun importTemplate(uri: Uri) {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -5974,7 +5983,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun matchTemplate(name: String) {
+    override fun matchTemplate(name: String) {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             templateMatchName = name
@@ -5993,7 +6002,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun tapTemplate(name: String) {
+    override fun tapTemplate(name: String) {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -6008,7 +6017,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun deleteTemplate(name: String) {
+    override fun deleteTemplate(name: String) {
         if (!appRuntime.ready) return
         appRuntime.templates.delete(name)
         templateHits = emptyList()
@@ -6043,7 +6052,7 @@ class ShadowViewModel @Inject constructor(
 
     // ---------- 状态机挂机 ----------
 
-    fun startGame() {
+    override fun startGame() {
         if (!appRuntime.ready || gameRunning) return
         val plan = GamePlanParser.parse(gamePlanText, gameGoalScene, gameMaxRounds)
         if (plan.scenes.isEmpty()) {
@@ -6070,7 +6079,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun stopGame() {
+    override fun stopGame() {
         gameJob?.cancel()
         gameJob = null
         gameRunning = false
@@ -6078,7 +6087,7 @@ class ShadowViewModel @Inject constructor(
         TraceLog.add("game", "用户手动停止")
     }
 
-    fun detectGameSceneNow() {
+    override fun detectGameSceneNow() {
         if (!appRuntime.ready) return
         viewModelScope.launch {
             val plan = GamePlanParser.parse(gamePlanText, gameGoalScene, gameMaxRounds)
@@ -6745,7 +6754,7 @@ class ShadowViewModel @Inject constructor(
     var recordedSteps by mutableIntStateOf(0)
         private set
 
-    fun startDemoRecord() {
+    override fun startDemoRecord() {
         if (!appRuntime.ready) return
         com.shadow.allthings.automation.SkillRecorder.start()
         universalA11y.startMacro()
@@ -6760,7 +6769,7 @@ class ShadowViewModel @Inject constructor(
         }
     }
 
-    fun stopDemoRecord() {
+    override fun stopDemoRecord() {
         if (!recordingDemo) return
         recordingDemo = false
         val draft = com.shadow.allthings.automation.SkillRecorder.stop()
@@ -7049,7 +7058,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 页面按钮 / 指令共用：GB/T 4754 97 大类 + ISIC Rev.4 88 division 行业覆盖自检（真实读资产 + 真检索 + 学科可执行校验）。 */
-    fun runIndustryCoverageAudit() {
+    override fun runIndustryCoverageAudit() {
         if (industryAuditRunning) return
         industryAuditRunning = true
         industryAuditResult = "行业大类覆盖自检运行中…（GB/T 4754 97 大类 + ISIC Rev.4 88 division）"
@@ -7071,7 +7080,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 行业卡页签：真实读取 97 张逐类手写行业卡（只读资产，不新增技能卡）。 */
-    fun loadIndustryCards() {
+    override fun loadIndustryCards() {
         if (industryCardsLoaded) return
         industryCardsLoaded = true
         viewModelScope.launch {
@@ -7106,7 +7115,7 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** F4 强制门禁：97 张行业卡脚本在真实 Chaquopy 沙箱逐张实跑，结果写入审计。 */
-    fun runIndustryCardAudit() {
+    override fun runIndustryCardAudit() {
         if (industryCardAuditRunning) return
         industryCardAuditRunning = true
         industryCardAuditResult = "行业卡脚本全量实跑中…（97 张逐张进 Chaquopy 沙箱）"
@@ -8367,7 +8376,7 @@ class ShadowViewModel @Inject constructor(
         return forged.name
     }
 
-    fun synthesizeScript(goal: String) {        val target = goal.trim()
+    override fun synthesizeScript(goal: String) {        val target = goal.trim()
         if (target.isBlank() || !appRuntime.ready) return
         val draft = com.shadow.allthings.script.ScriptSynthesizer.compose(target)
         if (draft == null) {
@@ -9066,20 +9075,21 @@ class ShadowViewModel @Inject constructor(
     }
 
     /**
-     * 批次 E：Arsenal 页单一不可变 UiState（状态下流）。
-     * 12 个页签的读取状态全部汇总，页面只读它；输入与切换走下面的公开事件方法。
+     * 批次 F4：Arsenal 页单一不可变 UiState（投影式契约，状态下流）。
+     * 12 个页签的读取状态由 app 侧引擎状态投影为 :feature:arsenal 的只读模型；
+     * 页面只读它，输入与切换走 [ArsenalActions]（事件上行）。
      */
     val arsenalUiState: ArsenalUiState by derivedStateOf {
         ArsenalUiState(
             arsenalTab = arsenalTab,
-            skills = skills,
-            mistakes = mistakes,
-            tools = tools,
-            workflows = workflows,
-            audits = audits,
+            skills = skills.map { it.toArsenalUi() },
+            mistakes = mistakes.map { it.toArsenalUi() },
+            tools = tools.map { it.toArsenalUi() },
+            workflows = workflows.map { it.toArsenalUi() },
+            audits = audits.map { it.toArsenalUi() },
             industryAuditResult = industryAuditResult,
             industryAuditRunning = industryAuditRunning,
-            industryCards = industryCards,
+            industryCards = industryCards.map { it.toArsenalUi() },
             industryCardReceipt = industryCardReceipt,
             industryCardRunning = industryCardRunning,
             industryCardAuditResult = industryCardAuditResult,
@@ -9089,32 +9099,34 @@ class ShadowViewModel @Inject constructor(
             toolResults = toolResults,
             toolArg = toolArg,
             toolOutput = toolOutput,
-            shadowTools = shadowTools,
-            privilege = privilege,
+            shadowTools = shadowTools.map { it.toArsenalUi() },
+            privilege = privilege.toArsenalUi(),
             dexQuery = dexQuery,
-            dexResults = dexResults,
+            dexResults = dexResults.map { it.toArsenalUi() },
             dexDomains = dexDomains,
             dexDomain = dexDomain,
             dexProgress = dexProgress,
             dexMs = dexMs,
-            dexDetail = dexDetail,
-            dexStats = dexStats,
+            dexDetail = dexDetail?.toArsenalUi(),
+            dexStats = dexStats.toArsenalUi(),
             careerQuery = careerQuery,
-            careerResults = careerResults,
+            careerResults = careerResults.map { it.toArsenalUi() },
             careerKind = careerKind,
             careerKinds = careerKinds,
             careerIndustries = careerIndustries,
             careerSuggestion = careerSuggestion,
             careerMs = careerMs,
             careerBusy = careerBusy,
-            hatKind = hatKind,
+            hatKinds = arsenalHatKinds(),
+            hatCatalog = arsenalHatCatalog(),
+            hatKindKey = hatKind.key,
             hatTarget = hatTarget,
             hatAction = hatAction,
             hatScopeNote = hatScopeNote,
             hatMinutesText = hatMinutesText,
             hatDrill = hatDrill,
             hatConsent = hatConsent,
-            hatOutcomes = hatOutcomes,
+            hatOutcomes = hatOutcomes.map { it.toArsenalUi() },
             hatBusy = hatBusy,
             hatGateHint = hatGateHint,
             gameMaxRounds = gameMaxRounds,
@@ -9128,18 +9140,22 @@ class ShadowViewModel @Inject constructor(
             visionBusy = visionBusy,
             visionError = visionError,
             visionBitmap = visionBitmap,
-            visionFrame = visionFrame,
+            visionFrame = visionFrame?.toArsenalUi(),
             visionQuery = visionQuery,
-            templates = templates,
-            templateHits = templateHits,
+            templates = templates.map { it.toArsenalUi() },
+            templateHits = templateHits.map { it.toArsenalUi() },
             templateStatus = templateStatus,
             templateMatchName = templateMatchName,
-            hub = hub
+            scriptTemplateNames = com.shadow.allthings.script.ScriptSynthesizer.templateNames,
+            hub = com.shadow.feature.arsenal.ArsenalHubUi(
+                presetSkills = hub.presetSkills,
+                careerCount = hub.careerCount
+            )
         )
     }
 
     /** 事件上行：切换军械库页签。 */
-    fun selectArsenalTab(index: Int) {
+    override fun selectArsenalTab(index: Int) {
         arsenalTab = index
     }
 
@@ -9149,32 +9165,32 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 事件上行：关闭全网库条目正文。 */
-    fun clearDexDetail() {
+    override fun clearDexDetail() {
         dexDetail = null
     }
 
     /** 事件上行：设置挂机最大轮数（开始挂机前调用）。 */
-    fun onGameMaxRoundsChange(value: Int) {
+    override fun onGameMaxRoundsChange(value: Int) {
         gameMaxRounds = value
     }
 
     /** 事件上行：场景计划文本变更 / 恢复示例。 */
-    fun onGamePlanTextChange(value: String) {
+    override fun onGamePlanTextChange(value: String) {
         gamePlanText = value
     }
 
     /** 事件上行：到达即停场景变更。 */
-    fun onGameGoalSceneChange(value: String) {
+    override fun onGameGoalSceneChange(value: String) {
         gameGoalScene = value
     }
 
     /** 事件上行：视觉按文字点击的检索词变更。 */
-    fun onVisionQueryChange(value: String) {
+    override fun onVisionQueryChange(value: String) {
         visionQuery = value
     }
 
     /** 事件上行：工具箱参数变更。 */
-    fun onToolArgChange(value: String) {
+    override fun onToolArgChange(value: String) {
         toolArg = value
     }
 
@@ -9184,33 +9200,91 @@ class ShadowViewModel @Inject constructor(
     }
 
     /** 事件上行：五客授权目标变更。 */
-    fun onHatTargetChange(value: String) {
+    override fun onHatTargetChange(value: String) {
         hatTarget = value
     }
 
     /** 事件上行：五客动作/样本变更。 */
-    fun onHatActionChange(value: String) {
+    override fun onHatActionChange(value: String) {
         hatAction = value
     }
 
     /** 事件上行：五客授权范围说明变更。 */
-    fun onHatScopeNoteChange(value: String) {
+    override fun onHatScopeNoteChange(value: String) {
         hatScopeNote = value
     }
 
     /** 事件上行：五客授权有效期变更。 */
-    fun onHatMinutesTextChange(value: String) {
+    override fun onHatMinutesTextChange(value: String) {
         hatMinutesText = value
     }
 
     /** 事件上行：五客演练模式开关。 */
-    fun onHatDrillChange(value: Boolean) {
+    override fun onHatDrillChange(value: Boolean) {
         hatDrill = value
     }
 
     /** 事件上行：五客书面授权开关。 */
-    fun onHatConsentChange(value: Boolean) {
+    override fun onHatConsentChange(value: Boolean) {
         hatConsent = value
+    }
+
+    // ---------- 批次 F4：:feature:arsenal 契约实现（id / key 回查真实实体） ----------
+
+    override fun runSkill(cardId: Long) {
+        skills.firstOrNull { it.id == cardId }?.let { runSkill(it) }
+    }
+
+    override fun runTool(toolId: Long) {
+        tools.firstOrNull { it.id == toolId }?.let { runTool(it) }
+    }
+
+    override fun toggleWorkflow(workflowId: Long, enabled: Boolean) {
+        workflows.firstOrNull { it.id == workflowId }?.let { toggleWorkflow(it, enabled) }
+    }
+
+    override fun runWorkflowNow(workflowId: Long) {
+        workflows.firstOrNull { it.id == workflowId }?.let { runWorkflowNow(it) }
+    }
+
+    override fun deleteWorkflow(workflowId: Long) {
+        workflows.firstOrNull { it.id == workflowId }?.let { deleteWorkflow(it) }
+    }
+
+    override fun restoreGamePlanSample() {
+        gamePlanText = DEFAULT_GAME_PLAN
+    }
+
+    override fun showDexDetail(entryId: Long) {
+        (dexResults.firstOrNull { it.id == entryId } ?: dexDetail?.takeIf { it.id == entryId })?.let { showDexDetail(it) }
+    }
+
+    override fun runDexCard(entryId: Long) {
+        (dexResults.firstOrNull { it.id == entryId } ?: dexDetail?.takeIf { it.id == entryId })?.let { runDexCard(it) }
+    }
+
+    override fun forgeDexCard(entryId: Long) {
+        (dexResults.firstOrNull { it.id == entryId } ?: dexDetail?.takeIf { it.id == entryId })?.let { forgeDexCard(it) }
+    }
+
+    override fun runIndustryCard(code: String) {
+        industryCards.firstOrNull { it.code == code }?.let { runIndustryCard(it) }
+    }
+
+    override fun runCareerCard(cardId: Long) {
+        careerResults.firstOrNull { it.id == cardId }?.let { runCareerCard(it) }
+    }
+
+    override fun askCareerCard(cardId: Long) {
+        careerResults.firstOrNull { it.id == cardId }?.let { askCareerCard(it) }
+    }
+
+    override fun runShadowTool(toolId: Int) {
+        shadowTools.firstOrNull { it.id == toolId }?.let { runShadowTool(it) }
+    }
+
+    override fun selectHatKind(key: String) {
+        com.shadow.allthings.security.HatKind.entries.firstOrNull { it.key == key }?.let { selectHatKind(it) }
     }
 
     /**

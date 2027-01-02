@@ -252,7 +252,8 @@ class Ultra2100Test {
         val knowledge = locate("src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").readText()
         assertTrue(knowledge.contains("Spatial3DMode.NEBULA"))
 
-        val arsenal = locate("src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt").readText()
+        // 批次 F4：ArsenalScreen 已迁入 :feature:arsenal，3D 轮盘/辅助视角由 app 侧 ArsenalRoute 注入
+        val arsenal = locate("src/main/java/com/shadow/allthings/ui/ArsenalRoute.kt").readText()
         assertTrue(arsenal.contains("Spatial3DMode.TACTICAL_WHEEL"))
         assertTrue(arsenal.contains("Spatial3DMode.GAME_ASSIST"))
 

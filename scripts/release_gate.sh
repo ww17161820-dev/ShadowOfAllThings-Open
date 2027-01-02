@@ -113,10 +113,10 @@ python3 - <<'PY'
 import pathlib, re
 main = pathlib.Path('app/src/main/java/com/shadow/allthings')
 pages = ['SubjectScreen.kt', 'BrowserScreen.kt', 'LinkScreen.kt', 'KnowledgeScreen.kt', 'ArsenalScreen.kt']
-# 批次 F4：BrowserScreen / LinkScreen 已迁入 :feature:*，其余三页仍在 app/ui/pages
-feature_dirs = [pathlib.Path('feature') / m / 'src/main/java/com/shadow/feature' / m for m in ('browser', 'link', 'knowledge', 'subject')]
+# 批次 F4：五页全部迁入 :feature:* 独立单页模块，app/ui/pages 已清空
+feature_dirs = [pathlib.Path('feature') / m / 'src/main/java/com/shadow/feature' / m for m in ('browser', 'link', 'knowledge', 'subject', 'arsenal')]
 for p in pages:
-    assert (main / 'ui/pages' / p).is_file() or any((d / p).is_file() for d in feature_dirs), f'缺少页面 {p}'
+    assert any((d / p).is_file() for d in feature_dirs), f'缺少页面 {p}'
 panel = (main / 'ui/components/FunctionCenterPanel.kt').read_text(encoding='utf-8')
 vm = (main / 'ui/ShadowViewModel.kt').read_text(encoding='utf-8')
 subject = (main / 'ui/SubjectRoute.kt').read_text(encoding='utf-8') + pathlib.Path('feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt').read_text(encoding='utf-8')
@@ -292,7 +292,7 @@ assert len({c['title'] for c in cards}) == 97 and len({c['script'] for c in card
 for c in cards:
     assert len(c['sop']) >= 5 and len(c['metrics']) >= 2, f"{c['code']} 行业卡 SOP/指标不足"
     assert c['code'] in c['script'] and '行业卡执行回执' in c['script'], f"{c['code']} 行业卡脚本缺少回执"
-arsenal = pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt').read_text(encoding='utf-8')
+arsenal = pathlib.Path('feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt').read_text(encoding='utf-8')
 assert 'IndustryCardsPanel' in arsenal and '"行业卡"' in arsenal, '武器库缺少行业卡页签/面板'
 card_audit = pathlib.Path('app/src/main/java/com/shadow/allthings/omni/IndustryCardAudit.kt')
 assert card_audit.is_file and 'PythonRuntime.run' in card_audit.read_text(encoding='utf-8'), '行业卡 97/97 实跑未接 PythonRuntime'
@@ -307,16 +307,17 @@ version_name = os.environ['SHADOW_VERSION_NAME']
 assert f'versionCode = {version_code}' in gradle and f'versionName = "{version_name}"' in gradle, \
     f'版本源不一致：gradle 中应含 {version_code}/{version_name}'
 assert 'tasks.register("omniEternalGate")' in gradle and 'dependsOn("omniEternalGate")' in gradle
-pages = list(pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages').glob('*.kt'))
+pages = list(pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages').glob('*.kt')) if pathlib.Path('app/src/main/java/com/shadow/allthings/ui/pages').is_dir() else []
 assert (pathlib.Path('feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt')).is_file(), '缺少 :feature:browser 浏览器页'
 assert (pathlib.Path('feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt')).is_file(), '缺少 :feature:link 连接页'
 assert (pathlib.Path('feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt')).is_file(), '缺少 :feature:knowledge 知识库页'
 assert (pathlib.Path('feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt')).is_file(), '缺少 :feature:subject 互动主页页'
-assert len(pages) == 1, f'页面数量变化: app 目录应为 1（浏览器/连接/知识库/互动主页已迁入 :feature:*），实际 {len(pages)}'
+assert (pathlib.Path('feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt')).is_file(), '缺少 :feature:arsenal 武器库页'
+assert len(pages) == 0, f'页面数量变化: app 目录应为 0（五页已全部迁入 :feature:*），实际 {len(pages)}'
 print('OK 数据零减少：镜像 1,282,859,008B（e59aa813）；593,775 知识 / 420,000 百科（派生总数 1,013,775）/ 9,581 技能 / 14,640 职业卡；'
       '14 门类 118 学科记录（零删减）按 2022 目录 117 一级学科 / 36 博专 / 31 硕专 逐条映射并补录 5 条；'
       'GB/T 4754—2017 20 门类 97 大类 + ISIC Rev.5 22/87（258/463）+ Rev.4 21/88 历史交叉全覆盖；'
-      '97 张逐类手写行业卡；5 页；主程序无金标数据文件')
+      '97 张逐类手写行业卡；5 页全部在 :feature:* 独立模块；主程序无金标数据文件')
 PY
 
 echo "=== [5/5] Gradle 永恒门禁任务复核 ==="

@@ -173,6 +173,8 @@ dependencies {
     implementation(project(":feature:knowledge"))
     // 批次 F4：互动主页特性模块（页面 + 自有 UiState/Actions 契约）
     implementation(project(":feature:subject"))
+    // 批次 F4：军械库特性模块（页面 + 自有 UiState/Actions 契约，投影式契约）
+    implementation(project(":feature:arsenal"))
     // 批次 F3：Hilt 依赖注入（构造注入替代全局 AppGraph 单例的过渡期）
     implementation("com.google.dagger:hilt-android:2.56.2")
     ksp("com.google.dagger:hilt-android-compiler:2.56.2")
@@ -287,8 +289,8 @@ tasks.register("omniEternalGate") {
         // 四同步铁律静态门禁：真实 UI 入口必须闭环，禁止只写后台代码不落页面
         val mainSrc = file("src/main/java/com/shadow/allthings")
         val pages = listOf("SubjectScreen.kt", "BrowserScreen.kt", "LinkScreen.kt", "KnowledgeScreen.kt", "ArsenalScreen.kt")
-        // 批次 F4：浏览器/连接/知识库/互动主页已迁入 :feature:*，其余一页仍在 app/ui/pages
-        val featurePageDirs = listOf("browser", "link", "knowledge", "subject").map {
+        // 批次 F4：五页全部迁入 :feature:*，app/ui/pages 目录清空
+        val featurePageDirs = listOf("browser", "link", "knowledge", "subject", "arsenal").map {
             rootProject.file("feature/$it/src/main/java/com/shadow/feature/$it")
         }
         for (p in pages) {

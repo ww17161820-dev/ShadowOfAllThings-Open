@@ -57,7 +57,7 @@ class SubjectUiStateGuardTest {
         }
         assertTrue("折叠块切换必须是事件上行方法", vm.contains("fun toggleChainExpanded()"))
         assertTrue("输入变更必须是事件上行方法", vm.contains("override fun onInputChange(value: String)"))
-        assertTrue("ViewModel 必须实现 SubjectActions", vm.contains("SubjectActions {"))
+        assertTrue("ViewModel 必须实现 SubjectActions", vm.contains("SubjectActions") && vm.contains("ArsenalActions {"))
     }
 
     @Test

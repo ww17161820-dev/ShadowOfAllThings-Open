@@ -212,7 +212,7 @@ class PerformanceRewriteGuardTest {
             "Page.BROWSER -> BrowserRoute(vm)",
             "Page.LINK -> LinkRoute(vm)",
             "Page.KNOWLEDGE -> KnowledgeRoute(vm)",
-            "Page.ARSENAL -> ArsenalScreen(vm)",
+            "Page.ARSENAL -> ArsenalRoute(vm)",
         ).forEach { branch ->
             assertTrue("根页面必须按当前页分派，不得同时组合所有页面：缺少 $branch", root.contains(branch))
         }

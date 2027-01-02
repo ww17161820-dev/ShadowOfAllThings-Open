@@ -254,6 +254,27 @@ class ModuleArchitectureGuardTest {
     }
 
     @Test
+    fun `feature arsenal 是独立单页模块且只依赖 core`() {
+        val settings = read("settings.gradle.kts")
+        assertTrue("必须注册 :feature:arsenal", settings.contains("include(\":feature:arsenal\")"))
+        val app = read("app/build.gradle.kts")
+        assertTrue("app 必须依赖 :feature:arsenal", app.contains("implementation(project(\":feature:arsenal\"))"))
+        val fa = read("feature/arsenal/build.gradle.kts")
+        assertTrue("feature 模块必须走 shadow.android.library", fa.contains("id(\"shadow.android.library\")"))
+        assertFalse("feature 模块不得依赖 app", fa.contains("project(\":app\")"))
+        assertFalse("feature 模块不得依赖其它 feature", fa.contains("project(\":feature:"))
+        assertTrue("feature 模块必须依赖设计系统", fa.contains("project(\":core:designsystem\")"))
+        val root = repoRoot()
+        val fd = "feature/arsenal/src/main/java/com/shadow/feature/arsenal"
+        for (f in listOf("ArsenalScreen.kt", "ArsenalUiState.kt", "ArsenalActions.kt")) {
+            assertTrue("$f 必须物理位于 :feature:arsenal", File(root, "$fd/$f").isFile)
+        }
+        assertFalse("ArsenalScreen 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt").exists())
+        assertFalse("ArsenalUiState 不得回流 app", File(root, "app/src/main/java/com/shadow/allthings/ui/state/ArsenalUiState.kt").exists())
+        assertTrue("app 侧必须提供路由壳", File(root, "app/src/main/java/com/shadow/allthings/ui/ArsenalRoute.kt").isFile)
+    }
+
+    @Test
     fun `模块依赖方向校验脚本已接入总门禁`() {
         val script = read("scripts/check_module_graph.py")
         assertTrue("校验脚本必须冻结 core 不得反向依赖 app/feature", script.contains("不得反向依赖"))

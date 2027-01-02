@@ -202,8 +202,8 @@ object FourSyncPolicy {
             // ---------- 1) UI 真实入口与动作闭环 ----------
             val appPkg = File(sourceRoot, "com/shadow/allthings")
             val pagesDir = File(appPkg, "ui/pages")
-            // 批次 F4：页面可位于 app/ui/pages 或已迁出的 feature 模块（当前 browser / link / knowledge / subject）
-            val featurePageDirs = listOf("browser", "link", "knowledge", "subject").map {
+            // 批次 F4：五页全部迁入 :feature:* 独立单页模块，app/ui/pages 已清空
+            val featurePageDirs = listOf("browser", "link", "knowledge", "subject", "arsenal").map {
                 File(root, "feature/$it/src/main/java/com/shadow/feature/$it")
             }
             val missingPages = REQUIRED_PAGES.filterNot { name ->

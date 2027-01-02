@@ -60,11 +60,12 @@ class ShadowRuntimeGuardTest {
         val pages = listOf("Subject", "Knowledge", "Link", "Arsenal", "Browser")
         for (p in pages) {
             val src = when (p) {
-                // 批次 F4：浏览器 / 连接页已迁入 :feature:*
+                // 批次 F4：五页已全部迁入 :feature:*
                 "Browser" -> read("feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
                 "Link" -> read("feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt")
                 "Knowledge" -> read("feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt")
                 "Subject" -> read("feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt")
+                "Arsenal" -> read("feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt")
                 else -> read("app/src/main/java/com/shadow/allthings/ui/pages/${p}Screen.kt")
             }
             assertFalse("$p 页面不得直连 ShadowRuntime", src.contains("ShadowRuntime"))

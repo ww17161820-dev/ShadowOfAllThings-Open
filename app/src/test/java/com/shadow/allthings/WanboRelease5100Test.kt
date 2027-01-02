@@ -413,12 +413,13 @@ class WanboRelease5100Test {
         assertEquals(14, disciplines.map { it.category }.distinct().size)
         assertEquals(125, disciplines.sumOf { it.formulas.size })
         val pagesDir = File(root, "app/src/main/java/com/shadow/allthings/ui/pages")
-        // 批次 F4：Browser/Link/Knowledge/Subject 已迁入 :feature:*，app 侧仅留最后一页
-        assertEquals(1, pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" })
+        // 批次 F4：五页全部迁入 :feature:*，app/ui/pages 已清空
+        assertEquals(0, if (pagesDir.isDirectory) pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" } else 0)
         assertTrue(File(root, "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").isFile)
         assertTrue(File(root, "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt").isFile)
         assertTrue(File(root, "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt").isFile)
         assertTrue(File(root, "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").isFile)
+        assertTrue(File(root, "feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt").isFile)
         val apex = File(root, "app/src/main/java/com/shadow/allthings/ui/components/ApexMechaCore.kt").readText()
         assertTrue(apex.contains("OmniOrganism.snapshot(") || apex.contains("ApexMechaState"))
         val holo = File(root, "app/src/main/java/com/shadow/allthings/ui/holo/HoloVisuals.kt").readText()
@@ -593,11 +594,12 @@ class WanboRelease5100Test {
         assertTrue(apex.contains("金标自检") && apex.contains("onOpenDigital()"))
         assertTrue(deck.contains("OmniCapabilityFabric.status()") && deck.contains("十万金标入口"))
         val uiFiles = File(main, "ui").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() +
-            listOf("browser", "link", "knowledge", "subject").flatMap { m ->
+            listOf("browser", "link", "knowledge", "subject", "arsenal").flatMap { m ->
                 File(root, "feature/$m/src/main/java/com/shadow/feature/$m").walkTopDown()
                     .filter { it.isFile && it.extension == "kt" }.toList()
             }
-        assertEquals(1, File(main, "ui/pages").listFiles()?.count { it.isFile && it.extension == "kt" })
+        val uiPagesDir = File(main, "ui/pages")
+        assertEquals(0, if (uiPagesDir.isDirectory) uiPagesDir.listFiles()?.count { it.isFile && it.extension == "kt" } else 0)
         for (f in uiFiles) {
             val text = f.readText()
             assertFalse("UI 存在空 onClick：${f.name}", Regex("onClick\\s*=\\s*\\{\\s*\\}").containsMatchIn(text))

@@ -1425,13 +1425,13 @@ object OmniGold100kEngine {
                 it.contains("versionCode = $expectedCode") && it.contains("versionName = \"$expectedName\"")
             }
             val pagesDir = File(srcRoot, "com/shadow/allthings/ui/pages")
-            // 批次 F4：Browser/Link/Knowledge/Subject 已迁入 :feature:*，app 侧仅留最后一页
-            val pagesOk = pagesDir.isDirectory &&
-                (pagesDir.listFiles()?.count { it.isFile && it.extension == "kt" } == 1) &&
+            // 批次 F4：五页全部迁入 :feature:* 独立单页模块，app/ui/pages 已清空
+            val pagesOk = (!pagesDir.exists() || pagesDir.listFiles()?.none { it.isFile && it.extension == "kt" } == true) &&
                 File(root, "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").isFile &&
                 File(root, "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt").isFile &&
                 File(root, "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt").isFile &&
-                File(root, "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").isFile
+                File(root, "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt").isFile &&
+                File(root, "feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt").isFile
             val wiringOk = listOf(
                 "core/ShadowRuntime.kt" to listOf("digitalHuman", "naturalVoice", "OmniCapabilityFabric.attach"),
                 "omni/OmniOrganism.kt" to listOf("digitalOrgans", "naturalVoiceReady"),

@@ -83,7 +83,7 @@ class CrossPageUiStateFlowTest {
         fun read(path: String) = File(root, path).readText()
         val pages = mapOf(
             "home" to "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt",
-            "arsenal" to "app/src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt",
+            "arsenal" to "feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt",
             "knowledge" to "feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt",
             "browser" to "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt",
             "link" to "feature/link/src/main/java/com/shadow/feature/link/LinkScreen.kt"
@@ -93,7 +93,8 @@ class CrossPageUiStateFlowTest {
             "browser" to "app/src/main/java/com/shadow/allthings/ui/BrowserRoute.kt",
             "link" to "app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt",
             "knowledge" to "app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt",
-            "home" to "app/src/main/java/com/shadow/allthings/ui/SubjectRoute.kt"
+            "home" to "app/src/main/java/com/shadow/allthings/ui/SubjectRoute.kt",
+            "arsenal" to "app/src/main/java/com/shadow/allthings/ui/ArsenalRoute.kt"
         )
         pages.forEach { (id, path) ->
             if (id in featureRoutes) {

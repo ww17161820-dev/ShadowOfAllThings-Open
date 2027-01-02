@@ -287,7 +287,7 @@ class Ultra1169Test {
         assertTrue(repo.contains("CareerRecall.expand"))
         assertTrue(repo.contains("fun recall("))
         assertTrue(repo.contains("suggestionLine"))
-        val arsenal = locate("src/main/java/com/shadow/allthings/ui/pages/ArsenalScreen.kt").readText()
+        val arsenal = locate("feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt").readText()
         assertTrue(arsenal.contains("careerSuggestion"))
     }
 

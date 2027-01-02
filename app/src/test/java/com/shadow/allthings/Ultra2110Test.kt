@@ -77,7 +77,7 @@ class Ultra2110Test {
             "ui/pages/KnowledgeScreen.kt" to "nebulaNodes",
             "ui/pages/ArsenalScreen.kt" to "wheelNodes"
         ).forEach { (rel, token) ->
-            // 批次 F4：BrowserScreen / LinkScreen / KnowledgeScreen 已迁入 :feature:*，结构卡由 app 路由壳注入
+            // 批次 F4：五页全部迁入 :feature:*，结构卡由 app 路由壳注入
             val text = when {
                 rel.contains("BrowserScreen") ->
                     java.io.File("../feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt").readText()
@@ -85,6 +85,8 @@ class Ultra2110Test {
                     java.io.File("../app/src/main/java/com/shadow/allthings/ui/LinkRoute.kt").readText()
                 rel.contains("KnowledgeScreen") ->
                     java.io.File("../feature/knowledge/src/main/java/com/shadow/feature/knowledge/KnowledgeScreen.kt").readText()
+                rel.contains("ArsenalScreen") ->
+                    java.io.File("../app/src/main/java/com/shadow/allthings/ui/ArsenalRoute.kt").readText()
                 else -> src(rel)
             }
             val tapText = when {
@@ -95,9 +97,10 @@ class Ultra2110Test {
             assertTrue("$rel 未绑定真实业务数据", text.contains(token))
             assertTrue("$rel 未绑定真实点击回调", tapText.contains("onNodeTap"))
         }
-        val arsenal = src("ui/pages/ArsenalScreen.kt")
-        assertTrue(arsenal.contains("gameBearing"))
-        assertTrue(arsenal.contains("gameSmoothTurn"))
+        val arsenalRoute = java.io.File("../app/src/main/java/com/shadow/allthings/ui/ArsenalRoute.kt").readText()
+        assertTrue(arsenalRoute.contains("gameBearing"))
+        assertTrue(arsenalRoute.contains("gameSmoothTurn"))
+        assertTrue(java.io.File("../feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt").isFile)
         val knowledgeRoute = java.io.File("../app/src/main/java/com/shadow/allthings/ui/KnowledgeRoute.kt").readText()
         assertTrue("知识页需同时支持 MOLECULE 模式", knowledgeRoute.contains("Spatial3DMode.MOLECULE"))
         val renderer = src("spatial/Spatial3DRenderer.kt")

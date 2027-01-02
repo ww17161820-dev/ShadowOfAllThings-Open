@@ -1,4 +1,4 @@
-package com.shadow.allthings.ui.pages
+package com.shadow.feature.arsenal
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,8 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.shadow.allthings.automation.ActionCodec
-import com.shadow.allthings.data.DexEntry
-import com.shadow.allthings.ui.ShadowViewModel
 import com.shadow.allthings.ui.components.EmptyState
 import com.shadow.allthings.ui.components.GlassCard
 import com.shadow.allthings.ui.components.Pill
@@ -73,19 +71,28 @@ import com.shadow.allthings.ui.theme.ShadowRed
 import com.shadow.allthings.ui.theme.ShadowSurface
 import com.shadow.allthings.ui.theme.ShadowSurfaceHigh
 import com.shadow.allthings.ui.theme.ShadowViolet
-import com.shadow.allthings.workflow.TriggerSpec
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 private val tabs = listOf("技能卡", "错题本", "工具", "工作流", "游戏", "视觉", "全网库", "工具箱", "审计", "五客", "职业卡", "行业卡")
 
+/**
+ * 批次 F4：军械库页面（迁入 :feature:arsenal）。
+ *
+ * 页面只读 [ArsenalUiState]、只发 [ArsenalActions]；跨页状态条 / 3D 能力轮盘 /
+ * 无障碍方位辅助面板由 app 路由壳注入，页面模块不反向依赖 app。
+ */
 @Composable
 fun ArsenalScreen(
-    vm: ShadowViewModel,
-    authenticate: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
+    state: ArsenalUiState,
+    actions: ArsenalActions,
+    authenticate: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> },
+    statusStrip: @Composable () -> Unit = {},
+    wheelSection: @Composable (Int, (Int) -> Unit) -> Unit = { _, _ -> },
+    assistRow: @Composable () -> Unit = {}
 ) {
-    val ui = vm.arsenalUiState
+    val ui = state
     var showToolDialog by remember { mutableStateOf(false) }
     var showWorkflowDialog by remember { mutableStateOf(false) }
     var showPipelineDialog by remember { mutableStateOf(false) }
@@ -110,7 +117,7 @@ fun ArsenalScreen(
                                 if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFFF2F3F5),
                                 RoundedCornerShape(0.dp)
                             )
-                            .clickable { vm.selectArsenalTab(index) }
+                            .clickable { actions.selectArsenalTab(index) }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
                         Text(
@@ -135,103 +142,41 @@ fun ArsenalScreen(
             )
         }
 
-        com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "arsenal")
-        // 2.1.0 第 35 卡：能力清单快捷视图（快捷入口 + 3D 游戏视角/立体走位辅助）
-        val wheelNodes = com.shadow.allthings.core.CapabilityRegistry.all.map { "${it.index}. ${it.title}" }
-        // 列表密集页签默认收起 3D 轮盘：真机 360x640 上轮盘占 176dp，会把全网库/工具箱/职业卡列表挤成 0 高度
-        // v5.2.4：技能卡/错题本两个列表页签也默认收起——3D 画布会盖住卡片并抢点击，
-        // 真机出现「点技能卡却跳到别的面板」，收回后点卡片就是点卡片。
-        var wheelOpen by androidx.compose.runtime.remember(ui.arsenalTab) {
-            androidx.compose.runtime.mutableStateOf(ui.arsenalTab !in setOf(0, 1, 6, 7, 8, 10, 11))
-        }
-        if (wheelOpen) {
-            com.shadow.allthings.ui.components.MinimalStructureCard(
-                mode = com.shadow.allthings.spatial.Spatial3DMode.TACTICAL_WHEEL,
-                title = "全能执行兵器 · 能力清单",
-                hint = "轮盘绑定 ${wheelNodes.size} 张真实能力卡，轻触槽位即跳转对应页签",
-                height = 176.dp,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                altMode = com.shadow.allthings.spatial.Spatial3DMode.GAME_ASSIST,
-                altLabel = "辅助视角",
-                labels = wheelNodes,
-                onNodeTap = { index -> vm.selectArsenalTab(index % 12) }
-            )
-        } else {
-            Text(
-                "▸ 能力清单已收起 · 轮盘绑定 ${wheelNodes.size} 张真实能力卡 · 轻触展开",
-                color = ShadowViolet, fontSize = 10.5.sp,
-                modifier = Modifier
-                    .padding(horizontal = 18.dp, vertical = 6.dp)
-                    .clickable { wheelOpen = true }
-            )
-        }
-        // 2.1.1 P0-1：辅助视角真实调用 AccessibilityBridge 方位估算与平滑拉视角
-        var assistMsg by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-        val assistTickState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-        var assistTick by assistTickState
-        androidx.compose.runtime.LaunchedEffect(assistTick) {
-            if (assistTick > 0) {
-                val result = com.shadow.allthings.automation.AccessibilityBridge.gameSmoothTurn(18f)
-                assistMsg = result.second
-            }
-        }
-        androidx.compose.foundation.layout.Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "方位估算",
-                color = ShadowViolet, fontSize = 10.sp,
-                modifier = Modifier.clickable {
-                    assistMsg = com.shadow.allthings.automation.AccessibilityBridge
-                        .gameBearing(640f, 900f)?.label ?: "无障碍服务未就绪，无法估算方位"
-                }
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "拟人化平滑拉视角",
-                color = ShadowViolet, fontSize = 10.sp,
-                modifier = Modifier.clickable { assistTick++ }
-            )
-        }
-        if (assistMsg.isNotBlank()) {
-            Text(
-                assistMsg, color = ShadowMuted, fontSize = 9.sp,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp)
-            )
-        }
+        statusStrip()
+        // 第 35 卡：能力清单快捷视图（能力轮盘 / 辅助视角）由 app 路由壳注入
+        wheelSection(ui.arsenalTab) { tab -> actions.selectArsenalTab(tab) }
+        // 无障碍方位估算与平滑拉视角由 app 路由壳注入（直连 AccessibilityBridge）
+        assistRow()
 
         when (ui.arsenalTab) {
-            0 -> SkillList(vm)
-            1 -> MistakeList(vm)
-            2 -> ToolList(vm, { showToolDialog = true }, { showPipelineDialog = true })
-            3 -> WorkflowList(vm) { showWorkflowDialog = true }
-            4 -> GamePanel(vm)
-            5 -> VisionPanel(vm)
-            6 -> SkillDexPanel(vm)
-            7 -> ToolBoxPanel(vm)
-            8 -> AuditList(vm)
-            9 -> FiveHatsPanel(vm, authenticate)
-            10 -> CareerPanel(vm)
-            11 -> IndustryCardsPanel(vm)
-            else -> CareerPanel(vm)
+            0 -> SkillList(state, actions)
+            1 -> MistakeList(state, actions)
+            2 -> ToolList(state, actions, { showToolDialog = true }, { showPipelineDialog = true })
+            3 -> WorkflowList(state, actions) { showWorkflowDialog = true }
+            4 -> GamePanel(state, actions)
+            5 -> VisionPanel(state, actions)
+            6 -> SkillDexPanel(state, actions)
+            7 -> ToolBoxPanel(state, actions)
+            8 -> AuditList(state, actions)
+            9 -> FiveHatsPanel(state, actions, authenticate)
+            10 -> CareerPanel(state, actions)
+            11 -> IndustryCardsPanel(state, actions)
+            else -> CareerPanel(state, actions)
         }
     }
 
     ui.dexDetail?.let { entry ->
-        DexDetailDialog(vm, entry) { vm.clearDexDetail() }
+        DexDetailDialog(actions, entry) { actions.clearDexDetail() }
     }
 
     if (showToolDialog) {
-        ToolDialog(vm) { showToolDialog = false }
+        ToolDialog(actions) { showToolDialog = false }
     }
     if (showWorkflowDialog) {
-        WorkflowDialog(vm) { showWorkflowDialog = false }
+        WorkflowDialog(actions) { showWorkflowDialog = false }
     }
     if (showPipelineDialog) {
-        PipelineDialog(vm) { showPipelineDialog = false }
+        PipelineDialog(actions, ui.scriptTemplateNames) { showPipelineDialog = false }
     }
 }
 
@@ -302,8 +247,8 @@ private fun MetalBadge(glyph: String) {
 }
 
 @Composable
-private fun SkillList(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun SkillList(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     if (ui.skills.isEmpty()) {
         EmptyState("还没有技能卡。让影子真实走通一次动作链，成功后会自动沉淀。")
         return
@@ -311,7 +256,7 @@ private fun SkillList(vm: ShadowViewModel) {
     var query by remember { mutableStateOf("") }
     var group by remember { mutableStateOf("全部") }
     var hotFirst by remember { mutableStateOf(true) }
-    var pendingDelete by remember { mutableStateOf<com.shadow.allthings.data.SkillCard?>(null) }
+    var pendingDelete by remember { mutableStateOf<SkillCardUi?>(null) }
 
     val shown = remember(ui.skills, query, group, hotFirst) {
         ui.skills.asSequence()
@@ -329,7 +274,7 @@ private fun SkillList(vm: ShadowViewModel) {
                 }
             }
             .sortedWith(
-                if (hotFirst) compareByDescending<com.shadow.allthings.data.SkillCard> { it.successCount }
+                if (hotFirst) compareByDescending<SkillCardUi> { it.successCount }
                     .thenBy { it.avgMs }
                 else compareByDescending { it.id }
             )
@@ -350,7 +295,7 @@ private fun SkillList(vm: ShadowViewModel) {
                 fontSize = 10.sp
             )
             Spacer(Modifier.weight(1f))
-            MiniAction("去全网库", ShadowCyan) { vm.selectArsenalTab(6) }
+            MiniAction("去全网库", ShadowCyan) { actions.selectArsenalTab(6) }
         }
         Row(
             Modifier
@@ -404,7 +349,7 @@ private fun SkillList(vm: ShadowViewModel) {
         ) {
             items(shown.size, key = { shown[it].id }) { index ->
                 val card = shown[index]
-                SkillTile(vm, card) { pendingDelete = card }
+                SkillTile(actions, card) { pendingDelete = card }
             }
         }
     }
@@ -427,7 +372,7 @@ private fun SkillList(vm: ShadowViewModel) {
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MiniAction("确认删除", ShadowRed) {
-                        vm.deleteSkill(card.id)
+                        actions.deleteSkill(card.id)
                         pendingDelete = null
                     }
                     MiniAction("取消", ShadowMuted) { pendingDelete = null }
@@ -438,7 +383,7 @@ private fun SkillList(vm: ShadowViewModel) {
 }
 
 /** 场景自动化 = 多步动作链或含打开应用；基础原子动作 = 单步点击/输入/滑动。 */
-private fun com.shadow.allthings.data.SkillCard.isScenarioAutomation(): Boolean {
+private fun SkillCardUi.isScenarioAutomation(): Boolean {
     val decoded = runCatching { ActionCodec.decode(steps) }.getOrDefault(emptyList())
     return decoded.size > 1 || decoded.any { it.type == com.shadow.allthings.data.ActionType.OPEN_APP }
 }
@@ -449,8 +394,8 @@ private val WORK_TAGS = setOf(
 
 @Composable
 private fun SkillTile(
-    vm: ShadowViewModel,
-    card: com.shadow.allthings.data.SkillCard,
+    actions: ArsenalActions,
+    card: SkillCardUi,
     onDelete: () -> Unit
 ) {
     Column(
@@ -459,7 +404,7 @@ private fun SkillTile(
             .armorFrame()
             // v5.2.4：整张卡点哪儿都算执行，不必精准戳中「执行」小按钮；内层按钮各自吞掉自己的点击
             .clip(RoundedCornerShape(0.dp))
-            .clickable { vm.runSkill(card) }
+            .clickable { actions.runSkill(card.id) }
             .padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -490,15 +435,15 @@ private fun SkillTile(
         )
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MiniAction("执行", ShadowGreen) { vm.runSkill(card) }
+            MiniAction("执行", ShadowGreen) { actions.runSkill(card.id) }
             MiniAction("删", ShadowRed, onClick = onDelete)
         }
     }
 }
 
 @Composable
-private fun MistakeList(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun MistakeList(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     if (ui.mistakes.isEmpty()) {
         EmptyState("错题本是空的。失败轨迹会在这里避坑，绝不污染技能库。")
         return
@@ -528,8 +473,8 @@ private fun MistakeList(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun ToolList(vm: ShadowViewModel, onCreate: () -> Unit, onPipeline: () -> Unit) {
-    val ui = vm.arsenalUiState
+private fun ToolList(state: ArsenalUiState, actions: ArsenalActions, onCreate: () -> Unit, onPipeline: () -> Unit) {
+    val ui = state
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -540,9 +485,9 @@ private fun ToolList(vm: ShadowViewModel, onCreate: () -> Unit, onPipeline: () -
             MiniAction("＋ 新建工具", ShadowCyan, onClick = onCreate)
             MiniAction("模块流水线", ShadowViolet, onClick = onPipeline)
             if (ui.recordingDemo) {
-                MiniAction("结束造卡（${ui.recordedSteps}）", ShadowRed) { vm.stopDemoRecord() }
+                MiniAction("结束造卡（${ui.recordedSteps}）", ShadowRed) { actions.stopDemoRecord() }
             } else {
-                MiniAction("演示造卡", ShadowAmber) { vm.startDemoRecord() }
+                MiniAction("演示造卡", ShadowAmber) { actions.startDemoRecord() }
             }
             ui.toolResults.values.lastOrNull()?.let { result ->
                 Text(result.take(40), color = ShadowMuted, fontSize = 10.sp)
@@ -574,8 +519,8 @@ private fun ToolList(vm: ShadowViewModel, onCreate: () -> Unit, onPipeline: () -
                             Text("已运行 ${tool.runs} 次", color = ShadowMuted, fontSize = 10.sp)
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MiniAction("运行", ShadowGreen) { vm.runTool(tool) }
-                                MiniAction("删除", ShadowRed) { vm.deleteTool(tool.id) }
+                                MiniAction("运行", ShadowGreen) { actions.runTool(tool.id) }
+                                MiniAction("删除", ShadowRed) { actions.deleteTool(tool.id) }
                             }
                             ui.toolResults[tool.id]?.let {
                                 Spacer(Modifier.height(8.dp))
@@ -598,8 +543,8 @@ private fun ToolList(vm: ShadowViewModel, onCreate: () -> Unit, onPipeline: () -
 }
 
 @Composable
-private fun WorkflowList(vm: ShadowViewModel, onCreate: () -> Unit) {
-    val ui = vm.arsenalUiState
+private fun WorkflowList(state: ArsenalUiState, actions: ArsenalActions, onCreate: () -> Unit) {
+    val ui = state
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -628,7 +573,7 @@ private fun WorkflowList(vm: ShadowViewModel, onCreate: () -> Unit) {
                                 )
                                 Switch(
                                     checked = wf.enabled,
-                                    onCheckedChange = { vm.toggleWorkflow(wf, it) },
+                                    onCheckedChange = { actions.toggleWorkflow(wf.id, it) },
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = ShadowViolet,
                                         checkedTrackColor = ShadowViolet.copy(alpha = 0.35f),
@@ -636,7 +581,7 @@ private fun WorkflowList(vm: ShadowViewModel, onCreate: () -> Unit) {
                                     )
                                 )
                             }
-                            Text("触发：${TriggerSpec.parse(wf.trigger).summary()}", color = ShadowMuted, fontSize = 10.5.sp)
+                            Text("触发：${wf.triggerSummary}", color = ShadowMuted, fontSize = 10.5.sp)
                             Text(
                                 ActionCodec.describe(ActionCodec.decode(wf.steps)),
                                 color = ShadowCyan, fontSize = 11.sp
@@ -676,8 +621,8 @@ private fun WorkflowList(vm: ShadowViewModel, onCreate: () -> Unit) {
                             )
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MiniAction("立即执行", ShadowGreen) { vm.runWorkflowNow(wf) }
-                                MiniAction("删除", ShadowRed) { vm.deleteWorkflow(wf) }
+                                MiniAction("立即执行", ShadowGreen) { actions.runWorkflowNow(wf.id) }
+                                MiniAction("删除", ShadowRed) { actions.deleteWorkflow(wf.id) }
                             }
                         }
                     }
@@ -689,8 +634,8 @@ private fun WorkflowList(vm: ShadowViewModel, onCreate: () -> Unit) {
 }
 
 @Composable
-private fun AuditList(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun AuditList(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     Column(Modifier.fillMaxSize()) {
         GlassCard(accent = ShadowCyan) {
             Column {
@@ -704,7 +649,7 @@ private fun AuditList(vm: ShadowViewModel) {
                     MiniAction(
                         if (ui.industryAuditRunning) "自检中…" else "开始自检",
                         if (ui.industryAuditRunning) ShadowMuted else ShadowGreen
-                    ) { vm.runIndustryCoverageAudit() }
+                    ) { actions.runIndustryCoverageAudit() }
                 }
                 Text(
                     "GB/T 4754—2017 全部 20 门类 / 97 大类 + ISIC Rev.4 全部 21 section / 88 division",
@@ -732,7 +677,7 @@ private fun AuditList(vm: ShadowViewModel) {
                     MiniAction(
                         if (ui.industryCardAuditRunning) "实跑中…" else "开始全跑",
                         if (ui.industryCardAuditRunning) ShadowMuted else ShadowGreen
-                    ) { vm.runIndustryCardAudit() }
+                    ) { actions.runIndustryCardAudit() }
                 }
                 Text(
                     "GB/T 4754—2017 全部 97 个大类 → 97 张手写行业卡脚本逐张进 Chaquopy 沙箱",
@@ -783,11 +728,11 @@ private fun AuditList(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun GamePanel(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun GamePanel(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     val templatePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) vm.importTemplate(uri) }
+    ) { uri -> if (uri != null) actions.importTemplate(uri) }
     var rounds by remember { mutableStateOf(ui.gameMaxRounds.toString()) }
 
     LazyColumn(
@@ -823,13 +768,13 @@ private fun GamePanel(vm: ShadowViewModel) {
                             if (ui.gameRunning) "运行中" else "开始挂机",
                             ShadowGreen
                         ) {
-                            vm.onGameMaxRoundsChange(rounds.toIntOrNull() ?: 80)
-                            vm.startGame()
+                            actions.onGameMaxRoundsChange(rounds.toIntOrNull() ?: 80)
+                            actions.startGame()
                         }
-                        MiniAction("停止", ShadowRed) { vm.stopGame() }
-                        MiniAction("识屏一次", ShadowCyan) { vm.detectGameSceneNow() }
+                        MiniAction("停止", ShadowRed) { actions.stopGame() }
+                        MiniAction("识屏一次", ShadowCyan) { actions.detectGameSceneNow() }
                         MiniAction("恢复示例", ShadowMuted) {
-                            vm.onGamePlanTextChange(com.shadow.allthings.game.DEFAULT_GAME_PLAN_SAMPLE)
+                            actions.restoreGamePlanSample()
                         }
                     }
                 }
@@ -847,7 +792,7 @@ private fun GamePanel(vm: ShadowViewModel) {
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = ui.gamePlanText,
-                        onValueChange = { vm.onGamePlanTextChange(it) },
+                        onValueChange = { actions.onGamePlanTextChange(it) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 8,
                         textStyle = MaterialTheme.typography.bodySmall.copy(
@@ -864,7 +809,7 @@ private fun GamePanel(vm: ShadowViewModel) {
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.weight(1f)) {
-                            DialogField(ui.gameGoalScene, { vm.onGameGoalSceneChange(it) }, "到达即停的场景（可空）")
+                            DialogField(ui.gameGoalScene, { actions.onGameGoalSceneChange(it) }, "到达即停的场景（可空）")
                         }
                         Box(Modifier.weight(0.55f)) {
                             DialogField(rounds, { rounds = it }, "最大轮数")
@@ -911,8 +856,8 @@ private fun GamePanel(vm: ShadowViewModel) {
                                     fontSize = 11.5.sp,
                                     modifier = Modifier.weight(1f)
                                 )
-                                MiniAction("试匹配", ShadowCyan) { vm.matchTemplate(template.name) }
-                                MiniAction("删", ShadowMuted) { vm.deleteTemplate(template.name) }
+                                MiniAction("试匹配", ShadowCyan) { actions.matchTemplate(template.name) }
+                                MiniAction("删", ShadowMuted) { actions.deleteTemplate(template.name) }
                             }
                         }
                     }
@@ -946,11 +891,11 @@ private fun GamePanel(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun VisionPanel(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun VisionPanel(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     val templatePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) vm.importTemplate(uri) }
+    ) { uri -> if (uri != null) actions.importTemplate(uri) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -978,10 +923,10 @@ private fun VisionPanel(vm: ShadowViewModel) {
                         if (ui.visionReady) "重新识别当前屏幕" else "授权截屏并识别",
                         ShadowCyan
                     ) {
-                        if (ui.visionReady) vm.captureVision() else vm.authorizeVision()
+                        if (ui.visionReady) actions.captureVision() else actions.authorizeVision()
                     }
                     if (ui.visionReady) {
-                        MiniAction("停止看屏", ShadowMuted) { vm.stopVision() }
+                        MiniAction("停止看屏", ShadowMuted) { actions.stopVision() }
                     }
                     if (ui.visionBusy) {
                         Text("识别中…", color = ShadowMuted, fontSize = 10.5.sp)
@@ -1101,9 +1046,9 @@ private fun VisionPanel(vm: ShadowViewModel) {
                                     fontSize = 12.sp,
                                     modifier = Modifier.weight(1f)
                                 )
-                                MiniAction("匹配", ShadowCyan) { vm.matchTemplate(template.name) }
-                                MiniAction("点它", ShadowGreen) { vm.tapTemplate(template.name) }
-                                MiniAction("删", ShadowMuted) { vm.deleteTemplate(template.name) }
+                                MiniAction("匹配", ShadowCyan) { actions.matchTemplate(template.name) }
+                                MiniAction("点它", ShadowGreen) { actions.tapTemplate(template.name) }
+                                MiniAction("删", ShadowMuted) { actions.deleteTemplate(template.name) }
                             }
                             Spacer(Modifier.height(4.dp))
                         }
@@ -1123,7 +1068,7 @@ private fun VisionPanel(vm: ShadowViewModel) {
                                     modifier = Modifier.weight(1f)
                                 )
                                 MiniAction("点这里", ShadowGreen) {
-                                    vm.tapTemplate(ui.templateMatchName)
+                                    actions.tapTemplate(ui.templateMatchName)
                                 }
                             }
                         }
@@ -1147,7 +1092,7 @@ private fun VisionPanel(vm: ShadowViewModel) {
                     ) {
                         OutlinedTextField(
                             value = ui.visionQuery,
-                            onValueChange = { vm.onVisionQueryChange(it) },
+                            onValueChange = { actions.onVisionQueryChange(it) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             placeholder = { Text("输入画面上的文字，如「开始游戏」", fontSize = 11.sp) },
@@ -1160,7 +1105,7 @@ private fun VisionPanel(vm: ShadowViewModel) {
                                 unfocusedIndicatorColor = Color.Transparent
                             )
                         )
-                        MiniAction("点击", ShadowGreen) { vm.tapVisionText() }
+                        MiniAction("点击", ShadowGreen) { actions.tapVisionText() }
                     }
                 }
             }
@@ -1173,7 +1118,7 @@ private fun VisionPanel(vm: ShadowViewModel) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { vm.tapVisionText(block.text) },
+                            .clickable { actions.tapVisionText(block.text) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -1199,8 +1144,8 @@ private fun VisionPanel(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun SkillDexPanel(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun SkillDexPanel(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     val stats = ui.dexStats
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 14.dp)) {
@@ -1242,7 +1187,7 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = ui.dexQuery,
-                onValueChange = { vm.onDexQuery(it) },
+                onValueChange = { actions.onDexQuery(it) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = {
@@ -1262,9 +1207,9 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DomainChip("全部", ui.dexDomain == null) { vm.pickDexDomain(null) }
+                DomainChip("全部", ui.dexDomain == null) { actions.pickDexDomain(null) }
                 ui.dexDomains.take(14).forEach { (cat, count) ->
-                    DomainChip("$cat $count", ui.dexDomain == cat) { vm.pickDexDomain(cat) }
+                    DomainChip("$cat $count", ui.dexDomain == cat) { actions.pickDexDomain(cat) }
                 }
             }
             Spacer(Modifier.height(5.dp))
@@ -1275,10 +1220,10 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniAction("锻造本页可执行卡", ShadowGreen) { vm.forgeDexBatch() }
-                MiniAction("领域母版卡", ShadowViolet) { vm.forgeDexDomainPack() }
+                MiniAction("锻造本页可执行卡", ShadowGreen) { actions.forgeDexBatch() }
+                MiniAction("领域母版卡", ShadowViolet) { actions.forgeDexDomainPack() }
                 MiniAction("联网补给新技能", ShadowCyan) {
-                    vm.webSearchSkills(ui.dexQuery.ifBlank { "自动化" })
+                    actions.webSearchSkills(ui.dexQuery.ifBlank { "自动化" })
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -1328,9 +1273,9 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
                             Spacer(Modifier.height(7.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 MiniAction("立即执行", if (entry.blocked) ShadowRed else ShadowGreen) {
-                                    vm.runDexCard(entry)
+                                    actions.runDexCard(entry.id)
                                 }
-                                MiniAction("看正文", ShadowViolet) { vm.showDexDetail(entry) }
+                                MiniAction("看正文", ShadowViolet) { actions.showDexDetail(entry.id) }
                             }
                         }
                     }
@@ -1342,9 +1287,9 @@ private fun SkillDexPanel(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun IndustryCardsPanel(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
-    androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadIndustryCards() }
+private fun IndustryCardsPanel(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
+    androidx.compose.runtime.LaunchedEffect(Unit) { actions.loadIndustryCards() }
     var query by remember { mutableStateOf("") }
     var expandedCode by remember { mutableStateOf<String?>(null) }
     val shown = remember(ui.industryCards, query) {
@@ -1449,7 +1394,7 @@ private fun IndustryCardsPanel(vm: ShadowViewModel) {
                                 MiniAction(
                                     if (ui.industryCardRunning) "执行中…" else "一键执行",
                                     if (ui.industryCardRunning) ShadowMuted else ShadowGreen
-                                ) { vm.runIndustryCard(card) }
+                                ) { actions.runIndustryCard(card.code) }
                                 MiniAction(if (expanded) "收起" else "看 SOP", ShadowViolet) {
                                     expandedCode = if (expanded) null else card.code
                                 }
@@ -1475,11 +1420,11 @@ private fun careerKindLabel(kind: String): String = when (kind.trim().lowercase(
 }
 
 @Composable
-private fun CareerPanel(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun CareerPanel(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     var expandedId by remember { mutableStateOf<Long?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (ui.careerResults.isEmpty() && !ui.careerBusy) vm.refreshCareers()
+        if (ui.careerResults.isEmpty() && !ui.careerBusy) actions.refreshCareers()
     }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 14.dp)) {
@@ -1500,7 +1445,7 @@ private fun CareerPanel(vm: ShadowViewModel) {
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = ui.careerQuery,
-                onValueChange = { vm.onCareerQuery(it) },
+                onValueChange = { actions.onCareerQuery(it) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("搜岗位/场景/行业：月度复盘、客服投诉、财务对账…", color = ShadowMuted, fontSize = 11.sp) },
@@ -1518,9 +1463,9 @@ private fun CareerPanel(vm: ShadowViewModel) {
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DomainChip("全部", ui.careerKind == null) { vm.pickCareerKind(null) }
+                DomainChip("全部", ui.careerKind == null) { actions.pickCareerKind(null) }
                 ui.careerKinds.take(8).forEach { (kind, count) ->
-                    DomainChip("${careerKindLabel(kind)} $count", ui.careerKind == kind) { vm.pickCareerKind(kind) }
+                    DomainChip("${careerKindLabel(kind)} $count", ui.careerKind == kind) { actions.pickCareerKind(kind) }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -1529,7 +1474,7 @@ private fun CareerPanel(vm: ShadowViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ui.careerIndustries.take(14).forEach { (industry, count) ->
-                    DomainChip("$industry $count", false) { vm.onCareerQuery(industry) }
+                    DomainChip("$industry $count", false) { actions.onCareerQuery(industry) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -1549,7 +1494,7 @@ private fun CareerPanel(vm: ShadowViewModel) {
                             .split("、")
                             .filter { it.isNotBlank() }
                             .forEach { tag ->
-                                DomainChip(tag, false) { vm.onCareerQuery(tag) }
+                                DomainChip(tag, false) { actions.onCareerQuery(tag) }
                             }
                     }
                 }
@@ -1596,11 +1541,11 @@ private fun CareerPanel(vm: ShadowViewModel) {
                             }
                             Spacer(Modifier.height(7.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MiniAction("一键执行", ShadowGreen) { vm.runCareerCard(card) }
+                                MiniAction("一键执行", ShadowGreen) { actions.runCareerCard(card.id) }
                                 MiniAction(if (expanded) "收起" else "看 SOP", ShadowViolet) {
                                     expandedId = if (expanded) null else card.id
                                 }
-                                MiniAction("以该卡提问", ShadowCyan) { vm.askCareerCard(card) }
+                                MiniAction("以该卡提问", ShadowCyan) { actions.askCareerCard(card.id) }
                             }
                         }
                     }
@@ -1612,8 +1557,8 @@ private fun CareerPanel(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun ToolBoxPanel(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
+private fun ToolBoxPanel(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
     var query by remember { mutableStateOf("") }
     val filtered = remember(ui.shadowTools, query) {
         val q = query.trim()
@@ -1621,7 +1566,7 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
         else ui.shadowTools.filter { t ->
             t.id.toString() == q || t.id.toString().startsWith(q) ||
                 t.name.contains(q, true) || t.domain.contains(q, true) ||
-                t.kind.label.contains(q, true) || t.hint.contains(q, true)
+                t.kindLabel.contains(q, true) || t.hint.contains(q, true)
         }
     }
     val grouped = remember(filtered) { filtered.groupBy { it.domain } }
@@ -1645,12 +1590,12 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
             // 检索态收起特权卡：320x640 小屏上把高度让给工具列表，保证命中的工具一定能点
             if (query.isBlank()) {
                 Spacer(Modifier.height(6.dp))
-                ToolPrivilegeCard(vm)
+                ToolPrivilegeCard(state, actions)
             }
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = ui.toolArg,
-                onValueChange = { vm.onToolArgChange(it) },
+                onValueChange = { actions.onToolArgChange(it) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("工具参数（坐标/文字/包名/检索词/Shell）", color = ShadowMuted, fontSize = 11.sp) },
@@ -1715,8 +1660,8 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
                                     Text(tool.hint, color = ShadowMuted, fontSize = 9.5.sp)
                                 }
                             }
-                            Pill(tool.kind.label, if (tool.needsPrivilege) ShadowAmber else ShadowCyan)
-                            MiniAction("运行", ShadowGreen) { vm.runShadowTool(tool) }
+                            Pill(tool.kindLabel, if (tool.needsPrivilege) ShadowAmber else ShadowCyan)
+                            MiniAction("运行", ShadowGreen) { actions.runShadowTool(tool.id) }
                         }
                     }
                 }
@@ -1727,19 +1672,19 @@ private fun ToolBoxPanel(vm: ShadowViewModel) {
 }
 
 @Composable
-private fun ToolPrivilegeCard(vm: ShadowViewModel) {
-    val ui = vm.arsenalUiState
-    GlassCard(accent = if (ui.privilege.mode.label == "未启用") ShadowMuted else ShadowGreen) {
+private fun ToolPrivilegeCard(state: ArsenalUiState, actions: ArsenalActions) {
+    val ui = state
+    GlassCard(accent = if (ui.privilege.modeLabel == "未启用") ShadowMuted else ShadowGreen) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "特权通道 · ${ui.privilege.mode.label}",
+                    "特权通道 · ${ui.privilege.modeLabel}",
                     color = ShadowAmber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
                 Switch(
                     checked = ui.privilege.enabled,
-                    onCheckedChange = { vm.togglePrivilege(it) },
+                    onCheckedChange = { actions.togglePrivilege(it) },
                     colors = SwitchDefaults.colors(checkedTrackColor = ShadowGreen.copy(alpha = 0.5f))
                 )
             }
@@ -1780,7 +1725,7 @@ private fun DomainChip(label: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DexDetailDialog(vm: ShadowViewModel, entry: DexEntry, onDismiss: () -> Unit) {
+private fun DexDetailDialog(actions: ArsenalActions, entry: DexCardUi, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -1829,9 +1774,9 @@ private fun DexDetailDialog(vm: ShadowViewModel, entry: DexEntry, onDismiss: () 
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MiniAction("交给影子执行", if (entry.blocked) ShadowRed else ShadowGreen) {
-                    vm.runDexCard(entry)
+                    actions.runDexCard(entry.id)
                 }
-                MiniAction("锻造成技能卡", ShadowAmber) { vm.forgeDexCard(entry) }
+                MiniAction("锻造成技能卡", ShadowAmber) { actions.forgeDexCard(entry.id) }
                 MiniAction("关闭", ShadowMuted, onDismiss)
             }
         }
@@ -1853,7 +1798,7 @@ private fun MiniAction(text: String, color: Color, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ToolDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
+private fun ToolDialog(actions: ArsenalActions, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var code by remember {
         mutableStateOf("from datetime import datetime\nprint(datetime.now().strftime('%Y-%m-%d %H:%M:%S'))")
@@ -1901,7 +1846,7 @@ private fun ToolDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MiniAction("运行并保存", ShadowGreen) {
-                        vm.runAndSaveTool(name, runtime, code, description)
+                        actions.runAndSaveTool(name, runtime, code, description)
                         onDismiss()
                     }
                     MiniAction("取消", ShadowMuted, onDismiss)
@@ -1910,7 +1855,7 @@ private fun ToolDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
                     MiniAction("模板合成并运行", ShadowCyan) {
                         val goal = description.ifBlank { name }
                         if (goal.isNotBlank()) {
-                            vm.synthesizeScript(goal)
+                            actions.synthesizeScript(goal)
                             onDismiss()
                         }
                     }
@@ -1925,7 +1870,7 @@ private fun ToolDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun WorkflowDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
+private fun WorkflowDialog(actions: ArsenalActions, onDismiss: () -> Unit) {
     var time by remember { mutableStateOf("08:00") }
     var goal by remember { mutableStateOf("查知识库：全场景排障") }
     var condition by remember { mutableStateOf("") }
@@ -1959,7 +1904,7 @@ private fun WorkflowDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MiniAction("建立并排程", ShadowGreen) {
-                    vm.createWorkflow(time.trim(), goal.trim(), daily = daily, condition = condition.trim())
+                    actions.createWorkflow(time.trim(), goal.trim(), daily = daily, condition = condition.trim())
                     onDismiss()
                 }
                 MiniAction("取消", ShadowMuted, onDismiss)
@@ -1969,7 +1914,7 @@ private fun WorkflowDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun PipelineDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
+private fun PipelineDialog(actions: ArsenalActions, scriptTemplateNames: List<String>, onDismiss: () -> Unit) {
     var goal by remember { mutableStateOf("") }
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -1994,14 +1939,14 @@ private fun PipelineDialog(vm: ShadowViewModel, onDismiss: () -> Unit) {
             DialogField(goal, { goal = it }, "需求（例如：统计这段文字的词频）")
             Spacer(Modifier.height(10.dp))
             Text(
-                "内置模板：" + com.shadow.allthings.script.ScriptSynthesizer.templateNames.joinToString("、"),
+                "内置模板：" + scriptTemplateNames.joinToString("、"),
                 color = ShadowMuted, fontSize = 10.sp
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MiniAction("合成并运行", ShadowGreen) {
                     if (goal.isNotBlank()) {
-                        vm.synthesizeScript(goal)
+                        actions.synthesizeScript(goal)
                         onDismiss()
                     }
                 }
@@ -2036,10 +1981,11 @@ private fun DialogField(value: String, onChange: (String) -> Unit, label: String
  */
 @Composable
 private fun FiveHatsPanel(
-    vm: ShadowViewModel,
+    state: ArsenalUiState,
+    actions: ArsenalActions,
     authenticate: (String, String, (Boolean) -> Unit) -> Unit
 ) {
-    val ui = vm.arsenalUiState
+    val ui = state
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -2060,10 +2006,10 @@ private fun FiveHatsPanel(
                     color = ShadowAmber, fontSize = 10.5.sp, lineHeight = 16.sp
                 )
                 Spacer(Modifier.height(8.dp))
-                com.shadow.allthings.security.FiveHats.catalog().forEach { cap ->
+                ui.hatCatalog.forEach { cap ->
                     Column(modifier = Modifier.padding(vertical = 3.dp)) {
                         Text(
-                            "· ${cap.kind.label}（${cap.kind.risk}）：${cap.actions.joinToString("、")}",
+                            "· ${cap.kindLabel}（${cap.kindRisk}）：${cap.actions.joinToString("、")}",
                             color = MaterialTheme.colorScheme.onSurface, fontSize = 11.5.sp
                         )
                         Text(
@@ -2086,8 +2032,8 @@ private fun FiveHatsPanel(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    com.shadow.allthings.security.HatKind.entries.forEach { kind ->
-                        val selected = ui.hatKind == kind
+                    ui.hatKinds.forEach { kind ->
+                        val selected = ui.hatKindKey == kind.key
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(0.dp))
@@ -2097,7 +2043,7 @@ private fun FiveHatsPanel(
                                     if (selected) ShadowViolet.copy(alpha = 0.55f) else Color(0xFFF2F3F5),
                                     RoundedCornerShape(0.dp)
                                 )
-                                .clickable { vm.selectHatKind(kind) }
+                                .clickable { actions.selectHatKind(kind.key) }
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
@@ -2109,19 +2055,19 @@ private fun FiveHatsPanel(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                DialogField(ui.hatTarget, { vm.onHatTargetChange(it) }, "授权目标（包名 / 域名 / IOC）")
+                DialogField(ui.hatTarget, { actions.onHatTargetChange(it) }, "授权目标（包名 / 域名 / IOC）")
                 Spacer(Modifier.height(8.dp))
-                DialogField(ui.hatAction, { vm.onHatActionChange(it) }, "动作 / 代码 / 样本片段")
+                DialogField(ui.hatAction, { actions.onHatActionChange(it) }, "动作 / 代码 / 样本片段")
                 Spacer(Modifier.height(8.dp))
-                DialogField(ui.hatScopeNote, { vm.onHatScopeNoteChange(it) }, "授权范围说明（客户/工单号）")
+                DialogField(ui.hatScopeNote, { actions.onHatScopeNoteChange(it) }, "授权范围说明（客户/工单号）")
                 Spacer(Modifier.height(8.dp))
-                DialogField(ui.hatMinutesText, { vm.onHatMinutesTextChange(it) }, "授权有效期（分钟，1~720）")
+                DialogField(ui.hatMinutesText, { actions.onHatMinutesTextChange(it) }, "授权有效期（分钟，1~720）")
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("授权攻防演练模式", color = ShadowMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
                     Switch(
                         checked = ui.hatDrill,
-                        onCheckedChange = { vm.onHatDrillChange(it) },
+                        onCheckedChange = { actions.onHatDrillChange(it) },
                         colors = SwitchDefaults.colors(checkedTrackColor = ShadowRed.copy(alpha = 0.6f))
                     )
                 }
@@ -2129,7 +2075,7 @@ private fun FiveHatsPanel(
                     Text("已获得书面授权", color = ShadowMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
                     Switch(
                         checked = ui.hatConsent,
-                        onCheckedChange = { vm.onHatConsentChange(it) },
+                        onCheckedChange = { actions.onHatConsentChange(it) },
                         colors = SwitchDefaults.colors(checkedTrackColor = ShadowGreen.copy(alpha = 0.6f))
                     )
                 }
@@ -2145,7 +2091,7 @@ private fun FiveHatsPanel(
                             .clickable {
                                 if (ui.hatBusy) return@clickable
                                 authenticate("五客执行确认", "五客可能执行高危动作，需要管理员确认") { ok ->
-                                    if (ok) vm.runHat(true)
+                                    if (ok) actions.runHat(true)
                                 }
                             }
                             .padding(horizontal = 18.dp, vertical = 9.dp)
@@ -2168,9 +2114,9 @@ private fun FiveHatsPanel(
                     )
                     ui.hatOutcomes.forEach { outcome ->
                         val color = when (outcome.status) {
-                            com.shadow.allthings.security.HatStatus.VERIFIED -> ShadowGreen
-                            com.shadow.allthings.security.HatStatus.NOT_VERIFIED -> ShadowAmber
-                            com.shadow.allthings.security.HatStatus.NEEDS_ADMIN -> ShadowViolet
+                            "VERIFIED" -> ShadowGreen
+                            "NOT_VERIFIED" -> ShadowAmber
+                            "NEEDS_ADMIN" -> ShadowViolet
                             else -> ShadowRed
                         }
                         Column(modifier = Modifier.padding(vertical = 4.dp)) {

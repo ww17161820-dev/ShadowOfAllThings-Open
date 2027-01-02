@@ -29,7 +29,7 @@ object PageOpenSourceParity {
             ),
             anchors = listOf("消息流与会话历史", "回合互斥与打断", "端侧模型推理", "记忆与技能沉淀", "状态驱动渲染", "语音回合门禁"),
             carriers = listOf(
-                "ui/pages/SubjectScreen.kt", "runtime/UniversalAgentRunner.kt",
+                "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt", "runtime/UniversalAgentRunner.kt",
                 "runtime/SessionTurnCoordinator.kt", "voice/VoiceStreamBridge.kt",
                 "dialog/NativeBrainKernel.kt", "data/SystemMirror.kt"
             )
@@ -91,7 +91,7 @@ object PageOpenSourceParity {
             ),
             anchors = listOf("技能注册表", "工具分类与检索", "结构化参数", "调用记录与审计", "工作流/定时/钩子", "现学现记沉淀", "轨迹回放"),
             carriers = listOf(
-                "ui/pages/ArsenalScreen.kt", "automation/ToolContracts.kt", "automation/ToolRegistry.kt",
+                "feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt", "automation/ToolContracts.kt", "automation/ToolRegistry.kt",
                 "workflow/WorkflowEngine.kt", "runtime/AgentRunReplay.kt", "data/SkillForge.kt"
             )
         )

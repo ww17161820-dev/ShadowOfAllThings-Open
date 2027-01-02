@@ -156,11 +156,10 @@ class ArchitectureBenchmarkTest {
         assertTrue(gold.contains("593775"))
         assertTrue(gold.contains("420000"))
 
-        val pages = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/pages")
-            .listFiles { f -> f.extension == "kt" } ?: emptyArray()
-        // 批次 F4：Browser/Link/Knowledge/Subject 已迁入 :feature:*，app 侧仅留最后一页
-        assertEquals(1, pages.size)
-        assertTrue(pages.any { it.readText().contains("LazyColumn") })
+        val pagesDir = File(repoRoot(), "app/src/main/java/com/shadow/allthings/ui/pages")
+        val pages = if (pagesDir.isDirectory) pagesDir.listFiles { f -> f.extension == "kt" } ?: emptyArray() else emptyArray()
+        // 批次 F4：五页全部迁入 :feature:*，app/ui/pages 目录已清空
+        assertEquals(0, pages.size)
         assertTrue(
             File(repoRoot(), "feature/browser/src/main/java/com/shadow/feature/browser/BrowserScreen.kt")
                 .readText().contains("LazyRow")
@@ -175,6 +174,10 @@ class ArchitectureBenchmarkTest {
         )
         assertTrue(
             File(repoRoot(), "feature/subject/src/main/java/com/shadow/feature/subject/SubjectScreen.kt")
+                .readText().contains("LazyColumn")
+        )
+        assertTrue(
+            File(repoRoot(), "feature/arsenal/src/main/java/com/shadow/feature/arsenal/ArsenalScreen.kt")
                 .readText().contains("LazyColumn")
         )
     }

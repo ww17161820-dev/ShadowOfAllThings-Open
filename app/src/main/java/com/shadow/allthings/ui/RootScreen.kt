@@ -54,7 +54,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.core.content.FileProvider
 import com.shadow.allthings.security.LocalApprovalBroker
 import com.shadow.allthings.security.SecureGate
-import com.shadow.allthings.ui.pages.ArsenalScreen
 import com.shadow.allthings.ui.theme.ShadowAmber
 import com.shadow.allthings.ui.theme.ShadowCyan
 import com.shadow.allthings.ui.theme.ShadowGreen
@@ -160,7 +159,7 @@ fun RootScreen(vm: ShadowViewModel, activity: FragmentActivity) {
                                 SecureGate.authenticate(activity, title, subtitle, callback)
                             }
                             Page.KNOWLEDGE -> KnowledgeRoute(vm)
-                            Page.ARSENAL -> ArsenalScreen(vm) { title, subtitle, callback ->
+                            Page.ARSENAL -> ArsenalRoute(vm) { title, subtitle, callback ->
                                 SecureGate.authenticate(activity, title, subtitle, callback)
                             }
                         }
