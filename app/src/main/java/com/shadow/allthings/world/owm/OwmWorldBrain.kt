@@ -19,8 +19,12 @@ class OwmWorldBrain(
     val table: OwmStateTable,
     val confidence: OwmConfidence,
     val explorer: OwmExplorer = OwmExplorer(lexicon),
-    val reflection: OwmReflectionStore = OwmReflectionStore()
+    val reflection: OwmReflectionStore = OwmReflectionStore(),
+    /** 在线学到多少条就自动落盘一次（掉电/被杀也不丢"做对过的"经验）。 */
+    private val autoSaveEvery: Int = 12
 ) {
+
+    private var pendingSaves: Int = 0
 
     init {
         syncKnowledge()
@@ -56,6 +60,12 @@ class OwmWorldBrain(
         val raw = confidence.score(prev?.success ?: 0, prev?.failure ?: 0)
         table.record(from.packageName, from.fingerprint, sig.hash, action, to.fingerprint, ok, now)
         confidence.observe(raw, ok)
+        // 应用自己的经验攒够一小批就自动落盘，进程被杀也不用重学
+        pendingSaves++
+        if (autoSaveEvery > 0 && pendingSaves >= autoSaveEvery) {
+            pendingSaves = 0
+            save()
+        }
         if (ok) {
             reflection.forgive(from.packageName, sig.hash, action)
         } else {
@@ -155,10 +165,26 @@ class OwmWorldBrain(
 
     @Synchronized
     fun save() {
+        pendingSaves = 0
         table.save()
         confidence.save()
         reflection.save()
     }
+
+    /** 一句话说清这个应用自己的大脑现在知道多少（生命舱/诊断展示，不造假数据）。 */
+    @Synchronized
+    fun summaryText(): String {
+        val s = table.stats()
+        return "世界大脑：已知 ${s["known"] ?: 0} 条 · 待重验 ${s["stale"] ?: 0} 条 · 未知 ${s["unknown"] ?: 0} 条" +
+            " · 校准样本 ${confidence.samples()} · 反思 ${reflection.size()} 条 · 词典 v${lexicon.version}"
+    }
+
+    /** 最近学会的界面经验，一条一句（应用 · 动作 → 成功/失败次数）。 */
+    @Synchronized
+    fun recentKnown(limit: Int = 4): List<String> =
+        table.recentKnown(limit).map { e ->
+            "${e.pkg.substringAfterLast('.').ifBlank { e.pkg }} · ${e.action} → 成功 ${e.success} 次（失败 ${e.failure}）"
+        }
 
     @Synchronized
     fun load() {

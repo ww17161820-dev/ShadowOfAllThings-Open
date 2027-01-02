@@ -150,6 +150,15 @@ class ShadowRuntime @Inject constructor(
     lateinit var tournament: com.shadow.allthings.skill.SkillTournament
     lateinit var world: com.shadow.allthings.world.UiWorldModel
     lateinit var owm: com.shadow.allthings.world.owm.OwmWorldBrain
+    /**
+     * 世界大脑 L4 真实动作桥：动作链步前/步后抓屏并回写 OWM（成功永久记住、失败累计反思）。
+     * 无状态，按当前 owm 实例按需构造，重跑 init 后自动跟上新实例。
+     */
+    val owmActionBridge: com.shadow.allthings.world.owm.OwmActionBridge
+        get() = com.shadow.allthings.world.owm.OwmActionBridge(
+            owm,
+            { com.shadow.allthings.automation.AccessibilityBridge.snapshot() }
+        )
     lateinit var searchRouter: com.shadow.allthings.search.SearchRouter
     lateinit var promotion: com.shadow.allthings.knowledge.KnowledgePromotion
     // v2.3.0 全能博士 · 四层记忆 / 自进化模板 / MCP 终端总线 / 自主网页研究
@@ -812,6 +821,8 @@ class ShadowRuntime @Inject constructor(
         }
         step("OwmWorldBrain") {
             owm = com.shadow.allthings.world.owm.OwmWorldBrain.fromContext(appContext)
+            // 世界大脑接管所有真实界面动作的统一观察入口（动作链 / 脚本 API / 工具 / 自主探索）
+            com.shadow.allthings.automation.AccessibilityBridge.owmBridgeProvider = { owmActionBridge }
         }
         step("SearchRouter") {
             searchRouter = buildSearchRouter()

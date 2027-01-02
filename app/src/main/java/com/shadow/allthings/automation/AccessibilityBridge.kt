@@ -26,6 +26,17 @@ object AccessibilityBridge {
     private fun uiMemory(): com.shadow.allthings.memory.UiStructureMemory? =
         com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { uiMemoryProvider?.invoke() }.getOrNull()
 
+    /**
+     * 世界大脑（OWM）动作桥：由装配层（ShadowRuntime）注入。
+     * 注入后，所有真实界面动作（动作链 / 脚本 API / 工具 / 自主探索）都在 [perform] 这里被观察并写回应用自己的状态表；
+     * 未注入（或测试环境）时动作照常执行，只是不学习。
+     */
+    @Volatile
+    var owmBridgeProvider: (() -> com.shadow.allthings.world.owm.OwmActionBridge?)? = null
+
+    private fun owmBridge(): com.shadow.allthings.world.owm.OwmActionBridge? =
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") { owmBridgeProvider?.invoke() }.getOrNull()
+
     fun attach(service: ShadowAccessibilityService) {
         serviceRef.set(service)
     }
@@ -405,7 +416,34 @@ object AccessibilityBridge {
         return true to "3D 平滑拉视角完成：${targetYawDeg.toInt()}°"
     }
 
+    /**
+     * 所有真实界面动作的统一入口。
+     * 若世界大脑已装配：动作前后各看一屏，把「(界面状态, 动作) → (新界面状态, 是否成功)」写进应用自己的状态表
+     * （成功永久记住、失败累计反思）；抓屏/学习任何异常都不影响动作本身的返回。
+     */
     suspend fun perform(step: ActionStep): ActionResult {
+        val bridge = owmBridge() ?: return performInner(step)
+        val from = com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
+            serviceRef.get()?.captureSnapshot()
+        }.getOrNull()
+        val result = performInner(step)
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("AccessibilityBridge") {
+            if (from != null) {
+                if (result.fingerprintAfter.isNotBlank()) {
+                    bridge.finishStep(
+                        from, step, result.ok,
+                        currentPackage().ifBlank { from.packageName },
+                        result.fingerprintAfter
+                    )
+                } else {
+                    bridge.finishStep(from, step, result.ok)
+                }
+            }
+        }
+        return result
+    }
+
+    private suspend fun performInner(step: ActionStep): ActionResult {
         if (!com.shadow.allthings.core.CapabilityGuard.isOn("a11y_screen")) {
             return ActionResult(false, "无障碍看屏能力卡已关闭（CapabilityGuard: a11y_screen）")
         }

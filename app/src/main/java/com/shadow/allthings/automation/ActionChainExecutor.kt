@@ -16,6 +16,8 @@ class ActionChainExecutor(
     private val miner: SkillMiner,
     private val appRuntime: com.shadow.allthings.core.ShadowRuntime,
     private val onEvent: ((String) -> Unit)? = null,
+    /** L4：世界大脑真实闭环（步前抓屏 → 执行 → 步后回写 OWM）；关掉则只执行不学习。 */
+    private val owmEnabled: Boolean = true,
     private val learningEnabled: () -> Boolean = { true }
 ) {
 
@@ -79,6 +81,12 @@ class ActionChainExecutor(
         var verifiedVisual = 0
         var visualSteps = 0
         val trail = ArrayList<String>(steps.size)
+        // L4：世界大脑真实闭环桥（运行时未就绪时自动退化为 null，不影响动作链本身）
+        val owmBridge = if (owmEnabled && appRuntime.ready) {
+            com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") {
+                appRuntime.owmActionBridge
+            }.getOrNull()
+        } else null
 
         for ((index, step) in steps.withIndex()) {
             if (index in skipIdx) {
@@ -107,6 +115,16 @@ class ActionChainExecutor(
                     startedAt = System.currentTimeMillis()
                 )
             )
+            // L4：步前抓 from 屏并把过去的教训先说出来（只提示，不拦动作）
+            val owmFrom = if (owmBridge != null) {
+                runCatching { owmBridge.beginStep(step) }.getOrNull()
+            } else null
+            if (owmFrom != null) {
+                runCatching { owmBridge!!.advisory(owmFrom, step) }.getOrNull()?.let { tip ->
+                    com.shadow.allthings.diagnostics.TraceLog.add("owm", "步${index + 1} $tip")
+                    runCatching { onEvent?.invoke(tip) }
+                }
+            }
             var result = runStep(step)
             // 1) 节点点不中：先在页面上滚动翻页找（最多两页），再看是不是被折叠在下面
             if (!result.ok && step.isTapLike()) {
@@ -197,7 +215,9 @@ class ActionChainExecutor(
                 if (Reflector.worthRecording(Reflector.verdictOf(result.detail))) {
                     miner.recordFailure(goal, reason, steps)
                 }
+                // L4：失败也是经验——底层 perform 已按每次真实尝试回写 OWM，这里只做回滚并落盘
                 rollback(compensations)
+                runCatching { if (owmBridge != null) appRuntime.owm.save() }
                 return ActionResult(
                     false, reason, System.currentTimeMillis() - started, false,
                     firstFingerprint, result.fingerprintAfter
@@ -264,6 +284,7 @@ class ActionChainExecutor(
                 appRuntime.world.recordTransition(pkg, firstFingerprint, goal.take(48), finalFingerprint, verified)
                 appRuntime.world.save()
             }
+            if (owmBridge != null) appRuntime.owm.save()
         }
         if (verified && learningEnabled()) {
             com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ActionChainExecutor") { miner.distill(goal, steps, elapsed) }

@@ -6228,6 +6228,38 @@ class ShadowViewModel @Inject constructor(
             soulSyncStatus = soulLanSync?.status() ?: "未开启"
         }
         refreshAutobiography()
+        refreshWorldBrain()
+    }
+
+    // ---------- 世界大脑（应用自己的经验脑：所有真实动作都在这里长经验）----------
+    var worldBrainSummary by mutableStateOf("")
+        private set
+    var worldBrainRecent by mutableStateOf("")
+        private set
+
+    /** 刷新生命舱「世界大脑」区块：知道多少条 / 最近学会什么（全部读应用自己的 OWM 状态表）。 */
+    fun refreshWorldBrain() {
+        if (!appRuntime.ready) return
+        com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+            worldBrainSummary = appRuntime.owm.summaryText()
+            worldBrainRecent = appRuntime.owm.recentKnown(4).joinToString("\n") { "· $it" }
+        }
+    }
+
+    /** 世界大脑遗忘整理：只清「从没做对过且久未验证」的旧边，做对过的永久保留。 */
+    fun forgetWorldBrain() {
+        if (!appRuntime.ready) return
+        viewModelScope.launch {
+            val removed = withContext(Dispatchers.IO) {
+                com.shadow.allthings.diagnostics.ErrorCenter.runCatching("ShadowViewModel") {
+                    val n = appRuntime.owm.forget()
+                    appRuntime.owm.save()
+                    n
+                }.getOrDefault(0)
+            }
+            refreshWorldBrain()
+            appendShadow("🧠 世界大脑遗忘整理：清掉 $removed 条从没做对过的旧边，做对过的永久保留")
+        }
     }
 
     // ---------- v4.0.0 博士议会 · 生命舱 · 圆桌回执 ----------

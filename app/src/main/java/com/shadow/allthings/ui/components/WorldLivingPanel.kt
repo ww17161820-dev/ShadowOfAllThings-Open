@@ -165,6 +165,23 @@ fun WorldLivingPanel(vm: ShadowViewModel, inlineCouncil: Boolean = false) {
                 "灵魂落盘：${vm.soulPersistNote.ifBlank { "等待首次落盘" }} · 局域网：${vm.soulSyncStatus.ifBlank { "未开启" }}",
                 color = ShadowMuted, fontSize = 8.sp, maxLines = 2, modifier = Modifier.padding(top = 2.dp)
             )
+            // 世界大脑：这个应用自己的经验脑——所有真实动作都在这里长经验（成功永久记住、失败累计反思）
+            SectionTitle("世界大脑（应用自己的经验脑 · 越用越强）")
+            if (vm.worldBrainSummary.isNotBlank()) {
+                Text(vm.worldBrainSummary, color = ShadowCyan, fontSize = 8.5.sp, lineHeight = 12.sp, maxLines = 3)
+            }
+            if (vm.worldBrainRecent.isNotBlank()) {
+                Text("最近学会：\n${vm.worldBrainRecent}", color = ShadowMuted, fontSize = 8.sp, lineHeight = 12.sp, maxLines = 6,
+                    modifier = Modifier.padding(top = 2.dp))
+            } else {
+                Text("尚未学到界面经验：打开无障碍并真实操作一次，它就会记住「哪个界面做什么 → 会到哪」",
+                    color = ShadowMuted, fontSize = 8.sp, lineHeight = 12.sp, maxLines = 3)
+            }
+            Row(modifier = Modifier.padding(top = 2.dp)) {
+                ActionChip("刷新世界大脑", ShadowCyan) { vm.refreshWorldBrain() }
+                Spacer(Modifier.width(5.dp))
+                ActionChip("遗忘整理（只清没做对过的）", ShadowAmber) { vm.forgetWorldBrain() }
+            }
             if (vm.livingTimeline.isNotBlank()) {
                 Text("记忆时间线：", color = ShadowGreen, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
                 Text(vm.livingTimeline, color = ShadowMuted, fontSize = 8.sp, maxLines = 9)

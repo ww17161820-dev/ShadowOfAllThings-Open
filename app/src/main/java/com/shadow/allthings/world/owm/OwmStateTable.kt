@@ -221,6 +221,11 @@ class OwmStateTable(
         return null
     }
 
+    /** 最近学到/验证过的已知迁移（按最近实践时间倒序），供生命舱展示"它现在会什么"。 */
+    @Synchronized
+    fun recentKnown(limit: Int = 5): List<OwmEdge> =
+        edges.values.filter { it.known }.sortedByDescending { it.lastSeen }.take(limit.coerceAtLeast(1))
+
     fun states(): Int = edges.values.map { it.pkg + "|" + it.from }.distinct().size
 
     @Synchronized
