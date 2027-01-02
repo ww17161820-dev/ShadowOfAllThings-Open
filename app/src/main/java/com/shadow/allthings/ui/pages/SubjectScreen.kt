@@ -170,49 +170,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
                     item { Spacer(Modifier.height(4.dp)) }
                 }
 
-                val callTick = vm.callUiTick
-                val callState = vm.callAgent.state
-                if (callTick >= 0 && ((callState != com.shadow.allthings.voice.AutonomousVoiceCallAgent.CallState.IDLE &&
-                        callState != com.shadow.allthings.voice.AutonomousVoiceCallAgent.CallState.ENDED) ||
-                        vm.callSafetyMute != null)) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("📞 通话代聊 · ${callState.name}", color = ShadowAmber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                if (vm.callSafetyMute != null) "安全红线：${vm.callSafetyMute}" else "机主授权启动",
-                                color = if (vm.callSafetyMute != null) ShadowRed else ShadowMuted,
-                                fontSize = 10.sp
-                            )
-                        }
-                        if (vm.callSafetyMute != null) {
-                            Text("检测到敏感事项，已紧急静音。请点「确认继续」或「接管」亲自确认。", color = ShadowRed, fontSize = 10.sp)
-                        }
-                        vm.callAgent.subtitles().takeLast(5).forEach { sub ->
-                            val who = when (sub.speaker) {
-                                com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.REMOTE -> "对方"
-                                com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.LOCAL -> "主人"
-                                com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.ASSISTANT -> "博士"
-                                else -> "系统"
-                            }
-                            Text("$who：${sub.text}", color = if (sub.sensitive) ShadowRed else ShadowMuted, fontSize = 10.sp, maxLines = 2)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            Text("接管", color = ShadowCyan, fontSize = 11.sp,
-                                modifier = Modifier.clickable { vm.takeoverCall() })
-                            if (vm.callSafetyMute != null) {
-                                Text("确认继续", color = ShadowGreen, fontSize = 11.sp,
-                                    modifier = Modifier.clickable { vm.confirmCallContinue() })
-                            }
-                            Text("结束通话", color = ShadowRed, fontSize = 11.sp,
-                                modifier = Modifier.clickable { vm.endCall() })
-                        }
-                    }
-                }
+                CallAgentStrip(vm)
 
                 if (vm.partialText.isNotBlank()) {
                     Text(
@@ -328,75 +286,7 @@ fun SubjectScreen(vm: ShadowViewModel) {
         }
     }
 
-    // 召唤专家选择器（医院式叫号）：从 24,560 画像常驻目录挑一位拉进对话
-    if (vm.expertPickerOpen) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { vm.expertPickerOpen = false }) {
-            var q by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-            var results by androidx.compose.runtime.remember {
-                androidx.compose.runtime.mutableStateOf(vm.searchExpertsForPicker(""))
-            }
-            Column(
-                Modifier
-                    .fillMaxWidth(0.94f)
-                    .background(ShadowVoid)
-                    .padding(14.dp)
-            ) {
-                Text("召唤专家进对话", color = ShadowText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = q,
-                    onValueChange = {
-                        q = it
-                        results = vm.searchExpertsForPicker(it)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("搜专家 / 职业 / 技能 / 学科", fontSize = 10.sp) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(0.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = ShadowVoid,
-                        unfocusedContainerColor = ShadowVoid,
-                        focusedIndicatorColor = ShadowHairline,
-                        unfocusedIndicatorColor = ShadowHairline,
-                        cursorColor = ShadowCyan
-                    )
-                )
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(260.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (results.isEmpty()) {
-                        Text("没有命中，换个关键词。", color = ShadowMuted, fontSize = 10.sp)
-                    } else {
-                        results.forEach { e ->
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { vm.pinExpert(e) }
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(e.name, color = Color(0xFFF2F3F5), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                                    Text(
-                                        e.bindingLabel + " · " + (if (e.offline) "离线可用" else "需联网"),
-                                        color = ShadowMuted, fontSize = 9.sp, maxLines = 1
-                                    )
-                                }
-                                Text("召唤", color = ShadowViolet, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("关闭", color = ShadowMuted, fontSize = 12.sp,
-                    modifier = Modifier.clickable { vm.expertPickerOpen = false })
-            }
-        }
-    }
+    ExpertPickerDialog(vm)
 }
 
 @Composable
@@ -604,3 +494,124 @@ private fun ThinkingChainBar(vm: ShadowViewModel) {
 }
 
 // 极简平面黑：大脑真实状态由「全维度解剖体检」与跨页状态条如实回执，首页不再重复铺状态行。
+
+
+// ===== 批次 B：SubjectScreen 组件拆分（通话态与专家选择器独立重组，不再牵动整页消息流） =====
+
+@Composable
+private fun CallAgentStrip(vm: ShadowViewModel) {
+    val callTick = vm.callUiTick
+    val callState = vm.callAgent.state
+    if (callTick >= 0 && ((callState != com.shadow.allthings.voice.AutonomousVoiceCallAgent.CallState.IDLE &&
+            callState != com.shadow.allthings.voice.AutonomousVoiceCallAgent.CallState.ENDED) ||
+            vm.callSafetyMute != null)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("📞 通话代聊 · ${callState.name}", color = ShadowAmber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if (vm.callSafetyMute != null) "安全红线：${vm.callSafetyMute}" else "机主授权启动",
+                    color = if (vm.callSafetyMute != null) ShadowRed else ShadowMuted,
+                    fontSize = 10.sp
+                )
+            }
+            if (vm.callSafetyMute != null) {
+                Text("检测到敏感事项，已紧急静音。请点「确认继续」或「接管」亲自确认。", color = ShadowRed, fontSize = 10.sp)
+            }
+            vm.callAgent.subtitles().takeLast(5).forEach { sub ->
+                val who = when (sub.speaker) {
+                    com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.REMOTE -> "对方"
+                    com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.LOCAL -> "主人"
+                    com.shadow.allthings.voice.AutonomousVoiceCallAgent.Speaker.ASSISTANT -> "博士"
+                    else -> "系统"
+                }
+                Text("$who：${sub.text}", color = if (sub.sensitive) ShadowRed else ShadowMuted, fontSize = 10.sp, maxLines = 2)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                Text("接管", color = ShadowCyan, fontSize = 11.sp,
+                    modifier = Modifier.clickable { vm.takeoverCall() })
+                if (vm.callSafetyMute != null) {
+                    Text("确认继续", color = ShadowGreen, fontSize = 11.sp,
+                        modifier = Modifier.clickable { vm.confirmCallContinue() })
+                }
+                Text("结束通话", color = ShadowRed, fontSize = 11.sp,
+                    modifier = Modifier.clickable { vm.endCall() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpertPickerDialog(vm: ShadowViewModel) {
+    if (!vm.expertPickerOpen) return
+    androidx.compose.ui.window.Dialog(onDismissRequest = { vm.expertPickerOpen = false }) {
+        var q by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        var results by androidx.compose.runtime.remember {
+            androidx.compose.runtime.mutableStateOf(vm.searchExpertsForPicker(""))
+        }
+        Column(
+            Modifier
+                .fillMaxWidth(0.94f)
+                .background(ShadowVoid)
+                .padding(14.dp)
+        ) {
+            Text("召唤专家进对话", color = ShadowText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = q,
+                onValueChange = {
+                    q = it
+                    results = vm.searchExpertsForPicker(it)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("搜专家 / 职业 / 技能 / 学科", fontSize = 10.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(0.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowVoid,
+                    unfocusedContainerColor = ShadowVoid,
+                    focusedIndicatorColor = ShadowHairline,
+                    unfocusedIndicatorColor = ShadowHairline,
+                    cursorColor = ShadowCyan
+                )
+            )
+            Spacer(Modifier.height(8.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                if (results.isEmpty()) {
+                    Text("没有命中，换个关键词。", color = ShadowMuted, fontSize = 10.sp)
+                } else {
+                    results.forEach { e ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { vm.pinExpert(e) }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(e.name, color = Color(0xFFF2F3F5), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                Text(
+                                    e.bindingLabel + " · " + (if (e.offline) "离线可用" else "需联网"),
+                                    color = ShadowMuted, fontSize = 9.sp, maxLines = 1
+                                )
+                            }
+                            Text("召唤", color = ShadowViolet, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("关闭", color = ShadowMuted, fontSize = 12.sp,
+                modifier = Modifier.clickable { vm.expertPickerOpen = false })
+        }
+    }
+}

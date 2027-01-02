@@ -75,231 +75,10 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
     // 只订阅唯一权威源：不再本地旁路查询各库条数（旧 liveCounts 已删除）
     Column(Modifier.fillMaxSize()) {
         com.shadow.allthings.ui.components.CrossPageStatusStrip(vm, "knowledge")
-        // 立体书架（纯视觉陈列）：七馆封面横排；点击复用既有 vm.selectLibrary，不新增任何检索逻辑
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("七大主馆书架", color = ShadowCyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(6.dp))
-            Text("轻触封面切馆", color = ShadowMuted, fontSize = 9.sp)
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ShelfBooks.forEach { book ->
-                KnowledgeShelfCard(
-                    book = book,
-                    selected = vm.library == book.lib
-                ) { vm.selectLibrary(book.lib) }
-            }
-        }
-        // 一级分类：严格锁定 OECD 七大领域（第 7 类为工作经验）
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            KnowledgeLibrary.entries.forEach { lib ->
-                val selected = vm.library == lib
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(0.dp))
-                        .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
-                        .border(
-                            1.dp,
-                            if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFFF2F3F5),
-                            RoundedCornerShape(0.dp)
-                        )
-                        .clickable { vm.selectLibrary(lib) }
-                        .padding(horizontal = 13.dp, vertical = 7.dp)
-                ) {
-                    Column {
-                        Text(
-                            lib.label,
-                            color = if (selected) ShadowViolet else MaterialTheme.colorScheme.onSurface,
-                            fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                        Text(
-                            if (selected) "全库口径" else lib.oecd.take(12),
-                            color = ShadowMuted, fontSize = 9.sp
-                        )
-                    }
-                }
-            }
-        }
+        KnowledgeShelfHeader(vm)
+        KnowledgeLabStrip(vm) { labEngineId = it }
+        KnowledgeSearchRow(vm) { evolutionOpen = true }
 
-        // 统一全库计数口径：四方官方 593,775 知识（含原七库 588,438 + 新增 5,337）/ 百科 420,000，派生总数 1,013,775，全部来自唯一权威源
-        val hubLoading = vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
-            vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING
-        Text(
-            if (hubLoading) "全库口径：正在读取只读镜像…"
-            else if (vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR)
-                "全库读取失败：${vm.hub.error.ifBlank { "请下拉刷新重试" }}"
-            else "全库口径：七库 ${vm.hub.sevenLibraryCount} 条 · 对话百科 ${vm.hub.encyclopediaCount} 条 · 合计 ${vm.hub.knowledgeTotal} 条",
-            color = if (vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR) ShadowAmber else ShadowCyan,
-            fontSize = 10.sp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-        )
-        Text(
-            "七大一级分类 · ${vm.library.oecd}" +
-                if (vm.library.authorityRequired) " · 医疗/法律强制溯源" else "",
-            color = ShadowMuted, fontSize = 10.sp,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        // 对应知识库的学科实验室快捷入口（受第 33 卡 CapabilityGuard 总闸控制）
-        val labOn = vm.capabilityOn(com.shadow.allthings.lab.OmniDisciplineLab.CARD_ID)
-        val quickLabs = if (labOn) com.shadow.allthings.lab.OmniDisciplineLab.enginesFor(vm.library) else emptyList()
-        if (!labOn) {
-            Text(
-                "🧪 学科实验室已关闭（可在主体页第 33 卡重新开启）",
-                color = ShadowMuted, fontSize = 9.5.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
-            )
-        }
-        if (quickLabs.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("🧪 学科实验室（旧24门兼容）", color = ShadowGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(0.dp))
-                        .background(ShadowViolet.copy(alpha = 0.18f))
-                        .border(1.dp, ShadowViolet.copy(alpha = 0.5f), RoundedCornerShape(0.dp))
-                        .clickable { vm.send("全学科实验室") }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text("✦ 全学科总引擎 14 门类 · 118 一级学科", color = ShadowViolet, fontSize = 10.sp)
-                }
-                quickLabs.forEach { engine ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(0.dp))
-                            .background(ShadowGreen.copy(alpha = 0.12f))
-                            .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
-                            .clickable { labEngineId = engine.id }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            "${engine.index}. ${engine.name.replace("引擎", "").take(8)}",
-                            color = ShadowGreen, fontSize = 10.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = vm.kbQuery,
-                onValueChange = { vm.kbQuery = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = { Text("在七库中检索…", fontSize = 12.sp) },
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(0.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = ShadowSurfaceHigh,
-                    unfocusedContainerColor = ShadowSurfaceHigh,
-                    focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
-                    unfocusedIndicatorColor = Color.Transparent
-                )
-            )
-            // v5.6.4 自进化引擎入口：联网自动吸收现实世界新知识
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(0.dp))
-                    .background(ShadowGreen.copy(alpha = 0.14f))
-                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
-                    .clickable { evolutionOpen = true }
-                    .padding(horizontal = 14.dp, vertical = 11.dp)
-            ) { Text("⚡进化", color = ShadowGreen, fontSize = 12.sp) }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(0.dp))
-                    .background(ShadowViolet.copy(alpha = 0.18f))
-                    .border(1.dp, ShadowViolet.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
-                    .clickable { vm.searchKb() }
-                    .padding(horizontal = 14.dp, vertical = 11.dp)
-            ) { Text("检索", color = ShadowViolet, fontSize = 12.sp) }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(0.dp))
-                    .background(ShadowGreen.copy(alpha = 0.16f))
-                    .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
-                    .clickable { vm.openDistill() }
-                    .padding(horizontal = 12.dp, vertical = 11.dp)
-            ) { Text("蒸馏", color = ShadowGreen, fontSize = 12.sp) }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            StageChip("全部阶", vm.stage == null) { vm.selectStage(null) }
-            KnowledgeStage.entries.forEach { stage ->
-                StageChip(stage.label.substringBefore(" ·"), vm.stage == stage) { vm.selectStage(stage) }
-            }
-        }
-
-        // sub_tags：OECD 一级分类下的细分筛选
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            StageChip("全部标签", vm.subTag == null) { vm.selectSubTag(null) }
-            OecdTaxonomy.subTags(vm.library).forEach { tag ->
-                StageChip(tag, vm.subTag == tag) { vm.selectSubTag(tag) }
-            }
-        }
-
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                // 统一单一数据源：计数只读 vm.hub，不再暴露 kbLibraryTotal / kbTotal 旁路口径
-                "七库 ${vm.hub.sevenLibraryCount} 条 · ${vm.library.label} · 全库 ${vm.hub.knowledgeTotal} 条" +
-                    " · 可信 ${vm.kbTrusted}" +
-                    " · T1~T4 " + (1..4).joinToString("/") { (vm.kbTiers[it] ?: 0).toString() },
-                color = ShadowMuted, fontSize = 10.sp
-            )
-            if (vm.kbLoading) {
-                Spacer(Modifier.padding(horizontal = 4.dp))
-                Text("· 按需加载中…", color = ShadowAmber, fontSize = 10.sp)
-            } else if (vm.kbNote.isNotBlank()) {
-                Spacer(Modifier.padding(horizontal = 4.dp))
-                Text("· ${vm.kbNote}", color = ShadowAmber, fontSize = 10.sp)
-            }
-        }
 
         LazyColumn(
             modifier = Modifier
@@ -391,87 +170,7 @@ fun KnowledgeScreen(vm: ShadowViewModel) {
         }
     }
 
-    vm.selectedEntry?.let { entry ->
-        Dialog(onDismissRequest = { vm.selectedEntry = null }) {
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(0.dp))
-                    .background(ShadowSurface)
-                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
-                    .padding(18.dp)
-            ) {
-                Text(entry.title, color = ShadowViolet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill(entry.library.label, ShadowCyan)
-                    Pill(entry.stage.label, ShadowViolet)
-                    Pill(entry.evidenceLabel, if (entry.verified) ShadowGreen else ShadowAmber)
-                    if (entry.pendingAuthority) Pill("待溯源", ShadowAmber)
-                }
-                Spacer(Modifier.height(8.dp))
-                if (entry.subTags.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        entry.subTags.take(4).forEach { Pill(it, ShadowCyan) }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
-                Text(
-                    entry.content,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 13.sp,
-                    lineHeight = 21.sp,
-                    modifier = Modifier
-                        .height(300.dp)
-                        .verticalScroll(rememberScrollState())
-                )
-                Spacer(Modifier.height(10.dp))
-                if (entry.requiresProfessionalBoundary) {
-                    Text(
-                        entry.professionalBoundaryNote,
-                        color = ShadowAmber, fontSize = 10.5.sp, lineHeight = 16.sp
-                    )
-                    Spacer(Modifier.height(6.dp))
-                }
-                Text(
-                    "证据等级：${entry.evidenceLabel}（${if (entry.verified) "已核验" else if (entry.authorityChecked) "仅权威格式校验，仍待验证" else "未验证"}）",
-                    color = ShadowMuted, fontSize = 10.sp
-                )
-                Text(
-                    "来源：${entry.source.ifBlank { "未登记（不可标可信）" }}",
-                    color = ShadowMuted, fontSize = 10.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // v5.2.1 精致阅读器 · 语音听书：把整篇正文交给本地 TTS 朗读
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(0.dp))
-                            .background(ShadowCyan.copy(alpha = 0.16f))
-                            .clickable { vm.speakText("${entry.title}。${entry.content}") }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) { Text("🔊 听书", color = ShadowCyan, fontSize = 12.sp) }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(0.dp))
-                            .background(ShadowViolet.copy(alpha = 0.16f))
-                            .clickable {
-                                val title = entry.title
-                                vm.selectedEntry = null
-                                vm.send("查知识库：$title")
-                            }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) { Text("让影子讲讲", color = ShadowViolet, fontSize = 12.sp) }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(0.dp))
-                            .background(ShadowSurfaceHigh)
-                            .clickable { vm.selectedEntry = null }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
-                }
-            }
-        }
-    }
+    KnowledgeEntryDialog(vm)
 
     if (vm.showDistill) DistillDialog(vm)
     if (evolutionOpen) EvolutionDialog(vm) { evolutionOpen = false }
@@ -896,6 +595,329 @@ private fun KnowledgeShelfCard(book: ShelfBook, selected: Boolean, onClick: () -
             )
             Spacer(Modifier.weight(1f))
             Text("${book.countText} 条", color = ShadowMuted, fontSize = 9.5.sp)
+        }
+    }
+}
+
+
+// ===== 批次 B：KnowledgeScreen 组件拆分（搜索输入/筛选/书架/实验室/详情各自重组） =====
+
+@Composable
+private fun KnowledgeShelfHeader(vm: ShadowViewModel) {
+    // 立体书架（纯视觉陈列）：七馆封面横排；点击复用既有 vm.selectLibrary，不新增任何检索逻辑
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("七大主馆书架", color = ShadowCyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(6.dp))
+        Text("轻触封面切馆", color = ShadowMuted, fontSize = 9.sp)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ShelfBooks.forEach { book ->
+            KnowledgeShelfCard(
+                book = book,
+                selected = vm.library == book.lib
+            ) { vm.selectLibrary(book.lib) }
+        }
+    }
+    // 一级分类：严格锁定 OECD 七大领域（第 7 类为工作经验）
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        KnowledgeLibrary.entries.forEach { lib ->
+            val selected = vm.library == lib
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(0.dp))
+                    .background(if (selected) ShadowViolet.copy(alpha = 0.22f) else ShadowSurfaceHigh)
+                    .border(
+                        1.dp,
+                        if (selected) ShadowViolet.copy(alpha = 0.6f) else Color(0xFFF2F3F5),
+                        RoundedCornerShape(0.dp)
+                    )
+                    .clickable { vm.selectLibrary(lib) }
+                    .padding(horizontal = 13.dp, vertical = 7.dp)
+            ) {
+                Column {
+                    Text(
+                        lib.label,
+                        color = if (selected) ShadowViolet else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                    Text(
+                        if (selected) "全库口径" else lib.oecd.take(12),
+                        color = ShadowMuted, fontSize = 9.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KnowledgeLabStrip(vm: ShadowViewModel, onOpenLab: (String) -> Unit) {
+    // 统一全库计数口径：四方官方 593,775 知识（含原七库 588,438 + 新增 5,337）/ 百科 420,000，派生总数 1,013,775，全部来自唯一权威源
+    val hubLoading = vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.LOADING ||
+        vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.SYNCING
+    Text(
+        if (hubLoading) "全库口径：正在读取只读镜像…"
+        else if (vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR)
+            "全库读取失败：${vm.hub.error.ifBlank { "请下拉刷新重试" }}"
+        else "全库口径：七库 ${vm.hub.sevenLibraryCount} 条 · 对话百科 ${vm.hub.encyclopediaCount} 条 · 合计 ${vm.hub.knowledgeTotal} 条",
+        color = if (vm.hub.phase == com.shadow.allthings.core.GlobalUiStateHub.Phase.ERROR) ShadowAmber else ShadowCyan,
+        fontSize = 10.sp,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+    )
+    Text(
+        "七大一级分类 · ${vm.library.oecd}" +
+            if (vm.library.authorityRequired) " · 医疗/法律强制溯源" else "",
+        color = ShadowMuted, fontSize = 10.sp,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+
+    // 对应知识库的学科实验室快捷入口（受第 33 卡 CapabilityGuard 总闸控制）
+    val labOn = vm.capabilityOn(com.shadow.allthings.lab.OmniDisciplineLab.CARD_ID)
+    val quickLabs = if (labOn) com.shadow.allthings.lab.OmniDisciplineLab.enginesFor(vm.library) else emptyList()
+    if (!labOn) {
+        Text(
+            "🧪 学科实验室已关闭（可在主体页第 33 卡重新开启）",
+            color = ShadowMuted, fontSize = 9.5.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+        )
+    }
+    if (quickLabs.isNotEmpty()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("🧪 学科实验室（旧24门兼容）", color = ShadowGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(0.dp))
+                    .background(ShadowViolet.copy(alpha = 0.18f))
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.5f), RoundedCornerShape(0.dp))
+                    .clickable { vm.send("全学科实验室") }
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text("✦ 全学科总引擎 14 门类 · 118 一级学科", color = ShadowViolet, fontSize = 10.sp)
+            }
+            quickLabs.forEach { engine ->
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(0.dp))
+                        .background(ShadowGreen.copy(alpha = 0.12f))
+                        .border(1.dp, ShadowGreen.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
+                        .clickable { onOpenLab(engine.id) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        "${engine.index}. ${engine.name.replace("引擎", "").take(8)}",
+                        color = ShadowGreen, fontSize = 10.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KnowledgeSearchRow(vm: ShadowViewModel, onOpenEvolution: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedTextField(
+            value = vm.kbQuery,
+            onValueChange = { vm.kbQuery = it },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            placeholder = { Text("在七库中检索…", fontSize = 12.sp) },
+            textStyle = MaterialTheme.typography.bodyMedium,
+            shape = RoundedCornerShape(0.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = ShadowSurfaceHigh,
+                unfocusedContainerColor = ShadowSurfaceHigh,
+                focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
+                unfocusedIndicatorColor = Color.Transparent
+            )
+        )
+        // v5.6.4 自进化引擎入口：联网自动吸收现实世界新知识
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(0.dp))
+                .background(ShadowGreen.copy(alpha = 0.14f))
+                .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
+                .clickable { onOpenEvolution() }
+                .padding(horizontal = 14.dp, vertical = 11.dp)
+        ) { Text("⚡进化", color = ShadowGreen, fontSize = 12.sp) }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(0.dp))
+                .background(ShadowViolet.copy(alpha = 0.18f))
+                .border(1.dp, ShadowViolet.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
+                .clickable { vm.searchKb() }
+                .padding(horizontal = 14.dp, vertical = 11.dp)
+        ) { Text("检索", color = ShadowViolet, fontSize = 12.sp) }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(0.dp))
+                .background(ShadowGreen.copy(alpha = 0.16f))
+                .border(1.dp, ShadowGreen.copy(alpha = 0.4f), RoundedCornerShape(0.dp))
+                .clickable { vm.openDistill() }
+                .padding(horizontal = 12.dp, vertical = 11.dp)
+        ) { Text("蒸馏", color = ShadowGreen, fontSize = 12.sp) }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        StageChip("全部阶", vm.stage == null) { vm.selectStage(null) }
+        KnowledgeStage.entries.forEach { stage ->
+            StageChip(stage.label.substringBefore(" ·"), vm.stage == stage) { vm.selectStage(stage) }
+        }
+    }
+
+    // sub_tags：OECD 一级分类下的细分筛选
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        StageChip("全部标签", vm.subTag == null) { vm.selectSubTag(null) }
+        OecdTaxonomy.subTags(vm.library).forEach { tag ->
+            StageChip(tag, vm.subTag == tag) { vm.selectSubTag(tag) }
+        }
+    }
+
+    Row(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            // 统一单一数据源：计数只读 vm.hub，不再暴露 kbLibraryTotal / kbTotal 旁路口径
+            "七库 ${vm.hub.sevenLibraryCount} 条 · ${vm.library.label} · 全库 ${vm.hub.knowledgeTotal} 条" +
+                " · 可信 ${vm.kbTrusted}" +
+                " · T1~T4 " + (1..4).joinToString("/") { (vm.kbTiers[it] ?: 0).toString() },
+            color = ShadowMuted, fontSize = 10.sp
+        )
+        if (vm.kbLoading) {
+            Spacer(Modifier.padding(horizontal = 4.dp))
+            Text("· 按需加载中…", color = ShadowAmber, fontSize = 10.sp)
+        } else if (vm.kbNote.isNotBlank()) {
+            Spacer(Modifier.padding(horizontal = 4.dp))
+            Text("· ${vm.kbNote}", color = ShadowAmber, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun KnowledgeEntryDialog(vm: ShadowViewModel) {
+    vm.selectedEntry?.let { entry ->
+        Dialog(onDismissRequest = { vm.selectedEntry = null }) {
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(0.dp))
+                    .background(ShadowSurface)
+                    .border(1.dp, ShadowViolet.copy(alpha = 0.35f), RoundedCornerShape(0.dp))
+                    .padding(18.dp)
+            ) {
+                Text(entry.title, color = ShadowViolet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(entry.library.label, ShadowCyan)
+                    Pill(entry.stage.label, ShadowViolet)
+                    Pill(entry.evidenceLabel, if (entry.verified) ShadowGreen else ShadowAmber)
+                    if (entry.pendingAuthority) Pill("待溯源", ShadowAmber)
+                }
+                Spacer(Modifier.height(8.dp))
+                if (entry.subTags.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        entry.subTags.take(4).forEach { Pill(it, ShadowCyan) }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                Text(
+                    entry.content,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 13.sp,
+                    lineHeight = 21.sp,
+                    modifier = Modifier
+                        .height(300.dp)
+                        .verticalScroll(rememberScrollState())
+                )
+                Spacer(Modifier.height(10.dp))
+                if (entry.requiresProfessionalBoundary) {
+                    Text(
+                        entry.professionalBoundaryNote,
+                        color = ShadowAmber, fontSize = 10.5.sp, lineHeight = 16.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Text(
+                    "证据等级：${entry.evidenceLabel}（${if (entry.verified) "已核验" else if (entry.authorityChecked) "仅权威格式校验，仍待验证" else "未验证"}）",
+                    color = ShadowMuted, fontSize = 10.sp
+                )
+                Text(
+                    "来源：${entry.source.ifBlank { "未登记（不可标可信）" }}",
+                    color = ShadowMuted, fontSize = 10.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // v5.2.1 精致阅读器 · 语音听书：把整篇正文交给本地 TTS 朗读
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(0.dp))
+                            .background(ShadowCyan.copy(alpha = 0.16f))
+                            .clickable { vm.speakText("${entry.title}。${entry.content}") }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) { Text("🔊 听书", color = ShadowCyan, fontSize = 12.sp) }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(0.dp))
+                            .background(ShadowViolet.copy(alpha = 0.16f))
+                            .clickable {
+                                val title = entry.title
+                                vm.selectedEntry = null
+                                vm.send("查知识库：$title")
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) { Text("让影子讲讲", color = ShadowViolet, fontSize = 12.sp) }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(0.dp))
+                            .background(ShadowSurfaceHigh)
+                            .clickable { vm.selectedEntry = null }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) { Text("关闭", color = ShadowMuted, fontSize = 12.sp) }
+                }
+            }
         }
     }
 }

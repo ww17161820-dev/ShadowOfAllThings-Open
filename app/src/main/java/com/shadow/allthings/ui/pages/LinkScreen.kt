@@ -69,12 +69,6 @@ fun LinkScreen(
     vm: ShadowViewModel,
     requireAuth: (String, String, (Boolean) -> Unit) -> Unit
 ) {
-    var haUrlInput by rememberSaveable(vm.haUrl) { mutableStateOf(vm.haUrl) }
-    var haTokenInput by rememberSaveable(vm.haToken) { mutableStateOf(vm.haToken) }
-    var ros2UrlInput by rememberSaveable(vm.ros2Url) { mutableStateOf(vm.ros2Url) }
-    var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
-    var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
-    val clipboard = LocalClipboardManager.current
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -160,332 +154,13 @@ fun LinkScreen(
             }
         }
 
-        item {
-            Spacer(Modifier.height(4.dp))
-            GlassCard {
-                Column {
-                    Text("万能连接适配器", color = ShadowViolet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "并行扫网关网段 → 端口指纹 → HTTP 真实回读。发现的每一台设备都记录状态码与响应头，" +
-                            "连不上就如实告诉你，不做乐观假设。",
-                        color = ShadowMuted, fontSize = 12.sp, lineHeight = 19.sp
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "扫描授权说明：仅在你点击「扫描局域网」后读取本机网段与已配对设备；" +
-                            "扫描结果只落本地加密库，不上传、不外发，随时可在设备库删除。",
-                        color = ShadowAmber, fontSize = 10.sp, lineHeight = 15.sp
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill(
-                            if (vm.scanning) "扫描中…" else "扫描局域网",
-                            ShadowCyan
-                        ) { vm.scanLan() }
-                        ActionPill("重读设备库", ShadowViolet) { vm.onResume() }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "真探活目标（填 IP 后逐协议发真实握手：SSH 版本串 / WinRM HTTP / ADB CNXN / Modbus 读寄存器 / Matter mDNS）",
-                        color = ShadowCyan, fontSize = 11.sp, fontWeight = FontWeight.Medium
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    var probeHost by rememberSaveable { mutableStateOf("192.168.1.9") }
-                    var probePort by rememberSaveable { mutableStateOf("") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
-                            value = probeHost,
-                            onValueChange = { probeHost = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            placeholder = { Text("目标 IP", fontSize = 11.sp) },
-                            textStyle = MaterialTheme.typography.bodySmall,
-                            shape = RoundedCornerShape(0.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = ShadowSurfaceHigh,
-                                unfocusedContainerColor = ShadowSurfaceHigh,
-                                focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
-                                unfocusedIndicatorColor = Color.Transparent
-                            )
-                        )
-                        OutlinedTextField(
-                            value = probePort,
-                            onValueChange = { probePort = it },
-                            modifier = Modifier.width(92.dp),
-                            singleLine = true,
-                            placeholder = { Text("端口", fontSize = 11.sp) },
-                            textStyle = MaterialTheme.typography.bodySmall,
-                            shape = RoundedCornerShape(0.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = ShadowSurfaceHigh,
-                                unfocusedContainerColor = ShadowSurfaceHigh,
-                                focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
-                                unfocusedIndicatorColor = Color.Transparent
-                            )
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "跨平台命令模板（真实下发，执行结果如实回显）",
-                        color = ShadowCyan, fontSize = 11.sp, fontWeight = FontWeight.Medium
-                    )
-                    com.shadow.allthings.link.RemoteCommandTemplates.all.forEach { template ->
-                        Spacer(Modifier.height(6.dp))
-                        val probe = vm.linkProbes[template.id]
-                        val lampColor = when {
-                            probe == null -> ShadowMuted
-                            probe.ok -> ShadowGreen
-                            else -> ShadowRed
-                        }
-                        // 协议立体卡：连接灯只反映该协议的**真实探活结果**，没测过不亮绿灯
-                        // 协议面板：切角边框描边 + 平面底色底（内容与按钮原样不动）
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .armorFrame(accent = lampColor, chamfer = 8.dp)
-                                .padding(10.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier
-                                        .size(7.dp)
-                                        .clip(RoundedCornerShape(0.dp))
-                                        .background(lampColor)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "${template.name} · ${template.protocol}",
-                                    color = ShadowViolet, fontSize = 11.sp,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    when {
-                                        probe == null -> "未测"
-                                        probe.ok -> "通 ${probe.latencyMs}ms"
-                                        else -> "不通"
-                                    },
-                                    color = lampColor, fontSize = 9.sp
-                                )
-                            }
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                template.example,
-                                color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(template.hint, color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp)
-                            if (probe != null) {
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    if (probe.ok) "实测：${probe.detail}" else "失败原因：${probe.detail}",
-                                    color = if (probe.ok) ShadowGreen else ShadowRed,
-                                    fontSize = 9.sp, lineHeight = 13.sp
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ActionPill("真探活", if (probe?.ok == true) ShadowGreen else ShadowCyan) {
-                                    vm.probeProtocol(template.id, probeHost, probePort)
-                                }
-                                ActionPill("填入调试台", ShadowCyan) {
-                                    vm.fillDebugInput(template.example)
-                                }
-                                ActionPill("复制", ShadowViolet) {
-                                    clipboard.setText(AnnotatedString(template.example))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        item { UniversalAdapterCard(vm) }
 
-        item {
-            Spacer(Modifier.height(4.dp))
-            GlassCard(accent = ShadowGreen) {
-                Column {
-                    Text(
-                        "物理链路：BLE / USB / MQTT",
-                        color = ShadowGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        "真扫真连：BLE 走 GATT 读写特征，USB OTG 走批量传输并给 CDC 串口设 line coding，" +
-                            "MQTT 用 QOS1 连 broker。缺权限、缺设备、发不出去都会如实告诉你。",
-                        color = ShadowMuted, fontSize = 11.sp, lineHeight = 17.sp
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("BLE 扫描", ShadowCyan) { vm.send("蓝牙扫描") }
-                        ActionPill("USB 设备", ShadowViolet) { vm.send("USB 设备") }
-                        ActionPill("MQTT 消息", ShadowGreen) { vm.send("MQTT 消息") }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "指令：蓝牙连接 AA:BB:CC:DD:EE:FF · 蓝牙读 2a37|2a38 · 蓝牙写 2a37|2a38|内容\n" +
-                            "USB 授权 <id> · USB 接入 <id> · USB 发送 内容 · USB 读\n" +
-                            "MQTT 连接 tcp://broker:1883|用户|密码 · MQTT 订阅 主题 · MQTT 发布 主题|内容",
-                        color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp
-                    )
-                }
-            }
-        }
+        item { PhysicalLinkCard(vm) }
 
-        item {
-            Spacer(Modifier.height(4.dp))
-            GlassCard(accent = ShadowAmber) {
-                Column {
-                    Text(
-                        "硬件直连：Tailscale / ROS2",
-                        color = ShadowAmber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        vm.tailscaleNote.ifBlank { "点击下方探测 Tailscale 通道（100.64.0.0/10）" },
-                        color = if (vm.tailscaleAvailable) ShadowGreen else ShadowMuted,
-                        fontSize = 10.5.sp, lineHeight = 16.sp
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("探测 Tailscale", ShadowCyan) { vm.refreshTailscale() }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "ROS2 走 rosbridge WebSocket：真连接、真发布、真订阅，没连上就如实报错。",
-                        color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = ros2UrlInput,
-                        onValueChange = { ros2UrlInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("rosbridge：ws://192.168.1.20:9090", fontSize = 11.sp) },
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(0.dp),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowSurfaceHigh,
-                            unfocusedContainerColor = ShadowSurfaceHigh,
-                            focusedIndicatorColor = ShadowAmber.copy(alpha = 0.4f),
-                            unfocusedIndicatorColor = Color.Transparent
-                        )
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("连接 rosbridge", ShadowGreen) { vm.connectRos2(ros2UrlInput) }
-                        ActionPill("断开", ShadowMuted) { vm.disconnectRos2() }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(vm.ros2Status, color = ShadowMuted, fontSize = 10.5.sp)
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = ros2Topic,
-                        onValueChange = { ros2Topic = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("主题：/cmd_vel", fontSize = 11.sp) },
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(0.dp),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowSurfaceHigh,
-                            unfocusedContainerColor = ShadowSurfaceHigh,
-                            focusedIndicatorColor = ShadowAmber.copy(alpha = 0.4f),
-                            unfocusedIndicatorColor = Color.Transparent
-                        )
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = ros2Json,
-                        onValueChange = { ros2Json = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 3,
-                        placeholder = { Text("消息 JSON：{\"data\":\"hi\"}", fontSize = 11.sp) },
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(0.dp),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowSurfaceHigh,
-                            unfocusedContainerColor = ShadowSurfaceHigh,
-                            focusedIndicatorColor = ShadowAmber.copy(alpha = 0.4f),
-                            unfocusedIndicatorColor = Color.Transparent
-                        )
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("发布", ShadowViolet) { vm.publishRos2(ros2Topic, ros2Json) }
-                        ActionPill("订阅心跳", ShadowCyan) {
-                            vm.subscribeRos2("/shadow/heartbeat", "std_msgs/String")
-                        }
-                    }
-                }
-            }
-        }
+        item { HardwareDirectCard(vm) }
 
-        item {
-            Spacer(Modifier.height(4.dp))
-            GlassCard(accent = ShadowViolet) {
-                Column {
-                    Text(
-                        "Home Assistant 真控制",
-                        color = ShadowViolet, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        "REST 读实体、WebSocket 实时订阅、mDNS 自动发现。令牌用 Android Keystore 加密存储，" +
-                            "控制结果以设备真实回读状态为准。",
-                        color = ShadowMuted, fontSize = 11.sp, lineHeight = 17.sp
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = haUrlInput,
-                        onValueChange = { haUrlInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("地址：http://192.168.1.10:8123", fontSize = 11.sp) },
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(0.dp),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowSurfaceHigh,
-                            unfocusedContainerColor = ShadowSurfaceHigh,
-                            focusedIndicatorColor = ShadowViolet.copy(alpha = 0.4f),
-                            unfocusedIndicatorColor = Color.Transparent
-                        )
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = haTokenInput,
-                        onValueChange = { haTokenInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("长期访问令牌（Long-Lived Token）", fontSize = 11.sp) },
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(0.dp),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = ShadowSurfaceHigh,
-                            unfocusedContainerColor = ShadowSurfaceHigh,
-                            focusedIndicatorColor = ShadowViolet.copy(alpha = 0.4f),
-                            unfocusedIndicatorColor = Color.Transparent
-                        )
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionPill("保存并连接", ShadowGreen) {
-                            vm.saveHa(haUrlInput, haTokenInput)
-                        }
-                        ActionPill(if (vm.mdnsBusy) "发现中…" else "mDNS 发现", ShadowCyan) {
-                            vm.discoverHa()
-                        }
-                        ActionPill("断开", ShadowMuted) { vm.disconnectHa() }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        vm.haStatus,
-                        color = if (vm.haBusy) ShadowAmber else ShadowMuted,
-                        fontSize = 10.5.sp
-                    )
-                }
-            }
-        }
+        item { HomeAssistantCard(vm) }
 
         if (vm.haEntities.isNotEmpty()) {
             item { Text("HA 实体（${vm.haEntities.size}）", color = ShadowMuted, fontSize = 11.sp) }
@@ -686,6 +361,342 @@ private fun SonarRadar(devices: List<com.shadow.allthings.data.DeviceEntry>) {
                     color = com.shadow.allthings.ui.theme.ShadowText, fontSize = 11.sp,
                     modifier = Modifier.padding(vertical = 3.dp))
             }
+        }
+    }
+}
+
+
+// ===== 批次 B：LinkScreen 组件拆分（每块独立重组，主函数只负责编排） =====
+
+@Composable
+private fun UniversalAdapterCard(vm: ShadowViewModel) {
+    val clipboard = LocalClipboardManager.current
+    GlassCard {
+        Column {
+            Text("万能连接适配器", color = ShadowViolet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "并行扫网关网段 → 端口指纹 → HTTP 真实回读。发现的每一台设备都记录状态码与响应头，" +
+                    "连不上就如实告诉你，不做乐观假设。",
+                color = ShadowMuted, fontSize = 12.sp, lineHeight = 19.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "扫描授权说明：仅在你点击「扫描局域网」后读取本机网段与已配对设备；" +
+                    "扫描结果只落本地加密库，不上传、不外发，随时可在设备库删除。",
+                color = ShadowAmber, fontSize = 10.sp, lineHeight = 15.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionPill(
+                    if (vm.scanning) "扫描中…" else "扫描局域网",
+                    ShadowCyan
+                ) { vm.scanLan() }
+                ActionPill("重读设备库", ShadowViolet) { vm.onResume() }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "真探活目标（填 IP 后逐协议发真实握手：SSH 版本串 / WinRM HTTP / ADB CNXN / Modbus 读寄存器 / Matter mDNS）",
+                color = ShadowCyan, fontSize = 11.sp, fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.height(4.dp))
+            var probeHost by rememberSaveable { mutableStateOf("192.168.1.9") }
+            var probePort by rememberSaveable { mutableStateOf("") }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = probeHost,
+                    onValueChange = { probeHost = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("目标 IP", fontSize = 11.sp) },
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    shape = RoundedCornerShape(0.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = ShadowSurfaceHigh,
+                        unfocusedContainerColor = ShadowSurfaceHigh,
+                        focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
+                        unfocusedIndicatorColor = Color.Transparent
+                    )
+                )
+                OutlinedTextField(
+                    value = probePort,
+                    onValueChange = { probePort = it },
+                    modifier = Modifier.width(92.dp),
+                    singleLine = true,
+                    placeholder = { Text("端口", fontSize = 11.sp) },
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    shape = RoundedCornerShape(0.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = ShadowSurfaceHigh,
+                        unfocusedContainerColor = ShadowSurfaceHigh,
+                        focusedIndicatorColor = ShadowCyan.copy(alpha = 0.4f),
+                        unfocusedIndicatorColor = Color.Transparent
+                    )
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "跨平台命令模板（真实下发，执行结果如实回显）",
+                color = ShadowCyan, fontSize = 11.sp, fontWeight = FontWeight.Medium
+            )
+            com.shadow.allthings.link.RemoteCommandTemplates.all.forEach { template ->
+                Spacer(Modifier.height(6.dp))
+                val probe = vm.linkProbes[template.id]
+                val lampColor = when {
+                    probe == null -> ShadowMuted
+                    probe.ok -> ShadowGreen
+                    else -> ShadowRed
+                }
+                // 协议立体卡：连接灯只反映该协议的**真实探活结果**，没测过不亮绿灯
+                // 协议面板：切角边框描边 + 平面底色底（内容与按钮原样不动）
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .armorFrame(accent = lampColor, chamfer = 8.dp)
+                        .padding(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(7.dp)
+                                .clip(RoundedCornerShape(0.dp))
+                                .background(lampColor)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "${template.name} · ${template.protocol}",
+                            color = ShadowViolet, fontSize = 11.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            when {
+                                probe == null -> "未测"
+                                probe.ok -> "通 ${probe.latencyMs}ms"
+                                else -> "不通"
+                            },
+                            color = lampColor, fontSize = 9.sp
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        template.example,
+                        color = ShadowMuted, fontSize = 9.5.sp, lineHeight = 14.sp
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(template.hint, color = ShadowMuted, fontSize = 9.sp, lineHeight = 13.sp)
+                    if (probe != null) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            if (probe.ok) "实测：${probe.detail}" else "失败原因：${probe.detail}",
+                            color = if (probe.ok) ShadowGreen else ShadowRed,
+                            fontSize = 9.sp, lineHeight = 13.sp
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ActionPill("真探活", if (probe?.ok == true) ShadowGreen else ShadowCyan) {
+                            vm.probeProtocol(template.id, probeHost, probePort)
+                        }
+                        ActionPill("填入调试台", ShadowCyan) {
+                            vm.fillDebugInput(template.example)
+                        }
+                        ActionPill("复制", ShadowViolet) {
+                            clipboard.setText(AnnotatedString(template.example))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhysicalLinkCard(vm: ShadowViewModel) {
+    GlassCard(accent = ShadowGreen) {
+        Column {
+            Text(
+                "物理链路：BLE / USB / MQTT",
+                color = ShadowGreen, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "真扫真连：BLE 走 GATT 读写特征，USB OTG 走批量传输并给 CDC 串口设 line coding，" +
+                    "MQTT 用 QOS1 连 broker。缺权限、缺设备、发不出去都会如实告诉你。",
+                color = ShadowMuted, fontSize = 11.sp, lineHeight = 17.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionPill("BLE 扫描", ShadowCyan) { vm.send("蓝牙扫描") }
+                ActionPill("USB 设备", ShadowViolet) { vm.send("USB 设备") }
+                ActionPill("MQTT 消息", ShadowGreen) { vm.send("MQTT 消息") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "指令：蓝牙连接 AA:BB:CC:DD:EE:FF · 蓝牙读 2a37|2a38 · 蓝牙写 2a37|2a38|内容\n" +
+                    "USB 授权 <id> · USB 接入 <id> · USB 发送 内容 · USB 读\n" +
+                    "MQTT 连接 tcp://broker:1883|用户|密码 · MQTT 订阅 主题 · MQTT 发布 主题|内容",
+                color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun HardwareDirectCard(vm: ShadowViewModel) {
+    var ros2UrlInput by rememberSaveable(vm.ros2Url) { mutableStateOf(vm.ros2Url) }
+    var ros2Topic by rememberSaveable { mutableStateOf("/cmd_vel") }
+    var ros2Json by rememberSaveable { mutableStateOf("{\"data\":\"hi\"}") }
+    GlassCard(accent = ShadowAmber) {
+        Column {
+            Text(
+                "硬件直连：Tailscale / ROS2",
+                color = ShadowAmber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                vm.tailscaleNote.ifBlank { "点击下方探测 Tailscale 通道（100.64.0.0/10）" },
+                color = if (vm.tailscaleAvailable) ShadowGreen else ShadowMuted,
+                fontSize = 10.5.sp, lineHeight = 16.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionPill("探测 Tailscale", ShadowCyan) { vm.refreshTailscale() }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "ROS2 走 rosbridge WebSocket：真连接、真发布、真订阅，没连上就如实报错。",
+                color = ShadowMuted, fontSize = 10.5.sp, lineHeight = 16.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = ros2UrlInput,
+                onValueChange = { ros2UrlInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("rosbridge：ws://192.168.1.20:9090", fontSize = 11.sp) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(0.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowSurfaceHigh,
+                    unfocusedContainerColor = ShadowSurfaceHigh,
+                    focusedIndicatorColor = ShadowAmber.copy(alpha = 0.4f),
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionPill("连接 rosbridge", ShadowGreen) { vm.connectRos2(ros2UrlInput) }
+                ActionPill("断开", ShadowMuted) { vm.disconnectRos2() }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(vm.ros2Status, color = ShadowMuted, fontSize = 10.5.sp)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = ros2Topic,
+                onValueChange = { ros2Topic = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("主题：/cmd_vel", fontSize = 11.sp) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(0.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowSurfaceHigh,
+                    unfocusedContainerColor = ShadowSurfaceHigh,
+                    focusedIndicatorColor = ShadowAmber.copy(alpha = 0.4f),
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = ros2Json,
+                onValueChange = { ros2Json = it },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 3,
+                placeholder = { Text("消息 JSON：{\"data\":\"hi\"}", fontSize = 11.sp) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(0.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowSurfaceHigh,
+                    unfocusedContainerColor = ShadowSurfaceHigh,
+                    focusedIndicatorColor = ShadowAmber.copy(alpha = 0.4f),
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionPill("发布", ShadowViolet) { vm.publishRos2(ros2Topic, ros2Json) }
+                ActionPill("订阅心跳", ShadowCyan) {
+                    vm.subscribeRos2("/shadow/heartbeat", "std_msgs/String")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeAssistantCard(vm: ShadowViewModel) {
+    var haUrlInput by rememberSaveable(vm.haUrl) { mutableStateOf(vm.haUrl) }
+    var haTokenInput by rememberSaveable(vm.haToken) { mutableStateOf(vm.haToken) }
+    GlassCard(accent = ShadowViolet) {
+        Column {
+            Text(
+                "Home Assistant 真控制",
+                color = ShadowViolet, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "REST 读实体、WebSocket 实时订阅、mDNS 自动发现。令牌用 Android Keystore 加密存储，" +
+                    "控制结果以设备真实回读状态为准。",
+                color = ShadowMuted, fontSize = 11.sp, lineHeight = 17.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = haUrlInput,
+                onValueChange = { haUrlInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("地址：http://192.168.1.10:8123", fontSize = 11.sp) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(0.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowSurfaceHigh,
+                    unfocusedContainerColor = ShadowSurfaceHigh,
+                    focusedIndicatorColor = ShadowViolet.copy(alpha = 0.4f),
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = haTokenInput,
+                onValueChange = { haTokenInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("长期访问令牌（Long-Lived Token）", fontSize = 11.sp) },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(0.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ShadowSurfaceHigh,
+                    unfocusedContainerColor = ShadowSurfaceHigh,
+                    focusedIndicatorColor = ShadowViolet.copy(alpha = 0.4f),
+                    unfocusedIndicatorColor = Color.Transparent
+                )
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionPill("保存并连接", ShadowGreen) {
+                    vm.saveHa(haUrlInput, haTokenInput)
+                }
+                ActionPill(if (vm.mdnsBusy) "发现中…" else "mDNS 发现", ShadowCyan) {
+                    vm.discoverHa()
+                }
+                ActionPill("断开", ShadowMuted) { vm.disconnectHa() }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                vm.haStatus,
+                color = if (vm.haBusy) ShadowAmber else ShadowMuted,
+                fontSize = 10.5.sp
+            )
         }
     }
 }

@@ -110,4 +110,42 @@ class PerformanceRewriteGuardTest {
         assertTrue("HA 实体列表必须带 key", link.contains("items(vm.haEntities.take(120), key = { it.entityId })"))
         assertTrue("设备列表必须带 key", link.contains("items(vm.devices, key = { it.id })"))
     }
+
+    // ===== 批次 B：页面组件拆分 =====
+
+    @Test
+    fun `LinkScreen 已拆成四张独立卡片组件`() {
+        val link = src("ui/pages/LinkScreen.kt")
+        listOf("UniversalAdapterCard", "PhysicalLinkCard", "HardwareDirectCard", "HomeAssistantCard").forEach { name ->
+            assertTrue("LinkScreen 缺少组件 $name", link.contains("@Composable\nprivate fun $name(vm: ShadowViewModel)"))
+            assertTrue("LinkScreen 主函数未调用 $name", link.contains("item { $name(vm) }"))
+        }
+        val main = between(link, "fun LinkScreen(", "@Composable\nprivate fun UniversalAdapterCard")
+        assertFalse("主函数不得再内联万能连接适配器", main.contains("万能连接适配器"))
+        assertFalse("主函数不得再内联 Home Assistant 表单", main.contains("Home Assistant 真控制"))
+    }
+
+    @Test
+    fun `SubjectScreen 通话条与专家选择器已独立成组件`() {
+        val page = src("ui/pages/SubjectScreen.kt")
+        assertTrue(page.contains("@Composable\nprivate fun CallAgentStrip(vm: ShadowViewModel)"))
+        assertTrue(page.contains("@Composable\nprivate fun ExpertPickerDialog(vm: ShadowViewModel)"))
+        val main = between(page, "fun SubjectScreen(vm: ShadowViewModel) {", "@Composable\nprivate fun DigitalTaskCard")
+        assertTrue("主函数必须调用通话条组件", main.contains("CallAgentStrip(vm)"))
+        assertTrue("主函数必须调用专家选择器组件", main.contains("ExpertPickerDialog(vm)"))
+        assertFalse("主函数不得再内联通话面板", main.contains("通话代聊"))
+        assertFalse("主函数不得再内联专家选择器", main.contains("召唤专家进对话"))
+    }
+
+    @Test
+    fun `KnowledgeScreen 搜索行与详情弹窗已独立重组`() {
+        val page = src("ui/pages/KnowledgeScreen.kt")
+        listOf("KnowledgeShelfHeader", "KnowledgeLabStrip", "KnowledgeSearchRow", "KnowledgeEntryDialog").forEach { name ->
+            assertTrue("KnowledgeScreen 缺少组件 $name", page.contains("@Composable\nprivate fun $name(vm: ShadowViewModel"))
+        }
+        val main = between(page, "fun KnowledgeScreen(vm: ShadowViewModel) {", "@Composable\nprivate fun DisciplineQuickDialog")
+        assertTrue("主函数必须调用搜索行组件", main.contains("KnowledgeSearchRow(vm) { evolutionOpen = true }"))
+        assertTrue("主函数必须调用详情弹窗组件", main.contains("KnowledgeEntryDialog(vm)"))
+        assertFalse("主函数不得直接读 kbQuery（否则打字会重组整页）", main.contains("value = vm.kbQuery"))
+    }
 }
